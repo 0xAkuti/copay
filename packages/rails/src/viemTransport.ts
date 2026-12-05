@@ -75,6 +75,7 @@ export class ViemTransport implements Transport {
       hash,
       status: r.status,
       gasUsed: r.gasUsed,
+      effectiveGasPrice: r.effectiveGasPrice,
       contractAddress: r.contractAddress ?? undefined,
       logs: r.logs.map((l) => ({ address: l.address, topics: l.topics as Hex[], data: l.data })),
     };

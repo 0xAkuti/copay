@@ -10,6 +10,8 @@ export interface TxReceipt {
   hash: Hex;
   status: "success" | "reverted";
   gasUsed: bigint;
+  /** Price actually paid per gas, in the chain's smallest native unit (wei / weibar), if known. */
+  effectiveGasPrice?: bigint;
   contractAddress?: Address;
   logs: TxLog[];
   /** Revert payload when status is "reverted" (if the chain reports it). */
