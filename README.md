@@ -70,7 +70,7 @@ next to your key; a brand-new key can start with `copay_onboard` (test funds and
   "env": { "COPAY_URL": "https://copay.akuti.xyz", "COPAY_AGENT_KEY": "0x…" } } } }
 ```
 
-Built from [`apps/mcp`](apps/mcp) with `pnpm build:mcp` (bundle in `apps/mcp/npm/`). Optional
+Listed in the [official MCP registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=xyz.akuti.copay/copay-mcp) as `xyz.akuti.copay/copay-mcp`. Built from [`apps/mcp`](apps/mcp) with `pnpm build:mcp` (bundle in `apps/mcp/npm/`). Optional
 `COPAY_HEDERA_ACCOUNT_ID` adds Hedera USDC payments; all settings are in the
 [package README](apps/mcp/npm/README.md).
 
