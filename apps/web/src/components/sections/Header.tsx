@@ -2,7 +2,7 @@
 
 import { TransitionLink as Link } from "@/components/motion/TransitionLink";
 import { useLocation } from "react-router";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { Icon } from "@/components/icons/Icon";
 import { Container } from "@/components/ui/Container";
@@ -22,6 +22,14 @@ export function Header({
 }) {
   const pathname = useLocation().pathname;
   const dialog = useRef<HTMLDialogElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 1);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
 
   // Close the menu after a route change.
   useEffect(() => {
@@ -29,7 +37,7 @@ export function Header({
   }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-40 bg-paper">
+    <header className="site-header sticky top-0 z-40" data-scrolled={scrolled}>
       <Container className="flex h-(--header-height) items-center justify-between gap-6">
         <Link
           href="/"

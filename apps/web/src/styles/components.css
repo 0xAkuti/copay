@@ -1,6 +1,29 @@
 /* ---------- Components ---------- */
 
 @layer components {
+  .site-header {
+    background: var(--nf-paper);
+    border-bottom: var(--border-hairline) solid transparent;
+    transition: border-color var(--duration-fast) var(--easing-hover);
+  }
+  .site-header[data-scrolled="true"] {
+    border-bottom-color: var(--nf-line-soft);
+  }
+  @supports ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
+    .site-header {
+      background: color-mix(in srgb, var(--nf-paper) 85%, transparent);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .site-header {
+      background: var(--nf-paper);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
   /* Running-text link: always underlined. */
   .link-text {
     text-decoration: underline;
