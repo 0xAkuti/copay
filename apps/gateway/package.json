@@ -19,6 +19,7 @@
     "viem": "^2.58.10"
   },
   "devDependencies": {
-    "@x402/evm": "2.33.0"
+    "@x402/evm": "2.33.0",
+    "@copay/sdk": "workspace:*"
   }
 }
