@@ -28,6 +28,8 @@ export interface HcsMirrorOptions {
   /** Max entries per message (HCS chunks messages > 1 KB automatically, up to 20 chunks). */
   maxBatch?: number;
   log?: (msg: string, extra?: Record<string, unknown>) => void;
+  /** Called with the last ledger seq confirmed on HCS (persist it to resume after a restart). */
+  onFlushed?: (seq: number) => void;
 }
 
 export class HcsMirror {
@@ -38,7 +40,9 @@ export class HcsMirror {
 
   constructor(private readonly o: HcsMirrorOptions) {}
 
-  attach(ledger: Ledger): this {
+  /** Mirror new records, first catching up on any already in the ledger after `fromSeq`. */
+  attach(ledger: Ledger, fromSeq = 0): this {
+    this.queue.push(...ledger.entries().filter((r) => r.seq > fromSeq));
     ledger.onRecord((r) => this.queue.push(r));
     this.timer = setInterval(() => void this.flush(), this.o.flushMs ?? 10_000);
     this.timer.unref();
@@ -63,6 +67,7 @@ export class HcsMirror {
           this.stats.entries += batch.length;
           this.stats.lastSequence = Number(r.topicSequenceNumber ?? 0);
           this.stats.lastTx = tx.transactionId.toString();
+          this.o.onFlushed?.(batch.at(-1)!.seq);
         } catch (e) {
           this.o.log?.("hcs_failed", { error: (e as Error).message, pending: this.queue.length });
           return;

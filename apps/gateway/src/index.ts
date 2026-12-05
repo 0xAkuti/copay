@@ -11,6 +11,7 @@
  *   COPAY_ENS                ENS name advertised in the descriptor
  *   BAZAAR_MAX_COST_USD      skip upstreams above this cost (default 0.25)
  *   ENABLE_TACHI             1 to add the Tachi rail when deployments/tachi-signet.json exists
+ *   COPAY_DB                 SQLite file (default ./data/copay.sqlite): ledger, purchases, responses survive restarts
  *   INCLUDE_PUBLIC_FEEDS     1 to also resell free public market feeds (test networks / demo)
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -22,6 +23,7 @@ import { SettlementClient, networkByName, transportFor, type Deployment, type Ne
 import type { Hex } from "viem";
 import { createGateway } from "./app.ts";
 import { HcsMirror, hederaClient } from "./hcs.ts";
+import { Store } from "./store.ts";
 import { HEDERA, facilitatorFeePayer, hederaUpstreamFetch, mirrorResolver, type HederaNet } from "./hedera.ts";
 import { EvmExactRail, HederaExactRail, Rails, type PaymentRail } from "./payments.ts";
 import { PUBLIC_FEEDS } from "./feeds.ts";
@@ -101,17 +103,31 @@ setInterval(refreshCatalog, 15 * 60_000).unref();
 const upstream = new Upstream(hederaUpstreamFetch({ net, accountId: hederaAccount, privateKeyHex: key, maxPerPaymentAtomic: maxCost.toString() }));
 const engine = new CoPayEngine();
 
-// Public audit trail: every ledger entry is mirrored to CoPay's HCS topic.
+const store = new Store(env("COPAY_DB", join(process.cwd(), "data", "copay.sqlite"))!);
 const hcsFile = join(root, "deployments", `hcs-${net}.json`);
-let audit: { hcsTopic: string; explorer: string; mirror: string } | undefined;
-if (existsSync(hcsFile)) {
-  const { topicId } = JSON.parse(readFileSync(hcsFile, "utf8")) as { topicId: string };
-  const mirror = new HcsMirror({ client: hederaClient(net, hederaAccount, key), topicId, log }).attach(engine.ledger);
-  process.on("SIGTERM", () => void mirror.flush().finally(() => process.exit(0)));
-  audit = { hcsTopic: topicId, explorer: `${H.explorer}/topic/${topicId}`, mirror: `${H.mirror}/api/v1/topics/${topicId}/messages` };
-}
+const hcsTopic = existsSync(hcsFile) ? (JSON.parse(readFileSync(hcsFile, "utf8")) as { topicId: string }).topicId : undefined;
+const audit = hcsTopic ? { hcsTopic, explorer: `${H.explorer}/topic/${hcsTopic}`, mirror: `${H.mirror}/api/v1/topics/${hcsTopic}/messages` } : undefined;
 
-const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, publicUrl, ensName: env("COPAY_ENS"), audit, log });
+// Restores persisted state into the engine before anything else listens to the ledger.
+const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, store, publicUrl, ensName: env("COPAY_ENS"), audit, log });
+
+// Public audit trail: every ledger entry is mirrored to CoPay's HCS topic, resuming where it left off.
+let mirror: HcsMirror | undefined;
+if (hcsTopic) {
+  mirror = new HcsMirror({ client: hederaClient(net, hederaAccount, key), topicId: hcsTopic, log, onFlushed: (seq) => store.setMeta(`hcs_seq:${hcsTopic}`, String(seq)) });
+  mirror.attach(engine.ledger, Number(store.getMeta(`hcs_seq:${hcsTopic}`) ?? 0));
+}
+setInterval(() => store.pruneResponses(Date.now()), 10 * 60_000).unref();
+
+const shutdown = (sig: string) => {
+  log("shutdown", { sig });
+  void (mirror?.flush() ?? Promise.resolve()).finally(() => {
+    store.close();
+    process.exit(0);
+  });
+};
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
 
 let running = false;
 setInterval(async () => {
