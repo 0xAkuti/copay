@@ -1,0 +1,115 @@
+/**
+ * CoPay gateway server.
+ *
+ *   node --env-file=../.secrets/keys.env --import tsx apps/gateway/src/index.ts
+ *
+ * Env:
+ *   COPAY_PRIVATE_KEY        relayer / treasury / upstream payer key (required)
+ *   HEDERA_NETWORK           testnet | mainnet            (default testnet)
+ *   COPAY_HEDERA_ACCOUNT     CoPay's Hedera account id     (payTo + upstream payer)
+ *   PUBLIC_URL, PORT         public base URL, listen port  (default http://localhost:8402, 8402)
+ *   COPAY_ENS                ENS name advertised in the descriptor
+ *   BAZAAR_MAX_COST_USD      skip upstreams above this cost (default 0.25)
+ *   ENABLE_TACHI             1 to add the Tachi rail when deployments/tachi-signet.json exists
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { serve } from "@hono/node-server";
+import { CoPayEngine, usd } from "@copay/core";
+import { SettlementClient, networkByName, transportFor, type Deployment, type NetworkName } from "@copay/rails";
+import type { Hex } from "viem";
+import { createGateway } from "./app.ts";
+import { HEDERA, facilitatorFeePayer, hederaUpstreamFetch, mirrorResolver, type HederaNet } from "./hedera.ts";
+import { EvmExactRail, HederaExactRail, Rails, type PaymentRail } from "./payments.ts";
+import { Catalog, Upstream } from "./upstream.ts";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
+const env = (k: string, d?: string) => process.env[k] ?? d;
+const need = (k: string) => {
+  const v = process.env[k];
+  if (!v) throw new Error(`missing env ${k}`);
+  return v;
+};
+const log = (msg: string, extra?: Record<string, unknown>) => console.log(JSON.stringify({ t: new Date().toISOString(), msg, ...extra }));
+
+function deployment(name: NetworkName): Deployment | undefined {
+  const f = join(root, "deployments", `${name}.json`);
+  return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as Deployment) : undefined;
+}
+
+const key = need("COPAY_PRIVATE_KEY") as Hex;
+const net = env("HEDERA_NETWORK", "testnet") as HederaNet;
+const H = HEDERA[net];
+const hederaAccount = need("COPAY_HEDERA_ACCOUNT");
+const port = Number(env("PORT", "8402"));
+const publicUrl = env("PUBLIC_URL", `http://localhost:${port}`)!;
+
+const rails: PaymentRail[] = [];
+const settlements = new Map<string, SettlementClient>();
+
+// Hedera: agents pay USDC natively through Blocky402 (no HBAR needed on their side).
+rails.push(
+  new HederaExactRail({
+    id: H.rail,
+    network: H.caip2,
+    payTo: hederaAccount,
+    asset: H.usdc,
+    facilitatorUrl: H.facilitator,
+    feePayer: await facilitatorFeePayer(H.facilitator, H.caip2),
+    resolvePayer: mirrorResolver(net),
+    explorerTx: (tx) => `${H.explorer}/transaction/${tx}`,
+  }),
+);
+const hederaNet = networkByName(net === "mainnet" ? "hedera-mainnet" : "hedera-testnet");
+const hederaDep = deployment(hederaNet.name);
+if (hederaDep && !hederaDep.tokenIsTestUSD) {
+  // Pools settle through CoPaySettlement over the same USDC (via its ERC-20 facade).
+  const t = transportFor(hederaNet, key);
+  settlements.set(H.rail, new SettlementClient({ id: H.rail, chainId: hederaDep.chainId, settlement: hederaDep.settlement, token: hederaDep.token, tokenSymbol: "USDC", decimals: 6 }, t));
+}
+
+// Tachi: EIP-3009 exact, CoPay facilitates; pools via the same settlement contract.
+const tachiDep = deployment("tachi-signet");
+if (env("ENABLE_TACHI") === "1" && tachiDep) {
+  const tachi = networkByName("tachi-signet");
+  const t = transportFor(tachi, key);
+  rails.push(new EvmExactRail({ id: tachi.rail, chainId: tachi.chainId, token: tachiDep.token, tokenName: "CoPay Test USD", tokenSymbol: tachiDep.tokenSymbol, transport: t }));
+  settlements.set(tachi.rail, new SettlementClient({ id: tachi.rail, chainId: tachiDep.chainId, settlement: tachiDep.settlement, token: tachiDep.token, tokenSymbol: tachiDep.tokenSymbol, decimals: 6 }, t));
+}
+
+// Catalog: resell paid x402 services from the Blocky402 bazaar on the same network.
+const catalog = new Catalog();
+const maxCost = usd(env("BAZAAR_MAX_COST_USD", "0.25")!);
+const refreshCatalog = async () => {
+  try {
+    const n = await catalog.ingestBazaar(H.facilitator, { network: H.caip2, usdcAsset: H.usdc, maxCost, exclude: (u) => u.startsWith(publicUrl) });
+    log("catalog", { ingested: n, total: catalog.list().length });
+  } catch (e) {
+    log("catalog_failed", { error: (e as Error).message });
+  }
+};
+await refreshCatalog();
+setInterval(refreshCatalog, 15 * 60_000).unref();
+
+const upstream = new Upstream(hederaUpstreamFetch({ net, accountId: hederaAccount, privateKeyHex: key, maxPerPaymentAtomic: maxCost.toString() }));
+const engine = new CoPayEngine();
+const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, publicUrl, ensName: env("COPAY_ENS"), log });
+
+let running = false;
+setInterval(async () => {
+  if (running) return;
+  running = true;
+  try {
+    await gw.runPools();
+  } catch (e) {
+    log("pools_failed", { error: (e as Error).message });
+  } finally {
+    running = false;
+  }
+}, 1_000);
+setInterval(() => engine.prune(), 60_000).unref();
+
+serve({ fetch: gw.app.fetch, port }, () =>
+  log("listening", { url: publicUrl, port, rails: rails.map((r) => r.id), pools: [...settlements.keys()], resources: catalog.list().length }),
+);
