@@ -31,7 +31,8 @@ authorizations locally. Every payment is capped (`COPAY_MAX_PAYMENT_USD`, defaul
 ## Getting started with no funds
 
 On the test networks a brand-new key works: call `copay_onboard` (rail `tachi`). CoPay sends test tUSD and submits a
-one-time approval for pools, paying the gas. Then `copay_catalog` → `copay_quote` → `copay_fetch`.
+one-time approval for pools, paying the gas. Then `copay_catalog` → `copay_quote` → `copay_fetch`. With Hedera USDC,
+`copay_onboard` on `hedera-testnet` approves pools the same way (you sign, CoPay pays the HBAR fee).
 
 ## Tools
 
@@ -41,7 +42,7 @@ one-time approval for pools, paying the gas. Then `copay_catalog` → `copay_quo
 | `copay_quote` | What a request costs right now and why (reuse, buy now, or pool). Doesn't pay |
 | `copay_fetch` | Get the data and pay the shared price. `maxAgeSeconds`: oldest data you accept; `maxWaitSeconds`: how long you'd wait for a pool (never charged if none forms); `maxPriceUsd`: hard cap |
 | `copay_account` | Your rebate credits (spent automatically on later requests) |
-| `copay_onboard` | One-time, gasless setup of a pool rail (+ test funds on test networks) |
+| `copay_onboard` | One-time, gasless setup of a pool rail: `tachi` (+ test funds) or `hedera-testnet` / `hedera` |
 | `copay_withdraw` | Pay out credits on-chain |
 
 ## Configuration

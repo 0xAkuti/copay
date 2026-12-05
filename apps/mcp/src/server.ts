@@ -114,9 +114,10 @@ export function createCoPayMcp(copay: CoPay, info = { name: "copay", version: "0
       title: "Set up a CoPay payment rail",
       description:
         "One-time and gasless: approve CoPay's pool settlement contract on a rail (needed to join pools) and, on test networks, receive test funds. " +
-        "CoPay submits the transactions and pays the gas; you only sign. Use it first on 'tachi' if you have no funds there.",
+        "CoPay submits the transactions and pays the gas; you only sign. Use it first on 'tachi' if you have no funds there. " +
+        "On Hedera ('hedera-testnet', 'hedera') it approves your USDC for pools (you need an ECDSA account whose EVM address is your key's, holding USDC).",
       inputSchema: {
-        rail: z.string().default("tachi").describe("Rail id with pools, e.g. tachi"),
+        rail: z.string().default("tachi").describe("Rail id with pools: tachi, hedera-testnet or hedera"),
         faucet: z.boolean().default(true).describe("Also request test tokens (test networks only)"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },

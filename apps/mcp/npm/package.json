@@ -1,6 +1,6 @@
 {
   "name": "copay-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "mcpName": "xyz.akuti.copay/copay-mcp",
   "license": "MIT",
   "description": "MCP server for CoPay: AI agents buy paid x402 API data at a shared price (reuse, pools, rebates) on Hedera and Tachi.",
@@ -27,6 +27,7 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@hiero-ledger/sdk": "2.90.1",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@x402/core": "2.33.0",
     "@x402/evm": "2.33.0",

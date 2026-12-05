@@ -58,6 +58,7 @@ const copay = new CoPay({
   url,
   account,
   x402,
+  hederaKey: env.COPAY_HEDERA_KEY ?? key,
   defaults: { maxAgeSeconds: num(env.COPAY_MAX_AGE), maxWaitSeconds: num(env.COPAY_MAX_WAIT), maxPriceUsd: env.COPAY_MAX_PRICE },
 });
 

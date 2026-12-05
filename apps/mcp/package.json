@@ -17,7 +17,8 @@
     "@x402/hedera": "2.33.0",
     "viem": "^2.58.10",
     "zod": "^4.6.7",
-    "@copay/ens": "workspace:*"
+    "@copay/ens": "workspace:*",
+    "@hiero-ledger/sdk": "2.90.1"
   },
   "devDependencies": {
     "@copay/rails": "workspace:*",
