@@ -170,45 +170,21 @@ export class Catalog {
     let n = 0;
     const seen = new Set<string>();
     for (const it of items) {
-      const acc = it.accepts?.find((a) => a.network === o.network && a.asset === o.usdcAsset && a.scheme === "exact");
-      if (!acc) continue;
-      const url = it.resource;
-      if (!/^https:\/\//.test(url) || /localhost|127\.0\.0\.1/.test(url) || o.exclude?.(url)) continue;
-      const cost = BigInt(acc.amount);
-      if (cost <= 0n || cost > o.maxCost) continue;
-      const method = (it.extensions?.bazaar?.info?.input?.method ?? "GET").toUpperCase() === "POST" ? "POST" : "GET";
-      const desc = it.description?.trim() ?? "";
-      if (!isShareable(desc)) continue;
-      const id = slugFor(url, desc);
-      if (seen.has(id)) continue;
-      seen.add(id);
-      const fresh = freshnessFor(desc, url);
-      this.add({
-        id,
-        title: desc.split(/[:.(]/)[0]!.trim().slice(0, 80),
-        description: desc,
-        method,
-        url,
-        kind: "x402",
-        cost,
-        ttlMs: fresh.ttlMs,
-        defaultMaxAgeMs: fresh.maxAgeMs,
-        example: exampleFrom(it),
-        source: `bazaar:${new URL(discoveryUrl).host}`,
-        upstreamNetwork: o.network,
-        tags: fresh.tags,
-        discovery: it.extensions?.bazaar?.info ? { info: it.extensions.bazaar.info, schema: it.extensions.bazaar.schema } : undefined,
-      });
+      const x = resourceFromListing(it, { ...o, source: `bazaar:${new URL(discoveryUrl).host}` });
+      if ("reason" in x || seen.has(x.resource.id)) continue;
+      seen.add(x.resource.id);
+      this.add(x.resource);
       n++;
     }
     return n;
   }
 }
 
-interface BazaarItem {
+/** An x402 listing: a bazaar item, or a resource's own 402 response mapped to the same shape. */
+export interface BazaarItem {
   resource: string;
   description?: string;
-  accepts?: Array<{ scheme: string; network: string; asset: string; amount: string; payTo: string }>;
+  accepts?: Array<{ scheme: string; network: string; asset: string; amount?: string; maxAmountRequired?: string; payTo: string }>;
   extensions?: { bazaar?: { info?: { input?: { method?: string; queryParams?: Record<string, string>; body?: unknown } }; schema?: unknown } };
 }
 
@@ -252,4 +228,55 @@ function exampleFrom(it: BazaarItem): Resource["example"] {
   const input = it.extensions?.bazaar?.info?.input;
   if (!input) return undefined;
   return { query: input.queryParams, body: input.body };
+}
+
+export interface ListingOptions {
+  network: string;
+  usdcAsset: string;
+  maxCost: Micros;
+  source: string;
+  exclude?: (url: string) => boolean;
+  /** Overrides from a provider submission. */
+  method?: "GET" | "POST";
+  example?: Resource["example"];
+  ttlMs?: number;
+}
+
+/**
+ * Turn an x402 listing into a resource CoPay can resell, or say why not: CoPay must be able to pay
+ * it (exact, USDC on its network, within the cost cap), it must be public https, and it must sell
+ * data many agents can share.
+ */
+export function resourceFromListing(it: BazaarItem, o: ListingOptions): { resource: Resource } | { reason: string } {
+  const acc = it.accepts?.find((a) => a.network === o.network && a.asset === o.usdcAsset && a.scheme === "exact");
+  if (!acc) return { reason: `no "exact" USDC (${o.usdcAsset}) payment option on ${o.network}` };
+  const url = it.resource;
+  if (!/^https:\/\//.test(url) || /localhost|127\.0\.0\.1/.test(url)) return { reason: "the resource must be a public https URL" };
+  if (o.exclude?.(url)) return { reason: "excluded" };
+  const cost = BigInt(acc.amount ?? acc.maxAmountRequired ?? "0");
+  if (cost <= 0n) return { reason: "price must be above zero" };
+  if (cost > o.maxCost) return { reason: `price ${cost} is above CoPay's cap of ${o.maxCost} (micro-USDC)` };
+  const method = o.method ?? ((it.extensions?.bazaar?.info?.input?.method ?? "GET").toUpperCase() === "POST" ? "POST" : "GET");
+  const desc = it.description?.trim() ?? "";
+  if (!isShareable(desc)) return { reason: "needs a description of data many agents can share (not credit packs, per-buyer runs or demos)" };
+  const fresh = freshnessFor(desc, url);
+  const ttlMs = o.ttlMs ?? fresh.ttlMs;
+  return {
+    resource: {
+      id: slugFor(url, desc),
+      title: desc.split(/[:.(]/)[0]!.trim().slice(0, 80),
+      description: desc,
+      method,
+      url,
+      kind: "x402",
+      cost,
+      ttlMs,
+      defaultMaxAgeMs: Math.min(fresh.maxAgeMs, ttlMs),
+      example: o.example ?? exampleFrom(it),
+      source: o.source,
+      upstreamNetwork: o.network,
+      tags: fresh.tags,
+      discovery: it.extensions?.bazaar?.info ? { info: it.extensions.bazaar.info, schema: it.extensions.bazaar.schema } : undefined,
+    },
+  };
 }
