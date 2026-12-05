@@ -14,6 +14,7 @@
  *   COPAY_DB                 SQLite file (default ./data/copay.sqlite): ledger, purchases, responses survive restarts
  *   INCLUDE_PUBLIC_FEEDS     1 to also resell free public market feeds (test networks / demo)
  *   ONBOARD_MAX_PER_HOUR     gasless onboardings relayed per hour, all agents together (default 30)
+ *   COPAY_HCS_TOPIC          HCS audit topic id, or "off" (default: deployments/hcs-<network>.json)
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -106,7 +107,9 @@ const engine = new CoPayEngine();
 
 const store = new Store(env("COPAY_DB", join(process.cwd(), "data", "copay.sqlite"))!);
 const hcsFile = join(root, "deployments", `hcs-${net}.json`);
-const hcsTopic = existsSync(hcsFile) ? (JSON.parse(readFileSync(hcsFile, "utf8")) as { topicId: string }).topicId : undefined;
+const hcsEnv = env("COPAY_HCS_TOPIC");
+const hcsTopic =
+  hcsEnv === "off" ? undefined : (hcsEnv ?? (existsSync(hcsFile) ? (JSON.parse(readFileSync(hcsFile, "utf8")) as { topicId: string }).topicId : undefined));
 const audit = hcsTopic ? { hcsTopic, explorer: `${H.explorer}/topic/${hcsTopic}`, mirror: `${H.mirror}/api/v1/topics/${hcsTopic}/messages` } : undefined;
 
 // Restores persisted state into the engine before anything else listens to the ledger.
