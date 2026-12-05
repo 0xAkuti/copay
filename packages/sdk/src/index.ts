@@ -204,12 +204,19 @@ export class CoPay {
       const exactMax = maxAmount(pr.accepts.filter((a) => a.scheme === "exact"));
       const header = await this.pledge(pledgeReq, cap ?? exactMax ?? BigInt(pledgeReq.amount), o.maxWaitSeconds!);
       const pooled = await send({ "CoPay-Pledge": header });
-      if (pooled.status !== 408 || o.fallbackToBuyNow === false) return this.finish<T>(pooled);
-      // Pool didn't form: nobody was charged. Buy now if the price is still within bounds.
-      const now = { ...o, maxWaitSeconds: 0 };
-      res = await send({}, now);
-      if (res.status !== 402) return this.finish<T>(res);
-      pr = await this.paymentRequired(res);
+      if (pooled.status === 402) {
+        // The data was bought while we waited: pay the HIT price via x402 (the pledge wasn't charged).
+        res = pooled;
+        pr = await this.paymentRequired(res);
+      } else if (pooled.status !== 408 || o.fallbackToBuyNow === false) {
+        return this.finish<T>(pooled);
+      } else {
+        // Pool didn't form: nobody was charged. Buy now if the price is still within bounds.
+        const now = { ...o, maxWaitSeconds: 0 };
+        res = await send({}, now);
+        if (res.status !== 402) return this.finish<T>(res);
+        pr = await this.paymentRequired(res);
+      }
     }
 
     if (!this.http) throw new CoPayError("payment required but no x402 client configured", 402, pr);
