@@ -48,6 +48,8 @@ export interface GatewayDeps {
   audit?: { hcsTopic: string; explorer: string; mirror: string };
   /** Longest an agent may wait for a pool (default 600). Keep it under any proxy's response timeout. */
   maxWaitSeconds?: number;
+  /** Public MCP registry proof (`v=MCPv1; k=ed25519; p=…`), served at /.well-known/mcp-registry-auth. */
+  mcpRegistryAuth?: string;
   now?: () => number;
   log?: (msg: string, extra?: Record<string, unknown>) => void;
 }
@@ -740,6 +742,7 @@ export function createGateway(d: GatewayDeps) {
   });
 
   app.get("/llms.txt", (c) => c.text(llmsTxt(d)));
+  if (d.mcpRegistryAuth) app.get("/.well-known/mcp-registry-auth", (c) => c.text(d.mcpRegistryAuth!));
   app.get("/SKILL.md", (c) => c.body(skillMd(d), 200, { "content-type": "text/markdown; charset=utf-8" }));
   app.get("/openapi.json", (c) => c.json(openapi(d)));
   app.get("/dashboard", (c) => c.html(dashboardHtml(d.name ?? "CoPay")));
