@@ -1,6 +1,6 @@
 /** Free public market APIs, resold at notional prices (local demo and test networks). */
 import { usd } from "@copay/core";
-import type { Resource } from "./upstream.ts";
+import { DEFAULT_MAX_REUSE_MS, type Resource } from "./upstream.ts";
 
 export const PUBLIC_FEEDS: Resource[] = [
   {
@@ -11,7 +11,7 @@ export const PUBLIC_FEEDS: Resource[] = [
     url: "https://api.binance.com/api/v3/ticker/price",
     kind: "http",
     cost: usd("0.01"),
-    ttlMs: 60_000,
+    ttlMs: DEFAULT_MAX_REUSE_MS,
     defaultMaxAgeMs: 15_000,
     example: { query: { symbol: "BTCUSDT" } },
     source: "public-feed",
@@ -25,7 +25,7 @@ export const PUBLIC_FEEDS: Resource[] = [
     url: "https://api.coingecko.com/api/v3/simple/price",
     kind: "http",
     cost: usd("0.02"),
-    ttlMs: 300_000,
+    ttlMs: DEFAULT_MAX_REUSE_MS,
     defaultMaxAgeMs: 60_000,
     example: { query: { ids: "bitcoin,ethereum,hedera-hashgraph", vs_currencies: "usd", include_24hr_change: "true", include_market_cap: "true" } },
     source: "public-feed",
@@ -39,7 +39,7 @@ export const PUBLIC_FEEDS: Resource[] = [
     url: "https://api.alternative.me/fng/",
     kind: "http",
     cost: usd("0.03"),
-    ttlMs: 3_600_000,
+    ttlMs: DEFAULT_MAX_REUSE_MS,
     defaultMaxAgeMs: 1_800_000,
     example: { query: { limit: "1" } },
     source: "public-feed",

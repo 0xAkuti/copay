@@ -77,5 +77,6 @@ setInterval(() => {
     .catch((e) => log("pools_failed", { error: (e as Error).message }))
     .finally(() => (running = false));
 }, 1_000);
+setInterval(() => gw.prune(), 60_000).unref();
 
 serve({ fetch: gw.app.fetch, port }, () => log("listening", { url: `http://localhost:${port}`, rpc, chainId: TACHI_CHAIN_ID, token, settlement, funded }));

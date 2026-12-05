@@ -13,9 +13,12 @@ export interface Resource {
   kind: "x402" | "http";
   /** What one upstream call costs CoPay (x402: the upstream's 402 amount). */
   cost: Micros;
-  /** Longest CoPay will reuse one response (the provider's reuse window). */
+  /**
+   * Longest CoPay reuses one response: the oldest data an agent can ask for with CoPay-Max-Age.
+   * The catalog's cap (24 h by default) unless a submission or curated listing sets less.
+   */
   ttlMs: number;
-  /** Freshness used when the agent doesn't say (CoPay-Max-Age). */
+  /** Freshness used when the agent doesn't say (CoPay-Max-Age); per kind of data, within `ttlMs`. */
   defaultMaxAgeMs: number;
   rules?: KeyRules;
   /** Example query / body for docs and demo agents. */
@@ -123,8 +126,16 @@ export class Catalog {
   constructor(
     resources: Resource[] = [],
     private readonly now: () => number = Date.now,
+    /** Longest CoPay reuses any response (caps every resource's `ttlMs`). */
+    readonly maxReuseMs: number = DEFAULT_MAX_REUSE_MS,
   ) {
     for (const r of resources) this.add(r);
+  }
+
+  /** The resource with its reuse window capped at `maxReuseMs` (and its default freshness within it). */
+  fit(r: Resource): Resource {
+    const ttlMs = Math.min(r.ttlMs, this.maxReuseMs);
+    return ttlMs === r.ttlMs && r.defaultMaxAgeMs <= ttlMs ? r : { ...r, ttlMs, defaultMaxAgeMs: Math.min(r.defaultMaxAgeMs, ttlMs) };
   }
 
   /**
@@ -149,7 +160,7 @@ export class Catalog {
   }
 
   add(r: Resource): void {
-    this.items.set(r.id, r);
+    this.items.set(r.id, this.fit(r));
   }
 
   /** Re-value upstream prices in volatile assets (HBAR) at the current rate. */
@@ -257,14 +268,20 @@ export function slugFor(url: string, title?: string): string {
   return `${host.replace(/[^a-z0-9]+/gi, "-").slice(0, 24)}${path ? "-" + path : ""}`.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
 }
 
-/** Heuristic freshness per kind of data (providers can override via opt-in metadata). */
-export function freshnessFor(description: string, url: string): { ttlMs: number; maxAgeMs: number; tags: string[] } {
+/** Default longest reuse of one response; agents that accept older data than this buy fresh. */
+export const DEFAULT_MAX_REUSE_MS = 24 * 3_600_000;
+
+/**
+ * Default freshness per kind of data, for agents that don't send CoPay-Max-Age. Only a default:
+ * an agent may accept anything up to the resource's reuse window (`ttlMs`).
+ */
+export function freshnessFor(description: string, url: string): { maxAgeMs: number; tags: string[] } {
   const s = `${description} ${url}`.toLowerCase();
-  if (/price|quote|oracle|ticker|feed/.test(s)) return { ttlMs: 120_000, maxAgeMs: 30_000, tags: ["market-data"] };
-  if (/signal|sentiment|news/.test(s)) return { ttlMs: 900_000, maxAgeMs: 300_000, tags: ["news"] };
-  if (/snapshot|defi|tvl/.test(s)) return { ttlMs: 600_000, maxAgeMs: 120_000, tags: ["defi"] };
-  if (/chat|completion|inference|llm/.test(s)) return { ttlMs: 3_600_000, maxAgeMs: 3_600_000, tags: ["inference"] };
-  return { ttlMs: 300_000, maxAgeMs: 60_000, tags: [] };
+  if (/price|quote|oracle|ticker|feed/.test(s)) return { maxAgeMs: 30_000, tags: ["market-data"] };
+  if (/signal|sentiment|news/.test(s)) return { maxAgeMs: 300_000, tags: ["news"] };
+  if (/snapshot|defi|tvl/.test(s)) return { maxAgeMs: 120_000, tags: ["defi"] };
+  if (/chat|completion|inference|llm/.test(s)) return { maxAgeMs: 3_600_000, tags: ["inference"] };
+  return { maxAgeMs: 60_000, tags: [] };
 }
 
 function exampleFrom(it: BazaarItem): Resource["example"] {
@@ -390,7 +407,7 @@ export function resourceFromListing(it: BazaarItem, o: ListingOptions): { resour
   const desc = it.description?.trim() ?? "";
   if (!isShareable(desc)) return { reason: "needs a description of data many agents can share (not credit packs, per-buyer runs or demos)" };
   const fresh = freshnessFor(desc, url);
-  const ttlMs = o.ttlMs ?? fresh.ttlMs;
+  const ttlMs = o.ttlMs ?? DEFAULT_MAX_REUSE_MS; // the catalog caps it (Catalog.fit)
   return {
     resource: {
       id: slugFor(url, desc),

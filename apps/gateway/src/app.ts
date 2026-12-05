@@ -4,6 +4,7 @@ import type { PaymentPayload, PaymentRequired, PaymentRequirements } from "@x402
 import { getAddress, keccak256, toBytes, verifyMessage, type Address, type Hex } from "viem";
 import {
   CoPayEngine,
+  PRUNE_GRACE_MS,
   formatUsd,
   quoteJoin,
   requestKey,
@@ -69,6 +70,31 @@ interface StoredResponse {
   body: Uint8Array;
 }
 
+/**
+ * Purchased response bodies until they expire. With a store they live in SQLite only (read per
+ * request), so long reuse windows don't grow memory; without one (tests, local demo), in a map.
+ */
+function responseCache(store?: Store) {
+  if (store)
+    return {
+      put: (id: Hex, r: StoredResponse, expiresAt: number) => store.putResponse(id, r, expiresAt),
+      get: (id: Hex): StoredResponse | undefined => store.getResponse(id),
+      resource: (id: Hex) => store.responseResource(id),
+      prune: (now: number) => store.pruneResponses(now),
+    };
+  const m = new Map<Hex, StoredResponse & { expiresAt: number }>();
+  return {
+    put: (id: Hex, r: StoredResponse, expiresAt: number) => void m.set(id, { ...r, expiresAt }),
+    get: (id: Hex): StoredResponse | undefined => m.get(id),
+    resource: (id: Hex) => m.get(id)?.resource,
+    prune: (now: number) => {
+      let n = 0;
+      for (const [id, r] of m) if (r.expiresAt < now && m.delete(id)) n++;
+      return n;
+    },
+  };
+}
+
 interface PledgeMeta {
   pledge: Pledge;
   resource: Resource;
@@ -102,7 +128,7 @@ export function createGateway(d: GatewayDeps) {
   const app = new Hono();
   const now = d.now ?? Date.now;
   const log = d.log ?? (() => {});
-  const responses = new Map<Hex, StoredResponse>();
+  const responses = responseCache(d.store);
   const inflight = new Map<string, Promise<void>>();
   const pledges = new Map<string, PledgeMeta>();
   const savings = { total: 0n, byRail: new Map<string, bigint>() };
@@ -112,7 +138,6 @@ export function createGateway(d: GatewayDeps) {
     const st = d.store;
     const state = st.load(now());
     const restored = d.engine.restore(state);
-    for (const [id, r] of state.responses) responses.set(id as Hex, r);
     const sv = st.getMeta("savings");
     if (sv) {
       const j = JSON.parse(sv) as { total: string; byRail: Record<string, string> };
@@ -121,12 +146,17 @@ export function createGateway(d: GatewayDeps) {
     }
     d.engine.ledger.onRecord((r) => st.appendLedger(r));
     d.engine.onPurchase((p) => st.upsertPurchase(p.snapshot()));
-    log("store_restored", { path: st.path, ...restored, responses: state.responses.size });
+    log("store_restored", { path: st.path, ...restored });
   }
 
+  /** Keep a purchased response until its TTL, plus the grace period requests decided before expiry need. */
   function remember(p: { id: Hex; fetchedAt: number; ttlMs: number }, r: StoredResponse) {
-    responses.set(p.id, r);
-    d.store?.putResponse(p.id, r, p.fetchedAt + p.ttlMs);
+    responses.put(p.id, r, p.fetchedAt + p.ttlMs + PRUNE_GRACE_MS);
+  }
+
+  /** Forget expired purchases and response bodies (run periodically). */
+  function prune(): { purchases: number; responses: number } {
+    return { purchases: d.engine.prune(), responses: responses.prune(now()) };
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
@@ -291,7 +321,7 @@ export function createGateway(d: GatewayDeps) {
         openapi: `${d.publicUrl}/openapi.json`,
       },
       headers: {
-        "CoPay-Max-Age": "seconds; oldest response you accept",
+        "CoPay-Max-Age": "seconds; oldest response you accept, up to the resource's ttlSeconds (default: its defaultMaxAgeSeconds). Larger = more reuse, lower price",
         "CoPay-Max-Wait": `seconds; how long you'd wait to share a purchase (0 = buy now, max ${maxWaitCapMs / 1000})`,
         "CoPay-Max-Price": "USD; most you pay",
         "CoPay-Rail": "payment rail id or CAIP-2 network",
@@ -797,7 +827,9 @@ export function createGateway(d: GatewayDeps) {
   // ── Stats (dashboard) ─────────────────────────────────────────────────────
 
   app.get("/v1/stats", (c) => {
+    // The engine holds live purchases only; the store has the lifetime totals.
     const purchases = [...d.engine.purchases.values()];
+    const totals = d.store?.purchaseTotals() ?? { purchases: purchases.length, consumers: purchases.reduce((s, p) => s + p.consumers.length, 0) };
     return json(c, 200, {
       audit: d.audit,
       rails: d.rails.all().map((r) => {
@@ -810,8 +842,8 @@ export function createGateway(d: GatewayDeps) {
           savingsUsd: formatUsd(savings.byRail.get(r.id) ?? 0n),
         };
       }),
-      purchases: purchases.length,
-      consumers: purchases.reduce((s, p) => s + p.consumers.length, 0),
+      purchases: totals.purchases,
+      consumers: totals.consumers,
       openPools: [...d.engine.pools.values()].map((p) => ({ rail: p.rail, key: p.key, pledges: p.size })),
       savingsUsd: formatUsd(savings.total),
       recentPurchases: purchases
@@ -819,7 +851,7 @@ export function createGateway(d: GatewayDeps) {
         .slice(0, 15)
         .map((p) => ({
           id: p.id,
-          resource: responses.get(p.id)?.resource,
+          resource: responses.resource(p.id),
           rail: p.rail,
           ageSeconds: Math.round((now() - p.fetchedAt) / 1000),
           consumers: p.consumers.length,
@@ -847,7 +879,7 @@ export function createGateway(d: GatewayDeps) {
   return {
     app,
     runPools,
-    responses,
+    prune,
     pledges,
   };
 
@@ -888,7 +920,7 @@ function bigintJson(_k: string, v: unknown) {
 function llmsTxt(d: GatewayDeps): string {
   const items = d.catalog
     .list()
-    .map((r) => `- ${r.id} (${r.method}) — ${r.title}. Upstream $${formatUsd(r.cost)}; default freshness ${r.defaultMaxAgeMs / 1000}s. ${d.publicUrl}/v1/r/${r.id}`)
+    .map((r) => `- ${r.id} (${r.method}) — ${r.title}. Upstream $${formatUsd(r.cost)}; default max age ${r.defaultMaxAgeMs / 1000}s, up to ${r.ttlMs / 1000}s. ${d.publicUrl}/v1/r/${r.id}`)
     .join("\n");
   return `# ${d.name ?? "CoPay"}${d.ensName ? ` (${d.ensName})` : ""}
 
@@ -897,7 +929,7 @@ function llmsTxt(d: GatewayDeps): string {
 ## How to use
 1. GET ${d.publicUrl}/v1/catalog to see resources.
 2. Request ${d.publicUrl}/v1/r/{id}?{params} with headers:
-   - CoPay-Max-Age: seconds (oldest response you accept)
+   - CoPay-Max-Age: seconds (oldest response you accept; up to the resource's ttlSeconds, usually ${d.catalog.maxReuseMs / 1000}; older is cheaper)
    - CoPay-Max-Wait: seconds (0 = buy now; >0 = willing to pool)
    - CoPay-Max-Price: USD cap
 3. You get HTTP 402 (x402 v2). The \`extensions.copay.decisions\` field explains the price:

@@ -59,6 +59,30 @@ describe("SQLite persistence across a restart", () => {
     const third = h.build(new Store(dbPath));
     expect(third.engine.ledger.entries().length).toBe(restarted.engine.ledger.entries().length);
     expect(third.engine.ledger.creditOf(h.A.alice!.address.toLowerCase(), "tachi")).toBe(restarted.engine.ledger.creditOf(h.A.alice!.address.toLowerCase(), "tachi"));
+
+    // Past TTL + grace: the purchase leaves memory and its body leaves the database; lifetime stats stay.
+    const t0 = h.clock.t;
+    h.clock.t += 300_000 + 10 * 60_000 + 1;
+    expect(third.gw.prune()).toEqual({ purchases: 1, responses: 1 });
+    expect(third.engine.purchases.size).toBe(0);
+    const statsLater = (await (await third.gw.app.request(`${BASE}/v1/stats`)).json()) as { purchases: number; consumers: number };
+    expect(statsLater).toMatchObject({ purchases: 1, consumers: 3 });
+    h.clock.t = t0; // payments are signed on the real clock
+  });
+
+  it("serves older data to agents that accept it, up to the reuse window", async () => {
+    const g = h.build(new Store(dbPath)); // the latest "process" over the shared database
+    const alice = await client(h.A.alice!, g.appFetch);
+    const bob = await client(h.A.bob!, g.appFetch);
+    const carol = await client(h.A.carol!, g.appFetch);
+    const q = { asset: "ETH" };
+    expect((await alice.fetch("btc-risk", q)).receipt?.decision).toBe("BUY_NOW");
+    h.clock.t += 120_000; // older than the 60 s default, within the 300 s reuse window
+    expect(await carol.quote("btc-risk", q)).toMatchObject({ rails: [{ rail: "tachi", decision: "BUY_NOW" }] }); // default freshness
+    expect((await bob.fetch("btc-risk", q, { maxAgeSeconds: 3_600 })).receipt).toMatchObject({ decision: "HIT", ageSeconds: 120 });
+    h.clock.t += 200_000; // past the reuse window: even an agent accepting a day-old response gets a fresh one
+    expect(await carol.quote("btc-risk", q, { maxAgeSeconds: 86_400 })).toMatchObject({ rails: [{ rail: "tachi", decision: "BUY_NOW" }] });
+    h.clock.t -= 320_000;
   });
 
   it("refuses a database with an unknown schema version", () => {

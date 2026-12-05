@@ -45,7 +45,17 @@ describe("bazaar ingest", () => {
     expect(calls).toHaveLength(2);
     expect(n).toBe(120);
     const r = c.get("svc0-price")!;
-    expect(r).toMatchObject({ kind: "x402", cost: 3200n, ttlMs: 120_000, defaultMaxAgeMs: 30_000, example: { query: { pair: "HBAR-USDC" } } });
+    // Reusable for 24 h (agents choose freshness within it); prices default to 30 s for agents that don't say.
+    expect(r).toMatchObject({ kind: "x402", cost: 3200n, ttlMs: 86_400_000, defaultMaxAgeMs: 30_000, example: { query: { pair: "HBAR-USDC" } } });
+  });
+
+  it("caps every resource's reuse window at the catalog's maximum", () => {
+    const c = new Catalog([], Date.now, 3_600_000);
+    const base = { title: "t", description: "", method: "GET" as const, kind: "x402" as const, cost: 1n, source: "t" };
+    c.add({ ...base, id: "long", url: "https://a.io/x", ttlMs: 86_400_000, defaultMaxAgeMs: 7_200_000 });
+    c.add({ ...base, id: "short", url: "https://a.io/y", ttlMs: 60_000, defaultMaxAgeMs: 30_000 });
+    expect(c.get("long")).toMatchObject({ ttlMs: 3_600_000, defaultMaxAgeMs: 3_600_000 });
+    expect(c.get("short")).toMatchObject({ ttlMs: 60_000, defaultMaxAgeMs: 30_000 });
   });
 
   it("pays in HBAR at the exchange rate when USDC isn't offered, and reprices as the rate moves", async () => {

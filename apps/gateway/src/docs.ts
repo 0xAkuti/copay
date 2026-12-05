@@ -2,6 +2,12 @@
 import { formatUsd, quoteJoin } from "@copay/core";
 import type { GatewayDeps } from "./app.ts";
 
+/** 30s, 5min, 24h. */
+function duration(ms: number): string {
+  const s = Math.round(ms / 1000);
+  return s % 3600 === 0 ? `${s / 3600}h` : s % 60 === 0 ? `${s / 60}min` : `${s}s`;
+}
+
 export function skillMd(d: GatewayDeps): string {
   const url = d.publicUrl;
   const seen = new Set<string>();
@@ -9,7 +15,7 @@ export function skillMd(d: GatewayDeps): string {
     .list()
     .filter((r) => r.method === "GET" && !seen.has(r.title) && seen.add(r.title))
     .slice(0, 6)
-    .map((r) => `| \`${r.id}\` | ${r.title} | $${formatUsd(quoteJoin(d.engine.policy, r.cost, 1).total)} | ${r.defaultMaxAgeMs / 1000}s |`)
+    .map((r) => `| \`${r.id}\` | ${r.title} | $${formatUsd(quoteJoin(d.engine.policy, r.cost, 1).total)} | ${duration(r.defaultMaxAgeMs)} | ${duration(r.ttlMs)} |`)
     .join("\n");
   const rails = d.rails
     .all()
@@ -34,7 +40,8 @@ curl -X POST ${url}/v1/upstreams -H 'content-type: application/json' \\
 
 CoPay calls your endpoint once unpaid, reads its 402, checks that it can pay it and that the data can be shared
 (not per-buyer credit packs or runs), and lists it immediately. Query parameters (or \`example.body\` with
-\`"method": "POST"\`) are the example call. \`ttlSeconds\`: how long one response may be reused. \`dryRun: true\` checks
+\`"method": "POST"\`) are the example call. \`ttlSeconds\` (optional): the longest one response may be reused, i.e. the oldest
+data agents can ask for (default and maximum ${d.catalog.maxReuseMs / 1000} s); agents choose freshness within it. \`dryRun: true\` checks
 without listing. Rejections say why.
 `
     : "";
@@ -54,7 +61,10 @@ need is a wallet your x402 client can sign with.
 
 ## Decide your bounds first
 
-- **maxAgeSeconds**: the oldest data you can act on. A trader might need 5–15s; a research summary is fine with 10 minutes. Larger means more reuse and a lower price.
+- **maxAgeSeconds**: the oldest data you can act on. A trader might need 5–15s; a research summary is fine with an hour;
+  a daily report with ${Math.round(d.catalog.maxReuseMs / 3_600_000)}h. Any value up to the resource's \`ttlSeconds\` works (catalog; usually
+  ${Math.round(d.catalog.maxReuseMs / 3_600_000)}h). Larger means more reuse and a lower price. If you don't say, the resource's
+  \`defaultMaxAgeSeconds\` applies (short for prices, longer for signals and reports).
 - **maxWaitSeconds**: how long you can block for other agents to split a fresh purchase. 0 = buy now.
 - **maxPriceUsd**: hard cap. CoPay never charges above it; if no offer fits, you aren't charged.
 
@@ -129,8 +139,8 @@ Use a dedicated agent wallet with a small balance. A brand-new key works on the 
 ${providers}
 ## Popular resources
 
-| id | what | buy-now | default freshness |
-|---|---|---|---|
+| id | what | buy-now | default max age | longest max age |
+|---|---|---|---|---|
 ${examples}
 
 Full list: ${url}/v1/catalog · API: ${url}/openapi.json · Overview: ${url}/llms.txt
@@ -140,7 +150,7 @@ Full list: ${url}/v1/catalog · API: ${url}/openapi.json · Overview: ${url}/llm
 export function openapi(d: GatewayDeps): Record<string, unknown> {
   const h = (name: string, description: string, type = "string") => ({ name, in: "header", required: false, description, schema: { type } });
   const bounds = [
-    h("CoPay-Max-Age", "Oldest response you accept, in seconds", "number"),
+    h("CoPay-Max-Age", "Oldest response you accept, in seconds (up to the resource's ttlSeconds; default: its defaultMaxAgeSeconds)", "number"),
     h("CoPay-Max-Wait", "Seconds you'd wait for a pool (0 = buy now)", "number"),
     h("CoPay-Max-Price", "Max USD you pay, e.g. 0.01"),
     h("CoPay-Rail", "Payment rail id or CAIP-2 network"),
@@ -192,7 +202,7 @@ export function openapi(d: GatewayDeps): Record<string, unknown> {
                     method: { type: "string", enum: ["GET", "POST"] },
                     description: { type: "string", description: "Used if the 402 has none" },
                     example: { type: "object", properties: { query: { type: "object" }, body: {} } },
-                    ttlSeconds: { type: "integer", minimum: 5, maximum: 86400, description: "How long one response may be reused" },
+                    ttlSeconds: { type: "integer", minimum: 5, maximum: d.catalog.maxReuseMs / 1000, description: "Longest one response may be reused (the oldest data agents can ask for); default: the maximum" },
                     dryRun: { type: "boolean" },
                   },
                 },

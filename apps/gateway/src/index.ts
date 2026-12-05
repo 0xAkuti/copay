@@ -11,6 +11,7 @@
  *   COPAY_ENS                ENS name advertised in the descriptor
  *   MAX_COST_USD             most CoPay pays per upstream call: curated and provider-submitted endpoints (default 2)
  *   BAZAAR_MAX_COST_USD      lower cap for listings imported automatically from bazaars (default 0.25)
+ *   MAX_REUSE_HOURS          longest CoPay reuses one response, i.e. the oldest data agents can ask for (default 24)
  *   BASE_UPSTREAMS           mainnet | sepolia: also buy upstreams on Base in USDC (real money on mainnet); unset = off
  *   UPSTREAM_EVM_KEY         key paying Base upstreams (default COPAY_PRIVATE_KEY)
  *   DAILY_SPEND_CAP_USD      most CoPay spends (upstreams + gas) in any 24 h; new purchases pause past it (default: no cap)
@@ -110,7 +111,9 @@ if (env("ENABLE_TACHI") === "1" && tachiDep) {
 
 // Catalog: resell paid x402 services from the Blocky402 bazaar on the same network, plus curated
 // x402 services on Base when Base upstreams are on.
-const catalog = new Catalog(env("INCLUDE_PUBLIC_FEEDS") === "1" ? PUBLIC_FEEDS : []);
+// Longest CoPay reuses one response (agents choose freshness within it via CoPay-Max-Age).
+const maxReuseMs = Number(env("MAX_REUSE_HOURS", "24")) * 3_600_000;
+const catalog = new Catalog(env("INCLUDE_PUBLIC_FEEDS") === "1" ? PUBLIC_FEEDS : [], Date.now, maxReuseMs);
 const maxCost = usd(env("MAX_COST_USD", "2")!);
 const autoMaxCost = usd(env("BAZAAR_MAX_COST_USD", "0.25")!);
 const baseNet = env("BASE_UPSTREAMS") as BaseNet | undefined;
@@ -161,7 +164,6 @@ if (hcsTopic) {
   mirror = new HcsMirror({ client: hedera, topicId: hcsTopic, log, onFlushed: (seq) => store.setMeta(`hcs_seq:${hcsTopic}`, String(seq)) });
   mirror.attach(engine.ledger, Number(store.getMeta(`hcs_seq:${hcsTopic}`) ?? 0));
 }
-setInterval(() => store.pruneResponses(Date.now()), 10 * 60_000).unref();
 
 const shutdown = (sig: string) => {
   log("shutdown", { sig });
@@ -185,7 +187,8 @@ setInterval(async () => {
     running = false;
   }
 }, 1_000);
-setInterval(() => engine.prune(), 60_000).unref();
+// Expired purchases leave memory and their response bodies leave the database.
+setInterval(() => gw.prune(), 60_000).unref();
 
 serve({ fetch: gw.app.fetch, port }, () =>
   log("listening", { url: publicUrl, port, rails: rails.map((r) => r.id), pools: [...settlements.keys()], resources: catalog.list().length }),

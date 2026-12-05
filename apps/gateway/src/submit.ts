@@ -67,7 +67,8 @@ export function mountSubmissions(
     if (url.protocol !== "https:") return c.json({ error: "url must be https" }, 400);
     const method = (b.method ?? "GET").toUpperCase();
     if (method !== "GET" && method !== "POST") return c.json({ error: "method must be GET or POST" }, 400);
-    if (b.ttlSeconds !== undefined && !(b.ttlSeconds >= 5 && b.ttlSeconds <= 86_400)) return c.json({ error: "ttlSeconds must be 5..86400" }, 400);
+    const maxTtl = d.catalog.maxReuseMs / 1000;
+    if (b.ttlSeconds !== undefined && !(b.ttlSeconds >= 5 && b.ttlSeconds <= maxTtl)) return c.json({ error: `ttlSeconds must be 5..${maxTtl}` }, 400);
 
     // Query parameters on the submitted URL are the example call; the listing is the bare URL.
     const example = { query: b.example?.query ?? (url.search ? Object.fromEntries(url.searchParams) : undefined), body: b.example?.body };
@@ -119,10 +120,9 @@ export function mountSubmissions(
       },
     );
     if ("reason" in x) return c.json({ listed: false, reason: x.reason, accepts: pr.accepts }, 422);
-    if (b.dryRun) return c.json({ listed: false, dryRun: true, resource: describe(x.resource) });
-
     // Keep ids unique across sources.
-    let r = x.resource;
+    let r = d.catalog.fit(x.resource);
+    if (b.dryRun) return c.json({ listed: false, dryRun: true, resource: describe(r) });
     if (d.catalog.get(r.id) && d.catalog.get(r.id)!.url !== r.url) r = { ...r, id: `${r.id}-${saved.size + 1}` };
     saved.set(r.id, r);
     d.catalog.add(r);

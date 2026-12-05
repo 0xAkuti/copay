@@ -1,8 +1,8 @@
 /**
  * SQLite persistence (node:sqlite, no native deps). The ledger is the source of truth for money:
  * an append-only table replayed on boot, so credit balances can't drift. Purchases are upserted
- * snapshots (needed to keep reusing responses and paying rebates after a restart); responses are
- * kept until their purchase's TTL. In-flight pool pledges are deliberately not persisted: their HTTP
+ * snapshots (needed to keep reusing responses and paying rebates after a restart); response bodies
+ * live only here (read on demand) until their purchase's TTL plus a grace period. In-flight pool pledges are deliberately not persisted: their HTTP
  * requests die with the process, and an unfired pledge is never charged.
  */
 import { mkdirSync } from "node:fs";
@@ -58,6 +58,8 @@ export class Store {
       putResponse: this.db.prepare(
         "INSERT OR REPLACE INTO responses (purchase_id, resource, status, content_type, body, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
       ),
+      getResponse: this.db.prepare("SELECT resource, status, content_type, body FROM responses WHERE purchase_id = ?"),
+      getResponseResource: this.db.prepare("SELECT resource FROM responses WHERE purchase_id = ?"),
       getMeta: this.db.prepare("SELECT v FROM meta WHERE k = ?"),
       setMeta: this.db.prepare("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v"),
     };
@@ -83,27 +85,37 @@ export class Store {
     (this.q?.setMeta ?? this.db.prepare("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")).run(k, v);
   }
 
-  /** Everything needed to resume: the full ledger, live purchases and their responses. */
-  load(now: number): { ledger: LedgerRecord[]; purchases: PurchaseSnapshot[]; responses: Map<string, StoredResponseRow> } {
+  /** A stored response body (read on demand: bodies live here, not in memory). */
+  getResponse(purchaseId: string): StoredResponseRow | undefined {
+    const row = this.q.getResponse.get(purchaseId) as Record<string, unknown> | undefined;
+    return row
+      ? { resource: row.resource as string, status: Number(row.status), contentType: row.content_type as string, body: new Uint8Array(row.body as Uint8Array) }
+      : undefined;
+  }
+
+  /** Which resource a stored response belongs to (without reading its body). */
+  responseResource(purchaseId: string): string | undefined {
+    return (this.q.getResponseResource.get(purchaseId) as { resource: string } | undefined)?.resource;
+  }
+
+  /** Lifetime purchase count and consumers (the engine only holds live purchases). */
+  purchaseTotals(): { purchases: number; consumers: number } {
+    const row = this.db.prepare("SELECT count(*) AS n, coalesce(sum(consumers), 0) AS c FROM purchases").get() as { n: number; c: number };
+    return { purchases: Number(row.n), consumers: Number(row.c) };
+  }
+
+  /** Everything needed to resume: the full ledger and live purchases (responses are read on demand). */
+  load(now: number): { ledger: LedgerRecord[]; purchases: PurchaseSnapshot[] } {
     const ledger = (this.db.prepare("SELECT amount, record FROM ledger ORDER BY seq").all() as Array<{ amount: string; record: string }>).map(
       (row) => ({ ...JSON.parse(row.record), amount: BigInt(row.amount) }) as LedgerRecord,
     );
     const purchases = (this.db.prepare("SELECT snapshot FROM purchases WHERE expires_at >= ? ORDER BY fetched_at").all(now) as Array<{ snapshot: string }>).map(
       (row) => JSON.parse(row.snapshot) as PurchaseSnapshot,
     );
-    const responses = new Map<string, StoredResponseRow>();
-    for (const row of this.db.prepare("SELECT * FROM responses WHERE expires_at >= ?").all(now) as Array<Record<string, unknown>>) {
-      responses.set(row.purchase_id as string, {
-        resource: row.resource as string,
-        status: Number(row.status),
-        contentType: row.content_type as string,
-        body: new Uint8Array(row.body as Uint8Array),
-      });
-    }
-    return { ledger, purchases, responses };
+    return { ledger, purchases };
   }
 
-  /** Drop response bodies past their TTL (purchases and the ledger are kept as history). */
+  /** Drop response bodies past their expiry (purchases and the ledger are kept as history). */
   pruneResponses(now: number): number {
     return Number(this.db.prepare("DELETE FROM responses WHERE expires_at < ?").run(now).changes);
   }

@@ -125,7 +125,9 @@ it: one transaction settles every member.
   members. Settling several pools in one transaction, or HTS-native transfers instead of the EVM path, would lower it.
 - **Fee as a share of savings.** The fee could be set to a fraction of what the agent saves vs buying alone, which keeps
   CoPay's incentive aligned with sharing.
-- **Freshness.** Agents choose `maxAgeSeconds`. Looser freshness means more sharing, so CoPay can quote the price at
-  several ages (`GET /v1/quote/:id`) and let agents trade freshness for cost.
+- **Freshness.** Agents choose `maxAgeSeconds`, anywhere up to a resource's reuse window (24 h by default,
+  `MAX_REUSE_HOURS`; shorter only where a submission or curated listing sets `ttlSeconds`). The per-kind values (30 s for
+  prices, 5 min for signals, 1 h for inference) are only the default for agents that don't say. Looser freshness means
+  more sharing; CoPay could next quote the price at several ages (`GET /v1/quote/:id`) so agents can trade freshness for cost.
 - **Patience.** Pools are capped at 75 s publicly (Cloudflare's response timeout); an async pledge mode would allow
   longer waits and bigger pools.
