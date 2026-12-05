@@ -61,16 +61,18 @@ const r = await copay.fetch("spot-price", { symbol: "BTCUSDT" }, { maxAgeSeconds
 r.data; r.receipt?.decision; r.summary; // e.g. "pooled with 2 other agent(s); paid $0.004334"
 ```
 
-**MCP** (Claude, Cursor, any MCP client) over the SDK: tools `copay_catalog`, `copay_quote`, `copay_fetch`,
-`copay_account`, `copay_withdraw`. It runs locally, next to your key. In a clone of this repo run `pnpm install`, then
-point the client at absolute paths (clients start MCP servers from their own working directory):
+**MCP** (Claude, Cursor, any MCP client): [`copay-mcp`](https://www.npmjs.com/package/copay-mcp), tools
+`copay_catalog`, `copay_quote`, `copay_fetch`, `copay_account`, `copay_onboard`, `copay_withdraw`. It runs locally,
+next to your key; a brand-new key can start with `copay_onboard` (test funds and pool approval, gas paid by CoPay).
 
 ```json
-{ "mcpServers": { "copay": {
-  "command": "/abs/path/copay/node_modules/.bin/tsx", "args": ["/abs/path/copay/apps/mcp/src/index.ts"],
-  "env": { "COPAY_URL": "https://copay.akuti.xyz", "COPAY_AGENT_KEY": "0x…", "COPAY_HEDERA_ACCOUNT_ID": "0.0.…" }
-} } }
+{ "mcpServers": { "copay": { "command": "npx", "args": ["-y", "copay-mcp"],
+  "env": { "COPAY_URL": "https://copay.akuti.xyz", "COPAY_AGENT_KEY": "0x…" } } } }
 ```
+
+Built from [`apps/mcp`](apps/mcp) with `pnpm build:mcp` (bundle in `apps/mcp/npm/`). Optional
+`COPAY_HEDERA_ACCOUNT_ID` adds Hedera USDC payments; all settings are in the
+[package README](apps/mcp/npm/README.md).
 
 `COPAY_ENS=<name>` instead of `COPAY_URL` discovers the gateway from ENS text records (ENSIP-26).
 

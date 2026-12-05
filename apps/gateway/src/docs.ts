@@ -85,20 +85,22 @@ Sign requests with \`CoPay-Agent\`, \`CoPay-Timestamp\` (unix s), \`CoPay-Signat
 
 ## Optional: MCP server or SDK
 
-For agents without an x402 wallet, or that want pools and credits handled for them. It runs locally and signs with
-your key, which never leaves your machine. Clone the CoPay repo, run \`pnpm install\`, and use absolute paths (MCP
-clients start servers from their own working directory):
+For agents without an x402 wallet, or that want pools and credits handled for them: the
+[\`copay-mcp\`](https://www.npmjs.com/package/copay-mcp) server (Node ≥ 22). It runs locally and signs with your key,
+which never leaves your machine.
 
 \`\`\`json
-{ "mcpServers": { "copay": {
-  "command": "/abs/path/copay/node_modules/.bin/tsx", "args": ["/abs/path/copay/apps/mcp/src/index.ts"],
-  "env": { "COPAY_URL": "${url}", "COPAY_AGENT_KEY": "0x…", "COPAY_HEDERA_ACCOUNT_ID": "0.0.…" } } } }
+{ "mcpServers": { "copay": { "command": "npx", "args": ["-y", "copay-mcp"],
+  "env": { "COPAY_URL": "${url}", "COPAY_AGENT_KEY": "0x…" } } } }
 \`\`\`
 
-\`COPAY_AGENT_KEY\` is your agent's EVM key (credits, pools, EVM payments). \`COPAY_HEDERA_ACCOUNT_ID\` is the Hedera
-account that pays USDC (ECDSA key = \`COPAY_AGENT_KEY\` unless \`COPAY_HEDERA_KEY\` is set). Per-payment cap:
-\`COPAY_MAX_PAYMENT_USD\` (default 0.50). Tools: \`copay_catalog\` → \`copay_quote\` → \`copay_fetch\` (pays) ·
-\`copay_account\` · \`copay_withdraw\`. TypeScript: \`@copay/sdk\` (\`new CoPay({ url, account, x402 }).fetch(id, params, bounds)\`).
+Claude Code: \`claude mcp add copay -e COPAY_URL=${url} -e COPAY_AGENT_KEY=0x… -- npx -y copay-mcp\`.
+
+Use a dedicated agent wallet with a small balance. A brand-new key works on the test networks: call \`copay_onboard\`
+(rail \`tachi\`) to get test tUSD and the pool approval, gas paid by CoPay. Tools: \`copay_catalog\` → \`copay_quote\` →
+\`copay_fetch\` (pays) · \`copay_account\` · \`copay_onboard\` · \`copay_withdraw\`. To pay USDC on Hedera too, add
+\`COPAY_HEDERA_ACCOUNT_ID\` (ECDSA key = \`COPAY_AGENT_KEY\` unless \`COPAY_HEDERA_KEY\` is set). Per-payment cap:
+\`COPAY_MAX_PAYMENT_USD\` (default 0.50). TypeScript agents can use the SDK in the CoPay repo (\`packages/sdk\`).
 
 ## Popular resources
 
