@@ -46,6 +46,8 @@ export interface GatewayDeps {
   store?: Store;
   /** Public audit trail of the ledger (HCS topic). */
   audit?: { hcsTopic: string; explorer: string; mirror: string };
+  /** Longest an agent may wait for a pool (default 600). Keep it under any proxy's response timeout. */
+  maxWaitSeconds?: number;
   now?: () => number;
   log?: (msg: string, extra?: Record<string, unknown>) => void;
 }
@@ -133,6 +135,8 @@ export function createGateway(d: GatewayDeps) {
     }
   }
 
+  const maxWaitCapMs = (d.maxWaitSeconds ?? 600) * 1000;
+
   function opts(c: Context, r: Resource) {
     const q = c.req.query();
     const num = (h: string, qk: string) => {
@@ -144,7 +148,7 @@ export function createGateway(d: GatewayDeps) {
     const maxPriceRaw = c.req.header(H.maxPrice) ?? q.copay_max_price;
     return {
       maxAgeMs: maxAgeS === undefined ? r.defaultMaxAgeMs : Math.max(0, maxAgeS * 1000),
-      maxWaitMs: maxWaitS === undefined ? 0 : Math.min(Math.max(0, maxWaitS * 1000), 10 * 60_000),
+      maxWaitMs: maxWaitS === undefined ? 0 : Math.min(Math.max(0, maxWaitS * 1000), maxWaitCapMs),
       maxPrice: maxPriceRaw ? usd(maxPriceRaw) : undefined,
       rail: c.req.header(H.rail) ?? q.copay_rail,
     };
@@ -248,7 +252,7 @@ export function createGateway(d: GatewayDeps) {
       },
       headers: {
         "CoPay-Max-Age": "seconds; oldest response you accept",
-        "CoPay-Max-Wait": "seconds; how long you'd wait to share a purchase (0 = buy now)",
+        "CoPay-Max-Wait": `seconds; how long you'd wait to share a purchase (0 = buy now, max ${maxWaitCapMs / 1000})`,
         "CoPay-Max-Price": "USD; most you pay",
         "CoPay-Rail": "payment rail id or CAIP-2 network",
         "CoPay-Agent / CoPay-Timestamp / CoPay-Signature": "optional EIP-191 auth to spend credits: sign `copay:v1:{ts}:{METHOD}:{path?query}`",
@@ -464,7 +468,7 @@ export function createGateway(d: GatewayDeps) {
     };
     if (auth.key !== prep.key) return json(c, 400, { error: "pledge_key_mismatch", expected: prep.key });
     if (!(await verifyAuthorization(s.rail, auth))) return json(c, 400, { error: "invalid_pledge_signature" });
-    const waitMs = o.maxWaitMs || 60_000;
+    const waitMs = o.maxWaitMs || Math.min(60_000, maxWaitCapMs);
     const deadline = Math.min(now() + waitMs, Number(auth.deadline) * 1000 - 5_000);
     if (deadline <= now()) return json(c, 400, { error: "pledge_deadline_too_soon" });
 

@@ -14,6 +14,7 @@
  *   COPAY_DB                 SQLite file (default ./data/copay.sqlite): ledger, purchases, responses survive restarts
  *   INCLUDE_PUBLIC_FEEDS     1 to also resell free public market feeds (test networks / demo)
  *   ONBOARD_MAX_PER_HOUR     gasless onboardings relayed per hour, all agents together (default 30)
+ *   MAX_WAIT_SECONDS         longest pool wait accepted (default 600; keep below the proxy timeout, e.g. 75 behind Cloudflare)
  *   COPAY_HCS_TOPIC          HCS audit topic id, or "off" (default: deployments/hcs-<network>.json)
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -113,7 +114,7 @@ const hcsTopic =
 const audit = hcsTopic ? { hcsTopic, explorer: `${H.explorer}/topic/${hcsTopic}`, mirror: `${H.mirror}/api/v1/topics/${hcsTopic}/messages` } : undefined;
 
 // Restores persisted state into the engine before anything else listens to the ledger.
-const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, store, publicUrl, ensName: env("COPAY_ENS"), audit, log });
+const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, store, publicUrl, ensName: env("COPAY_ENS"), audit, maxWaitSeconds: Number(env("MAX_WAIT_SECONDS", "600")), log });
 
 // Public audit trail: every ledger entry is mirrored to CoPay's HCS topic, resuming where it left off.
 let mirror: HcsMirror | undefined;
