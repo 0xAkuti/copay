@@ -24,6 +24,7 @@ import {
   type SignedAuthorization,
 } from "@copay/rails";
 import type { PaymentRail, Rails } from "./payments.ts";
+import { openapi, skillMd } from "./docs.ts";
 import { buildRequest, UpstreamError, UpstreamInputError, type Catalog, type Resource, type Upstream } from "./upstream.ts";
 
 export interface GatewayDeps {
@@ -208,6 +209,8 @@ export function createGateway(d: GatewayDeps) {
         account: `${d.publicUrl}/v1/account/{address}`,
         stats: `${d.publicUrl}/v1/stats`,
         llms: `${d.publicUrl}/llms.txt`,
+        skill: `${d.publicUrl}/SKILL.md`,
+        openapi: `${d.publicUrl}/openapi.json`,
       },
       headers: {
         "CoPay-Max-Age": "seconds; oldest response you accept",
@@ -614,6 +617,8 @@ export function createGateway(d: GatewayDeps) {
   });
 
   app.get("/llms.txt", (c) => c.text(llmsTxt(d)));
+  app.get("/SKILL.md", (c) => c.body(skillMd(d), 200, { "content-type": "text/markdown; charset=utf-8" }));
+  app.get("/openapi.json", (c) => c.json(openapi(d)));
 
   return {
     app,
@@ -677,6 +682,8 @@ function llmsTxt(d: GatewayDeps): string {
    - JOIN: sign the "copay-pledge" EIP-712 Authorization and resend it in the CoPay-Pledge header; the request waits until the pool fires (charged once, atomically) or lapses (never charged).
 4. Pay the "exact" requirement with any x402 client and retry with PAYMENT-SIGNATURE.
 5. Credits: GET ${d.publicUrl}/v1/account/{address}; they're spent automatically when you sign requests with CoPay-Agent/CoPay-Timestamp/CoPay-Signature (EIP-191 over \`copay:v1:{ts}:{METHOD}:{path?query}\`), or withdrawn via POST ${d.publicUrl}/v1/withdraw.
+
+Agent skill: ${d.publicUrl}/SKILL.md · OpenAPI: ${d.publicUrl}/openapi.json · MCP: \`apps/mcp\` (tools copay_catalog, copay_quote, copay_fetch, copay_account, copay_withdraw)
 
 ## Rails
 ${d.rails

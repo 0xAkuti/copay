@@ -179,5 +179,11 @@ describe("gateway over x402 (Tachi stand-in, standard x402 EVM client)", () => {
     expect(await (await h.gw.app.request(`${BASE}/llms.txt`)).text()).toContain("CoPay-Max-Age");
     const root = (await (await h.gw.app.request(`${BASE}/`)).json()) as { endpoints: Record<string, string> };
     expect(root.endpoints.catalog).toBe(`${BASE}/v1/catalog`);
+    const skill = await (await h.gw.app.request(`${BASE}/SKILL.md`)).text();
+    expect(skill).toMatch(/^---\nname: copay\n/);
+    expect(skill).toContain("| `btc-risk` | BTC risk signal | $0.0575 | 60s |");
+    const spec = (await (await h.gw.app.request(`${BASE}/openapi.json`)).json()) as { openapi: string; paths: Record<string, unknown> };
+    expect(spec.openapi).toBe("3.1.0");
+    expect(Object.keys(spec.paths)).toContain("/v1/r/{id}");
   });
 });
