@@ -37,6 +37,8 @@ export interface GatewayDeps {
   publicUrl: string;
   name?: string;
   ensName?: string;
+  /** Public audit trail of the ledger (HCS topic). */
+  audit?: { hcsTopic: string; explorer: string; mirror: string };
   now?: () => number;
   log?: (msg: string, extra?: Record<string, unknown>) => void;
 }
@@ -219,6 +221,7 @@ export function createGateway(d: GatewayDeps) {
         "CoPay-Rail": "payment rail id or CAIP-2 network",
         "CoPay-Agent / CoPay-Timestamp / CoPay-Signature": "optional EIP-191 auth to spend credits: sign `copay:v1:{ts}:{METHOD}:{path?query}`",
       },
+      audit: d.audit,
       rails: d.rails.all().map((r) => ({ id: r.id, network: r.network, token: r.tokenSymbol, asset: r.requirements(0n).asset, payTo: r.requirements(0n).payTo, settlement: d.settlements.get(r.id)?.rail.settlement })),
       pricing: d.engine.policy,
     }),
@@ -594,6 +597,7 @@ export function createGateway(d: GatewayDeps) {
   app.get("/v1/stats", (c) => {
     const purchases = [...d.engine.purchases.values()];
     return json(c, 200, {
+      audit: d.audit,
       rails: d.rails.all().map((r) => {
         const b = d.engine.ledger.books(r.id);
         return {

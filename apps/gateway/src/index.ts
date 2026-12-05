@@ -20,6 +20,7 @@ import { CoPayEngine, usd } from "@copay/core";
 import { SettlementClient, networkByName, transportFor, type Deployment, type NetworkName } from "@copay/rails";
 import type { Hex } from "viem";
 import { createGateway } from "./app.ts";
+import { HcsMirror, hederaClient } from "./hcs.ts";
 import { HEDERA, facilitatorFeePayer, hederaUpstreamFetch, mirrorResolver, type HederaNet } from "./hedera.ts";
 import { EvmExactRail, HederaExactRail, Rails, type PaymentRail } from "./payments.ts";
 import { Catalog, Upstream } from "./upstream.ts";
@@ -94,7 +95,18 @@ setInterval(refreshCatalog, 15 * 60_000).unref();
 
 const upstream = new Upstream(hederaUpstreamFetch({ net, accountId: hederaAccount, privateKeyHex: key, maxPerPaymentAtomic: maxCost.toString() }));
 const engine = new CoPayEngine();
-const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, publicUrl, ensName: env("COPAY_ENS"), log });
+
+// Public audit trail: every ledger entry is mirrored to CoPay's HCS topic.
+const hcsFile = join(root, "deployments", `hcs-${net}.json`);
+let audit: { hcsTopic: string; explorer: string; mirror: string } | undefined;
+if (existsSync(hcsFile)) {
+  const { topicId } = JSON.parse(readFileSync(hcsFile, "utf8")) as { topicId: string };
+  const mirror = new HcsMirror({ client: hederaClient(net, hederaAccount, key), topicId, log }).attach(engine.ledger);
+  process.on("SIGTERM", () => void mirror.flush().finally(() => process.exit(0)));
+  audit = { hcsTopic: topicId, explorer: `${H.explorer}/topic/${topicId}`, mirror: `${H.mirror}/api/v1/topics/${topicId}/messages` };
+}
+
+const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, publicUrl, ensName: env("COPAY_ENS"), audit, log });
 
 let running = false;
 setInterval(async () => {
