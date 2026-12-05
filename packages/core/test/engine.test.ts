@@ -92,6 +92,19 @@ describe("engine: BUY-NOW → HIT → rebates", () => {
       engine.commitBuyNow({ agent: "a", rail: "hedera", key: KEY, cost: COST }, { cash: 1n, credit: 0n }),
     ).toThrow(/underpaid/);
   });
+
+  it("prunes expired purchases: no more matches at once, out of memory after the grace period", () => {
+    const { engine, clock } = setup();
+    const p = engine.commitBuyNow({ agent: "a", rail: "hedera", key: KEY, cost: COST }, { cash: 57_500n, credit: 0n });
+    clock.advance(300_001); // past the 300 s TTL
+    expect(engine.prune()).toBe(1);
+    expect(engine.decide(intent("b", { maxAgeMs: 10_000_000 })).kind).toBe("BUY_NOW");
+    expect(engine.purchases.has(p.id)).toBe(true); // a HIT decided just before expiry can still commit
+    clock.advance(10 * 60_000);
+    engine.prune();
+    expect(engine.purchases.has(p.id)).toBe(false);
+    expect(engine.ledger.creditOf("a", "hedera")).toBe(0n);
+  });
 });
 
 describe("engine: pools", () => {

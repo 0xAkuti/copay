@@ -29,6 +29,9 @@ export type Decision =
   | { kind: "JOIN"; pool: Pool; quote: Quote; deadline: number }
   | { kind: "REJECT"; reason: "PRICE_ABOVE_MAX"; quote: Quote };
 
+/** How long an expired purchase stays in memory (requests decided before expiry still commit). */
+export const PRUNE_GRACE_MS = 10 * 60_000;
+
 export interface EngineOptions {
   policy?: PricingPolicy;
   now?: () => number;
@@ -198,8 +201,12 @@ export class CoPayEngine {
     return pool;
   }
 
-  /** Forget purchases past their TTL (their consumers keep their rebates). */
-  prune(): number {
+  /**
+   * Forget purchases past their TTL (their consumers keep their rebates; the ledger keeps the money).
+   * Expired purchases stop matching at once and leave memory after `graceMs`, so a request decided
+   * just before expiry can still commit and be served.
+   */
+  prune(graceMs = PRUNE_GRACE_MS): number {
     const now = this.now();
     let n = 0;
     for (const [k, list] of this.byKey) {
@@ -208,6 +215,7 @@ export class CoPayEngine {
       if (keep.length) this.byKey.set(k, keep);
       else this.byKey.delete(k);
     }
+    for (const [id, p] of this.purchases) if (p.ageMs(now) > p.ttlMs + graceMs) this.purchases.delete(id);
     return n;
   }
 
