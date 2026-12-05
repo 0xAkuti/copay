@@ -510,6 +510,17 @@ export function createGateway(d: GatewayDeps) {
     }
   }
 
+  async function unfundedMembers(s: SettlementClient, members: Pledge[], amount: bigint): Promise<Pledge[]> {
+    const checks = await Promise.all(
+      members.map(async (m) => {
+        const a = getAddress(m.agent);
+        const [bal, allow] = await Promise.all([s.tokenBalance(a), s.allowance(a)]);
+        return bal < amount || allow < amount ? m : undefined;
+      }),
+    );
+    return checks.filter((m): m is Pledge => !!m);
+  }
+
   async function runPools(): Promise<void> {
     await absorbPledgesIntoPurchases();
     const { ready, expired } = d.engine.tick();
@@ -521,6 +532,24 @@ export function createGateway(d: GatewayDeps) {
       let members = solution.members;
       let quote = solution.quote;
       try {
+        // Pre-flight: drop members who can no longer pay (balance / allowance), then re-solve.
+        for (let i = 0; i < 3; i++) {
+          const broke = await unfundedMembers(s, members, quote.total);
+          if (!broke.length) break;
+          for (const m of broke) {
+            pool.remove(m.id);
+            resolvePledge(m.id, { status: "failed", reason: "insufficient balance or allowance at settlement" });
+            log("pledge_dropped", { rail: pool.rail, agent: m.agent, reason: "unfunded" });
+          }
+          const again = pool.solve();
+          if (!again) {
+            members = [];
+            break;
+          }
+          members = again.members;
+          quote = again.quote;
+        }
+        if (!members.length) continue;
         const up = await d.upstream.fetch(first.resource, first.spec);
         for (let attempt = 0; attempt < 3 && members.length; attempt++) {
           const purchaseIdSeed = `${pool.rail}|${pool.key}|${now()}|${attempt}`;
