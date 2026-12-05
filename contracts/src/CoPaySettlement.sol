@@ -238,8 +238,10 @@ contract CoPaySettlement {
         _nonceBitmap[payer][word] = bitmap | bit;
     }
 
+    /// @dev Spend is only tracked for payers with a daily cap (saves a cold SSTORE per charge).
     function _addSpend(address payer, uint256 amount, uint64 today) internal {
         Limits storage l = limits[payer];
+        if (l.dailyCap == 0) return;
         if (l.day != today) {
             l.day = today;
             l.spentToday = 0;
