@@ -25,6 +25,7 @@ import {
 } from "@copay/rails";
 import type { PaymentRail, Rails } from "./payments.ts";
 import { dashboardHtml } from "./dashboard.ts";
+import { mountOnboarding, type OnboardingRail } from "./onboard.ts";
 import { openapi, skillMd } from "./docs.ts";
 import { buildRequest, UpstreamError, UpstreamInputError, type Catalog, type Resource, type Upstream } from "./upstream.ts";
 
@@ -38,6 +39,8 @@ export interface GatewayDeps {
   publicUrl: string;
   name?: string;
   ensName?: string;
+  /** Rails whose token supports gasless permit onboarding (and test faucets). */
+  onboarding?: Map<string, OnboardingRail>;
   /** Public audit trail of the ledger (HCS topic). */
   audit?: { hcsTopic: string; explorer: string; mirror: string };
   now?: () => number;
@@ -669,6 +672,7 @@ export function createGateway(d: GatewayDeps) {
   app.get("/SKILL.md", (c) => c.body(skillMd(d), 200, { "content-type": "text/markdown; charset=utf-8" }));
   app.get("/openapi.json", (c) => c.json(openapi(d)));
   app.get("/dashboard", (c) => c.html(dashboardHtml(d.name ?? "CoPay")));
+  if (d.onboarding?.size) mountOnboarding(app, { settlements: d.settlements, rails: d.onboarding, now, log });
 
   return {
     app,
