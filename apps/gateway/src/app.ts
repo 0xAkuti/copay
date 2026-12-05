@@ -44,6 +44,7 @@ export interface GatewayDeps {
 }
 
 interface StoredResponse {
+  resource: string;
   status: number;
   contentType: string;
   body: Uint8Array;
@@ -389,7 +390,7 @@ export function createGateway(d: GatewayDeps) {
         { agent, rail: rail.id, key: prep.key, cost: up.res.cost, ttlMs: r.ttlMs, fetchedAt: up.fetchedAt, upstreamTx: up.res.tx },
         { cash: pay.cash, credit: pay.credit, tx: settled.tx },
       );
-      responses.set(p.id, { status: up.res.status, contentType: up.res.contentType, body: up.res.body });
+      responses.set(p.id, { resource: r.id, status: up.res.status, contentType: up.res.contentType, body: up.res.body });
       log("buy_now", { rail: rail.id, resource: r.id, agent, paid: formatUsd(decision.quote.total), upstreamCost: formatUsd(up.res.cost) });
       return serve(c, p, { decision: "BUY_NOW", rail: rail.id, position: 1, paidUsd: formatUsd(decision.quote.total), creditUsedUsd: formatUsd(pay.credit), tx: settled.tx, upstreamTx: up.res.tx }, paymentResponse(rail, settled.tx, agent));
     } finally {
@@ -525,7 +526,7 @@ export function createGateway(d: GatewayDeps) {
           try {
             const rcpt = await s.settle(keccakId(purchaseIdSeed), pool.key, quote.total * BigInt(members.length), charges);
             const p = d.engine.commitGroup({ pool, members, cost: up.cost, ttlMs: first.resource.ttlMs, fetchedAt: now(), upstreamTx: up.tx, settleTx: rcpt.hash });
-            responses.set(p.id, { status: up.status, contentType: up.contentType, body: up.body });
+            responses.set(p.id, { resource: first.resource.id, status: up.status, contentType: up.contentType, body: up.body });
             const buyNow = p.cost + feeOf(d.engine, p.cost);
             for (const m of members) {
               addSavings(pool.rail, buyNow, quote.total);
@@ -612,6 +613,19 @@ export function createGateway(d: GatewayDeps) {
       consumers: purchases.reduce((s, p) => s + p.consumers.length, 0),
       openPools: [...d.engine.pools.values()].map((p) => ({ rail: p.rail, key: p.key, pledges: p.size })),
       savingsUsd: formatUsd(savings.total),
+      recentPurchases: purchases
+        .sort((a, b) => b.fetchedAt - a.fetchedAt)
+        .slice(0, 15)
+        .map((p) => ({
+          id: p.id,
+          resource: responses.get(p.id)?.resource,
+          rail: p.rail,
+          ageSeconds: Math.round((now() - p.fetchedAt) / 1000),
+          consumers: p.consumers.length,
+          costUsd: formatUsd(p.cost),
+          collectedUsd: formatUsd(p.totalNet() + p.totalFees()),
+          marginUsd: formatUsd(p.margin()),
+        })),
       recent: d.engine.ledger
         .entries()
         .slice(-40)
