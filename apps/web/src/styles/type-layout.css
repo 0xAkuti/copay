@@ -14,7 +14,7 @@
   font-weight: 400;
   font-stretch: 112%;
   font-size: var(--nf-display-l);
-  line-height: 0.98;
+  line-height: var(--nf-display-l-leading);
   letter-spacing: -0.035em;
 }
 @utility type-display-m {

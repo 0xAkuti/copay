@@ -18,7 +18,7 @@ import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { Footer } from "@/components/sections/Footer";
 import { Header } from "@/components/sections/Header";
 import { HeroVideo } from "@/components/sections/home/HeroVideo";
-import { ButtonLink } from "@/components/ui/Button";
+import { TryExamples } from "@/components/product/TryExamples";
 import { routeNames } from "@/content/routes";
 import { preloader, site } from "@/content/site";
 import { revealReady } from "@/lib/motion/scroll-state";
@@ -30,7 +30,7 @@ const descriptions: Record<string, string> = {
   "/economics":
     "Explore CoPay’s equal-split pricing, service fees, price floor, and rebate credits.",
   "/use-cases":
-    "See how market data, weather, and research requests could benefit from data carpooling.",
+    "Follow CoPay’s BTC spot-price demo, pooled risk-report test, and paid Hedera x402 reuse flow.",
   "/faq":
     "Answers about data carpooling, request matching, freshness, permissions, and costs.",
 };
@@ -96,20 +96,16 @@ export function App() {
       >
         <Header
           bookCall={
-            <span className="flex items-center gap-3">
-              <ButtonLink href="/economics#calculator-heading" variant="secondary">
-                Try the model
-              </ButtonLink>
+            <div className="flex items-center gap-3">
+              <TryExamples />
               <HeroVideo placement="nav" />
-            </span>
+            </div>
           }
           bookCallMenu={
-            <span className="grid gap-3">
-              <ButtonLink href="/economics#calculator-heading" variant="secondary" className="w-full">
-                Try the model
-              </ButtonLink>
+            <div className="grid gap-3">
+              <TryExamples placement="above" className="w-full" />
               <HeroVideo placement="nav" />
-            </span>
+            </div>
           }
         />
         <main id="main" className="flex-1">

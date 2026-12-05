@@ -16,7 +16,7 @@ const PATHS = {
   menu: <path d="M4 9h16M4 15h16" />,
   minus: <path d="M5 12h14" />,
   plus: <path d="M12 5v14M5 12h14" />,
-  play: <path d="m8 5 7 7-7 7Z" fill="currentColor" stroke="none" />,
+  play: <path d="M7 4.5 20 12 7 19.5Z" fill="currentColor" stroke="none" />,
   "service-cloud-migration": (
     <>
       <rect x="4" y="15" width="16" height="5" />

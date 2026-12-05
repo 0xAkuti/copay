@@ -39,7 +39,7 @@ export function Header({
           <Logo name={site.name} />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-10 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-10 lg:flex">
           <ul className="type-ui flex items-center gap-8">
             {nav.map((item) => (
               <li key={item.href}>
@@ -60,7 +60,7 @@ export function Header({
 
         <button
           type="button"
-          className="type-ui -mr-3 flex min-h-12 items-center gap-2 px-3 md:hidden"
+          className="type-ui -mr-3 flex min-h-12 items-center gap-2 px-3 lg:hidden"
           aria-haspopup="dialog"
           onClick={() => dialog.current?.showModal()}
         >
@@ -74,7 +74,7 @@ export function Header({
         ref={dialog}
         aria-label="Menu"
         data-lenis-prevent
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-ink backdrop:bg-ink md:hidden"
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-ink backdrop:bg-ink lg:hidden"
       >
         <Container className="flex h-full flex-col">
           <div className="flex h-20 items-center justify-between">

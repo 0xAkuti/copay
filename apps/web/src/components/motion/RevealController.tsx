@@ -43,6 +43,7 @@ export function RevealController() {
               SplitText.create(el, {
                 type: "lines",
                 mask: "lines",
+                linesClass: "reveal-line",
                 // Re-splits when the width changes, so lines always match the layout.
                 autoSplit: true,
                 onSplit(self) {
@@ -50,7 +51,8 @@ export function RevealController() {
                   // A re-split after the heading has revealed keeps the new lines in place.
                   if (entered) return;
                   return gsap.from(self.lines, {
-                    yPercent: 105,
+                    // Start below the mask's extra space for ascenders and descenders.
+                    yPercent: 125,
                     duration: reveal,
                     ease: EASE.out,
                     stagger: duration("stagger"),

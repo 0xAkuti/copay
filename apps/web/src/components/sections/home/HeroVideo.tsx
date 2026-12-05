@@ -33,7 +33,7 @@ export function HeroVideo({ placement = "hero" }: { placement?: "hero" | "nav" }
       aria-controls={`${id}-dialog`}
       onClick={showVideo}
     >
-      <Icon name="play" size={placement === "nav" ? 20 : 24} />
+      <Icon name="play" size={24} />
       {hero.video.label}
     </button>
   );

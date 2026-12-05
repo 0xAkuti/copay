@@ -8,17 +8,19 @@
   --font-archivo: "Archivo";
   --font-newsreader: "Newsreader";
 
-  /* Color: pure monochrome, single light theme */
+  /* Neutral palette with a green success accent, single light theme. */
   --nf-paper: #fafafa;
   --nf-surface: #f2f2f2;
   --nf-ink: #1a1a1a;
   --nf-ink-muted: #5c5c5c;
   --nf-ink-faint: #8a8a8a;
   --nf-line-soft: #d6d6d6;
+  --nf-success: #21834f;
 
   /* Type scale (fluid: min at 375px, max at 1440px) */
   --nf-display-xl: clamp(3.25rem, 8.4vw, 9.5rem);
   --nf-display-l: clamp(2.5rem, 5.6vw, 6rem);
+  --nf-display-l-leading: 1.1;
   --nf-display-m: clamp(2rem, 3.4vw, 3.5rem);
   --nf-heading: clamp(1.5rem, 2vw, 1.875rem);
   --nf-lead: clamp(1.25rem, 1.6vw, 1.5rem);
@@ -73,6 +75,13 @@
   }
 }
 
+@media (min-width: 1200px) {
+  :root {
+    /* 88px at the usual desktop size; keep room when display type grows beyond it. */
+    --nf-display-l-leading: max(5.5rem, 1em);
+  }
+}
+
 /* Wider container: from 1280px the
    page margin is 5% of the viewport (96px at 1920) up to 100px, and the container caps at
    2000px including margins (1800px content), so 2560px screens do not stretch further. */
@@ -105,7 +114,7 @@
   --color-line-soft: var(--nf-line-soft);
   --color-accent: var(--nf-ink);
   --color-accent-contrast: var(--nf-paper);
-  --color-success: var(--nf-ink);
+  --color-success: var(--nf-success);
   --color-danger: var(--nf-ink);
 
   --radius-pill: 9999px;

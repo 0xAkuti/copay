@@ -12,6 +12,10 @@
   transform: scaleX(0);
   animation: reveal-failsafe 0s 2.5s forwards;
 }
+/* SplitText clips each line; let glyphs extend beyond its line box without changing layout. */
+.reveal-line-mask {
+  overflow-clip-margin: 0.15em;
+}
 @keyframes reveal-failsafe {
   to {
     visibility: visible;

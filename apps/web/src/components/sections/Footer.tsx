@@ -53,7 +53,7 @@ export function Footer() {
           <Logo name={site.name} />
         </p>
         <p className="type-small col-span-full flex flex-col justify-between gap-2 text-ink-faint sm:flex-row">
-          <span>Testnet build · Examples use the default pricing policy</span>
+          <span>ETHGlobal 2026 / Agentic Markets</span>
           <span>
             © {new Date().getFullYear()} {site.name}
           </span>

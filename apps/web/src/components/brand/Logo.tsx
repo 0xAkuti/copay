@@ -24,7 +24,7 @@ export function Mark({
   );
 }
 
-// The mark is sized to the wordmark's cap height (about 0.72em of Archivo).
+// The mark extends slightly beyond the wordmark's cap height for clearer recognition.
 // The type style comes from the parent (`type-heading` in the header, `type-display-xl` in the footer).
 export function Logo({
   name,
@@ -34,10 +34,10 @@ export function Logo({
   className?: string;
 }) {
   return (
-    <span className={`inline-flex items-center gap-[0.45em] ${className}`}>
+    <span className={`inline-flex items-center gap-[calc(0.45em_-_5px)] ${className}`}>
       <svg
         viewBox="0 0 24 24"
-        className="h-[0.72em] w-[0.72em] shrink-0"
+        className="h-[0.86em] w-[0.86em] shrink-0 scale-120"
         aria-hidden="true"
       >
         <path fill="currentColor" d={MARK} />
