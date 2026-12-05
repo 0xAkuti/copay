@@ -168,6 +168,21 @@ describe("engine: pools", () => {
   });
 });
 
+describe("ledger", () => {
+  it("sums CoPay's own spending over a time window, across rails", () => {
+    let t = 0;
+    const engine = new CoPayEngine({ policy: P, now: () => t });
+    engine.recordCost("hedera", "upstream", 10_000n, "a");
+    t = 3_600_000;
+    engine.recordCost("tachi", "gas", 2_000n, "b");
+    engine.ledger.record({ type: "payment", rail: "hedera", agent: "x", amount: 50_000n, ref: "c" });
+    t = 7_200_000;
+    engine.recordCost("hedera", "upstream", 5_000n, "d");
+    expect(engine.ledger.costsSince(0)).toBe(17_000n);
+    expect(engine.ledger.costsSince(3_600_000)).toBe(7_000n);
+  });
+});
+
 describe("persistence", () => {
   it("restores credits, purchases and decisions from the ledger log and purchase snapshots", () => {
     let t = 1_000_000;

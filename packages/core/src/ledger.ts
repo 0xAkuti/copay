@@ -83,6 +83,17 @@ export class Ledger {
     }
   }
 
+  /** Everything CoPay spent itself (upstream, gas, ...) since `since` (ms), across rails. */
+  costsSince(since: number): Micros {
+    let sum = 0n;
+    for (let i = this.records.length - 1; i >= 0; i--) {
+      const r = this.records[i]!;
+      if (r.ts < since) break;
+      if (r.type === "cost") sum += r.amount;
+    }
+    return sum;
+  }
+
   entries(): readonly LedgerRecord[] {
     return this.records;
   }
