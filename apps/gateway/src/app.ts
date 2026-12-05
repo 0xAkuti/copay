@@ -25,6 +25,7 @@ import {
 } from "@copay/rails";
 import type { PaymentRail, Rails } from "./payments.ts";
 import { dashboardHtml } from "./dashboard.ts";
+import type { Store } from "./store.ts";
 import { mountOnboarding, type OnboardingRail } from "./onboard.ts";
 import { openapi, skillMd } from "./docs.ts";
 import { buildRequest, UpstreamError, UpstreamInputError, type Catalog, type Resource, type Upstream } from "./upstream.ts";
@@ -41,6 +42,8 @@ export interface GatewayDeps {
   ensName?: string;
   /** Rails whose token supports gasless permit onboarding (and test faucets). */
   onboarding?: Map<string, OnboardingRail>;
+  /** SQLite persistence: ledger, purchases, responses and counters survive restarts. */
+  store?: Store;
   /** Public audit trail of the ledger (HCS topic). */
   audit?: { hcsTopic: string; explorer: string; mirror: string };
   now?: () => number;
@@ -87,6 +90,28 @@ export function createGateway(d: GatewayDeps) {
   const inflight = new Map<string, Promise<void>>();
   const pledges = new Map<string, PledgeMeta>();
   const savings = { total: 0n, byRail: new Map<string, bigint>() };
+
+  // ── Persistence: restore, then record every change ────────────────────────
+  if (d.store) {
+    const st = d.store;
+    const state = st.load(now());
+    const restored = d.engine.restore(state);
+    for (const [id, r] of state.responses) responses.set(id as Hex, r);
+    const sv = st.getMeta("savings");
+    if (sv) {
+      const j = JSON.parse(sv) as { total: string; byRail: Record<string, string> };
+      savings.total = BigInt(j.total);
+      for (const [k, v] of Object.entries(j.byRail)) savings.byRail.set(k, BigInt(v));
+    }
+    d.engine.ledger.onRecord((r) => st.appendLedger(r));
+    d.engine.onPurchase((p) => st.upsertPurchase(p.snapshot()));
+    log("store_restored", { path: st.path, ...restored, responses: state.responses.size });
+  }
+
+  function remember(p: { id: Hex; fetchedAt: number; ttlMs: number }, r: StoredResponse) {
+    responses.set(p.id, r);
+    d.store?.putResponse(p.id, r, p.fetchedAt + p.ttlMs);
+  }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -141,6 +166,7 @@ export function createGateway(d: GatewayDeps) {
     if (buyNow <= paid) return;
     savings.total += buyNow - paid;
     savings.byRail.set(rail, (savings.byRail.get(rail) ?? 0n) + buyNow - paid);
+    d.store?.setMeta("savings", JSON.stringify({ total: savings.total.toString(), byRail: Object.fromEntries([...savings.byRail].map(([k, v]) => [k, v.toString()])) }));
   }
 
   async function buyUpstream(r: Resource, spec: ReturnType<typeof buildRequest>) {
@@ -395,7 +421,7 @@ export function createGateway(d: GatewayDeps) {
         { agent, rail: rail.id, key: prep.key, cost: up.res.cost, ttlMs: r.ttlMs, fetchedAt: up.fetchedAt, upstreamTx: up.res.tx },
         { cash: pay.cash, credit: pay.credit, tx: settled.tx },
       );
-      responses.set(p.id, { resource: r.id, status: up.res.status, contentType: up.res.contentType, body: up.res.body });
+      remember(p, { resource: r.id, status: up.res.status, contentType: up.res.contentType, body: up.res.body });
       log("buy_now", { rail: rail.id, resource: r.id, agent, paid: formatUsd(decision.quote.total), upstreamCost: formatUsd(up.res.cost) });
       return serve(c, p, { decision: "BUY_NOW", rail: rail.id, position: 1, paidUsd: formatUsd(decision.quote.total), creditUsedUsd: formatUsd(pay.credit), tx: settled.tx, upstreamTx: up.res.tx }, paymentResponse(rail, settled.tx, agent));
     } finally {
@@ -560,7 +586,7 @@ export function createGateway(d: GatewayDeps) {
           try {
             const rcpt = await s.settle(keccakId(purchaseIdSeed), pool.key, quote.total * BigInt(members.length), charges);
             const p = d.engine.commitGroup({ pool, members, cost: up.cost, ttlMs: first.resource.ttlMs, fetchedAt: now(), upstreamTx: up.tx, settleTx: rcpt.hash });
-            responses.set(p.id, { resource: first.resource.id, status: up.status, contentType: up.contentType, body: up.body });
+            remember(p, { resource: first.resource.id, status: up.status, contentType: up.contentType, body: up.body });
             const buyNow = p.cost + feeOf(d.engine, p.cost);
             for (const m of members) {
               addSavings(pool.rail, buyNow, quote.total);
