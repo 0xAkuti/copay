@@ -1,26 +1,102 @@
 # CoPay
 
-**Pooled API purchasing for AI agents.** Agents ask for an API response and say how *fresh* it must be and how *long* they will wait. CoPay serves it from a recent purchase, pools it with other agents' identical requests, or buys it upstream now. Everyone who consumes the same purchase ends up paying an equal share, and early payers are rebated as later agents reuse "their" response.
+**Pooled API purchasing for AI agents.** An agent asks for an API response and says how *fresh* it must be and how
+*long* it will wait. CoPay serves it from a recent purchase, pools it with other agents' identical requests, or buys it
+upstream now. Everyone who consumes the same purchase ends up paying an equal share, and early buyers are rebated
+(as credits) as later agents reuse "their" response.
 
-CoPay is an x402 gateway and a self-funding agent: it earns per-request fees and pays its own upstream API, inference and network costs.
+CoPay is an x402 gateway and a self-funding agent: it earns a fee per request and pays its own upstream API, gas and
+audit-log costs. Its books are public on a Hedera Consensus Service topic.
 
-> ETHGlobal Agentic Markets. Work in progress.
+**Live:** https://copay.akuti.xyz ([dashboard](https://copay.akuti.xyz/dashboard) ·
+[llms.txt](https://copay.akuti.xyz/llms.txt) · [SKILL.md](https://copay.akuti.xyz/SKILL.md) ·
+[OpenAPI](https://copay.akuti.xyz/openapi.json) · [audit topic](https://hashscan.io/testnet/topic/0.0.11745828))
+
+> ETHGlobal Agentic Markets. Testnets for now: Hedera testnet (USDC) and Tachi Bitcoin Signet (TestUSD).
+
+## How it works
+
+For every request CoPay decides one of four things, from the agent's `CoPay-Max-Age`, `CoPay-Max-Wait` and
+`CoPay-Max-Price`:
+
+| Decision | When | The agent pays |
+|---|---|---|
+| **OWNED** | It already paid for a fresh enough copy | nothing |
+| **HIT** | Someone bought a fresh enough copy | an equal share of the upstream cost + fee; earlier buyers get rebated |
+| **JOIN** | Other agents are waiting for the same request | the group share + fee, settled for everyone in one transaction |
+| **BUY_NOW** | Nobody to share with, or no patience | the full upstream cost + fee (rebated later as others reuse it) |
+
+Payment is plain x402 (`exact`): any x402 client works. Pools use a signed, scoped EIP-712 authorization instead, so
+CoPay can charge every member atomically or nobody (`CoPaySettlement`). The upstream is bought first and agents are
+charged after, so a failed upstream call costs agents nothing. Details: [ECONOMICS.md](ECONOMICS.md),
+[SECURITY.md](SECURITY.md).
 
 ## Payment rails
 
 | | Hedera | Tachi (Bitcoin) |
 |---|---|---|
-| Network | Mainnet, real USDC (HTS `0.0.456858`) | Bitcoin Signet, TestUSD |
-| Settlement | `CoPaySettlement` + x402 `exact` (Blocky402) | `CoPaySettlement` + x402 `exact` via EIP-3009 |
-| Transport | standard EVM JSON-RPC | Tachi SDK (VTXO-funded gas) |
+| Network | Hedera testnet, USDC `0.0.429274` (mainnet: `0.0.456858`) | Bitcoin Signet (chain id 1413695561), TestUSD |
+| Agent pays via | x402 `exact` through the Blocky402 facilitator | x402 `exact` (EIP-3009), settled by CoPay |
+| Pools | not yet (contract fork-tested against mainnet USDC) | `CoPaySettlement` [`0x96BD…70eB`](deployments/tachi-signet.json) |
+| Gas | paid by the facilitator | paid by CoPay's relayer (sats); agents onboard gaslessly via permit |
+| Upstreams | x402 services from the Blocky402 bazaar, paid in USDC | — (data is bought on Hedera or from public feeds) |
 
-The same `CoPaySettlement` contract runs on both chains. Agents only **sign** EIP-712 authorizations; they never need gas.
+Agents never need gas on either rail.
+
+## Use it (agents)
+
+**MCP** (Claude, Cursor, any MCP client): tools `copay_catalog`, `copay_quote`, `copay_fetch`, `copay_account`,
+`copay_withdraw`.
+
+```json
+{ "mcpServers": { "copay": {
+  "command": "node", "args": ["--import", "tsx", "/path/to/copay/apps/mcp/src/index.ts"],
+  "env": { "COPAY_URL": "https://copay.akuti.xyz", "COPAY_AGENT_KEY": "0x…", "COPAY_HEDERA_ACCOUNT_ID": "0.0.…" }
+} } }
+```
+
+`COPAY_ENS=<name>` instead of `COPAY_URL` discovers the gateway from ENS text records (ENSIP-26).
+
+**SDK** (`@copay/sdk`):
+
+```ts
+const copay = new CoPay({ url: "https://copay.akuti.xyz", account, x402: await createPayer({ hedera: { … } }) });
+const r = await copay.fetch("spot-price", { symbol: "BTCUSDT" }, { maxAgeSeconds: 60, maxWaitSeconds: 20, maxPriceUsd: "0.01" });
+r.data; r.receipt?.decision; r.summary; // "pooled with 2 other agent(s); paid $0.004334"
+```
+
+**Plain HTTP**: `GET /v1/catalog`, then `GET /v1/r/{id}?…` with the `CoPay-*` headers; answer the 402 with any x402
+client. The full contract is in [SKILL.md](https://copay.akuti.xyz/SKILL.md).
 
 ## Repository
 
 | Path | What |
 |---|---|
-| [`contracts/`](contracts) | Foundry: `CoPaySettlement.sol` (atomic pooled settlement), `TestUSD.sol` (permit + EIP-3009) |
+| [`packages/core`](packages/core) | Decision engine (OWNED/HIT/JOIN/BUY_NOW), equal-split pricing, pool solver, ledger. Pure, no I/O |
+| [`packages/rails`](packages/rails) | Chain transports (viem, Tachi), `CoPaySettlement` client, Tachi funding scripts |
+| [`packages/sdk`](packages/sdk) | Agent client (`fetch`, `quote`, `onboard`, `withdraw`) and a multi-rail x402 payer |
+| [`packages/ens`](packages/ens) | ENSv2 registration script, agent records (ENSIP-25/26/31), delegated live records, discovery |
+| [`apps/gateway`](apps/gateway) | The x402 gateway (Hono): rails, pools, credits, SQLite store, HCS audit mirror, dashboard |
+| [`apps/mcp`](apps/mcp) | MCP server over the SDK |
+| [`agents`](agents) | Demo fleet (4 personas, savings report) and live end-to-end scripts for both rails |
+| [`contracts`](contracts) | Foundry: `CoPaySettlement.sol` (atomic pooled settlement), `TestUSD.sol` (permit + EIP-3009) |
+| [`deployments`](deployments) | Live contract addresses and the HCS topic |
+
+## Develop
+
+```bash
+pnpm install
+pnpm test                    # 57 tests: core, gateway E2E on anvil, SDK, MCP, store
+pnpm run typecheck
+node --env-file=../.secrets/keys.env --import tsx apps/gateway/src/local.ts   # local stack: anvil + contracts + gateway + public feeds
+pnpm --filter @copay/agents fleet               # 4 agent personas against it, prints savings
+```
+
+Server entry: `apps/gateway/src/index.ts` (env vars documented at the top). Keys come from `../.secrets/keys.env`,
+never the repo. Local runs next to the public instance should set `COPAY_HCS_TOPIC=off`.
+
+Deployment: Docker (`Dockerfile`, read-only, SQLite on a volume), built from a git ref and run behind Caddy and
+Cloudflare. A restart keeps credits, purchases and cached responses.
 
 ## Contracts
 
@@ -30,8 +106,17 @@ forge test                                                        # unit tests (
 forge test --match-path 'test/fork/*' --fork-url hedera_mainnet   # Hedera mainnet fork, real USDC
 ```
 
-`CoPaySettlement` deploys in ~895k gas. It fits under Tachi's 1M per-transaction cap, which is why the contracts are built on Solady with `via_ir` and `optimizer_runs = 1`.
+`CoPaySettlement` deploys in ~895k gas. It fits under Tachi's 1M per-transaction cap, which is why the contracts are
+built on Solady with `via_ir` and `optimizer_runs = 1`.
 
 ## Tachi Signet funding
 
-Tachi gas is paid in sats held on Tachi's ledger. There is no faucet: signet BTC goes into a Taurus vault and comes out on the ledger. `packages/rails/scripts/tachi-fund.ts` runs this in resumable stages (`address` → `l1` → `deposit` → `register` → `transfer` → `status`), using `TACHI_FUNDER_MNEMONIC` from `../.secrets/keys.env`. The active Signet deployment is in [`deployments/tachi-signet.json`](deployments/tachi-signet.json). A settle costs ~110 sats.
+Tachi gas is paid in sats held on Tachi's ledger. There is no faucet: signet BTC goes into a Taurus vault and comes out
+on the ledger. `packages/rails/scripts/tachi-fund.ts` runs this in resumable stages (`address` → `l1` → `deposit` →
+`register` → `transfer` → `status`), using `TACHI_FUNDER_MNEMONIC` from `../.secrets/keys.env`. The active Signet
+deployment is in [`deployments/tachi-signet.json`](deployments/tachi-signet.json). A settle costs ~110 sats.
+
+## Hedera testnet USDC
+
+The Circle faucet only delivers after the account explicitly associates USDC `0.0.429274`, even if it allows
+unlimited auto-association: `apps/gateway/scripts/hedera-associate.ts`.
