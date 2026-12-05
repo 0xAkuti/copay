@@ -213,7 +213,8 @@ export function isShareable(description: string): boolean {
 export function slugFor(url: string, title?: string): string {
   const u = new URL(url);
   const host = u.hostname.split(".").filter((p) => !/^(www|api|app)$/.test(p))[0] ?? u.hostname;
-  if (title && /^[0-9a-f]{16,}/i.test(host)) {
+  // Hosts without a name (dstack app ids, bare IPs such as 1.2.3.4.sslip.io): name it after its description.
+  if (title && /^([0-9a-f]{16,}|\d+$)/i.test(host)) {
     const words = title.split(/[:.(]/)[0]!.toLowerCase().replace(/^(one|a|an|the)\s+/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     if (words) return words.slice(0, 48).replace(/-$/, "");
   }

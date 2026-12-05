@@ -81,6 +81,7 @@ describe("bazaar ingest", () => {
     expect(slugFor("https://api.usevouch.fly.dev/v1/price")).toBe("usevouch-price");
     expect(slugFor("https://x.io/v2/pools/:id")).toBe("x-pools-by-id");
     expect(slugFor("https://da2e2808fc5ae0583f5882963ab8665bf80e6d71-8080.dstack.example/snapshot", "One Sealcell Hedera DeFi snapshot (testnet): oracles")).toBe("sealcell-hedera-defi-snapshot");
+    expect(slugFor("https://134.209.89.233.sslip.io/report", "Health report on a thin SaucerSwap V2 pool (Hedera testnet)")).toBe("health-report-on-a-thin-saucerswap-v2-pool");
     expect(isShareable("Verified multi-source market price feed")).toBe(true);
     expect(isShareable("video-cut 1.0.0: one prepaid sealed run")).toBe(false);
     expect(isShareable("https://x.io/price")).toBe(false);
