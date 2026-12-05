@@ -126,3 +126,7 @@ deployment is in [`deployments/tachi-signet.json`](deployments/tachi-signet.json
 
 The Circle faucet only delivers after the account explicitly associates USDC `0.0.429274`, even if it allows
 unlimited auto-association: `apps/gateway/scripts/hedera-associate.ts`.
+
+## License
+
+[MIT](LICENSE)
