@@ -18,3 +18,5 @@ contracts/broadcast/*/1413695561-dry/
 .DS_Store
 *.log
 coverage/
+deployments/ens-fork.json
+deployments/*.pending
