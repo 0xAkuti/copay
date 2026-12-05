@@ -4,6 +4,7 @@ import {
   DEFAULT_POLICY,
   Purchase,
   canonicalize,
+  floorFor,
   formatUsd,
   quoteGroup,
   quoteJoin,
@@ -88,7 +89,7 @@ describe("pricing", () => {
     expect(quoteGroup(P, 3_000n, 3).costPart).toBe(2_000n);
   });
 
-  it("property: equal split, newcomer funds rebates, CoPay never loses", () => {
+  it("property: equal split, newcomer funds rebates, CoPay never loses, sharing never costs more", () => {
     fc.assert(
       fc.property(
         fc.bigInt({ min: 1n, max: 10_000_000n }),
@@ -97,8 +98,10 @@ describe("pricing", () => {
           feeBps: fc.integer({ min: 0, max: 5000 }),
           feeMin: fc.bigInt({ min: 0n, max: 5_000n }),
           priceFloor: fc.bigInt({ min: 0n, max: 50_000n }),
+          floorBps: fc.integer({ min: 0, max: 5000 }),
         }),
         (cost, n, policy) => {
+          const buyNow = quoteJoin(policy, cost, 1).total;
           const p = new Purchase(KEY as `0x${string}`, "r", KEY as `0x${string}`, cost, 0, 1e9, policy);
           for (let k = 1; k <= n; k++) {
             const before = p.totalNet();
@@ -108,6 +111,8 @@ describe("pricing", () => {
             expect(p.totalNet()).toBe(before - rebated + quote.costPart);
             expect(p.totalNet()).toBeGreaterThanOrEqual(cost);
             expect(quote.fee).toBeGreaterThanOrEqual(policy.feeMin);
+            // Sharing a purchase never costs more than buying it alone.
+            expect(quote.total).toBeLessThanOrEqual(buyNow);
           }
           // all rebating consumers have the same net; rounding dust < k
           const horizon = Math.min(n, rebateHorizon(policy, cost));
@@ -130,4 +135,16 @@ describe("default policy", () => {
     expect(DEFAULT_POLICY.feeBps).toBeGreaterThan(0);
     expect(DEFAULT_POLICY.priceFloor).toBeGreaterThan(0n);
   });
+
+  it("floors at 10% of the upstream cost, so every resource rebates for about 10 consumers", () => {
+    const D = DEFAULT_POLICY;
+    expect(floorFor(D, usd("0.01"))).toBe(usd("0.001"));
+    expect(floorFor(D, usd("0.25"))).toBe(usd("0.025"));
+    expect(floorFor(D, usd("0.001"))).toBe(usd("0.0005")); // absolute minimum
+    for (const c of ["0.01", "0.05", "0.25"]) expect(rebateHorizon(D, usd(c))).toBe(10);
+    // A $0.003 upstream still shares with the 2nd consumer (a fixed $0.002 floor would not).
+    expect(quoteJoin(D, usd("0.003"), 2)).toMatchObject({ costPart: 1_500n, rebating: true });
+    expect(quoteJoin(P, usd("0.003"), 2)).toMatchObject({ costPart: 2_000n, rebating: false });
+  });
 });
+

@@ -27,7 +27,7 @@ export interface PurchaseSnapshot {
   cost: string;
   fetchedAt: number;
   ttlMs: number;
-  policy: { feeBps: number; feeMin: string; priceFloor: string };
+  policy: { feeBps: number; feeMin: string; priceFloor: string; floorBps?: number };
   consumers: Array<{ agent: string; position: number; net: string; fee: string; joinedAt: number }>;
 }
 
@@ -123,13 +123,13 @@ export class Purchase {
       cost: this.cost.toString(),
       fetchedAt: this.fetchedAt,
       ttlMs: this.ttlMs,
-      policy: { feeBps: this.policy.feeBps, feeMin: this.policy.feeMin.toString(), priceFloor: this.policy.priceFloor.toString() },
+      policy: { feeBps: this.policy.feeBps, feeMin: this.policy.feeMin.toString(), priceFloor: this.policy.priceFloor.toString(), floorBps: this.policy.floorBps },
       consumers: this.consumers.map((c) => ({ ...c, net: c.net.toString(), fee: c.fee.toString() })),
     };
   }
 
   static restore(s: PurchaseSnapshot): Purchase {
-    const policy: PricingPolicy = { feeBps: s.policy.feeBps, feeMin: BigInt(s.policy.feeMin), priceFloor: BigInt(s.policy.priceFloor) };
+    const policy: PricingPolicy = { feeBps: s.policy.feeBps, feeMin: BigInt(s.policy.feeMin), priceFloor: BigInt(s.policy.priceFloor), floorBps: s.policy.floorBps };
     const p = new Purchase(s.id, s.rail, s.key, BigInt(s.cost), s.fetchedAt, s.ttlMs, policy);
     for (const c of s.consumers) p.consumers.push({ ...c, net: BigInt(c.net), fee: BigInt(c.fee) });
     return p;

@@ -1,4 +1,4 @@
-import { ceilDiv, max, type Micros } from "./units.ts";
+import { ceilDiv, max, min, type Micros } from "./units.ts";
 
 /**
  * Pricing policy.
@@ -7,8 +7,10 @@ import { ceilDiv, max, type Micros } from "./units.ts";
  * ceil(C/k) toward the cost, and every earlier consumer is rebated down to ceil(C/k). So at any
  * time every consumer of a purchase has paid the same share (CoPay keeps rounding dust < k micros).
  *
- * Price floor: once ceil(C/k) would drop below `priceFloor`, newcomers pay the floor and nobody is
- * rebated any more. Popular responses become margin, which is the main profit lever.
+ * Price floor: once ceil(C/k) would drop below the floor, newcomers pay the floor and nobody is
+ * rebated any more. Popular responses become margin, which is the main profit lever. The floor is
+ * max(floorBps × C, priceFloor): relative to the upstream cost, so every resource keeps rebating
+ * for about the same number of consumers (10 at 1000 bps), cheap ones included.
  *
  * Fee: on top of the cost share, max(feeBps × share, feeMin).
  */
@@ -17,15 +19,26 @@ export interface PricingPolicy {
   feeBps: number;
   /** Minimum fee per consumer. */
   feeMin: Micros;
-  /** Lowest cost share a consumer pays; below it, rebates stop. */
+  /** Lowest cost share a consumer pays (absolute minimum of the floor); below it, rebates stop. */
   priceFloor: Micros;
+  /** Floor relative to the upstream cost, in basis points (0 = the floor is just `priceFloor`). */
+  floorBps?: number;
 }
 
 export const DEFAULT_POLICY: PricingPolicy = {
   feeBps: 1500,
   feeMin: 1_000n, // $0.001
-  priceFloor: 2_000n, // $0.002
+  priceFloor: 500n, // $0.0005
+  floorBps: 1000, // 10% of the upstream cost: rebates for up to ~10 consumers
 };
+
+/**
+ * The cost share below which rebates stop, for an upstream of cost `cost`. Never above the cost
+ * itself, so being served from a shared purchase never costs more than buying it alone.
+ */
+export function floorFor(policy: PricingPolicy, cost: Micros): Micros {
+  return min(max((cost * BigInt(policy.floorBps ?? 0)) / 10_000n, policy.priceFloor), cost);
+}
 
 export interface Quote {
   /** 1-based position of the newcomer among the purchase's consumers (or group size). */
@@ -52,8 +65,9 @@ export function share(cost: Micros, k: number): Micros {
 export function quoteJoin(policy: PricingPolicy, cost: Micros, k: number): Quote {
   if (!Number.isInteger(k) || k < 1) throw new Error(`invalid position ${k}`);
   const s = share(cost, k);
-  const rebating = k === 1 || s >= policy.priceFloor;
-  const costPart = k === 1 ? cost : rebating ? s : policy.priceFloor;
+  const floor = floorFor(policy, cost);
+  const rebating = k === 1 || s >= floor;
+  const costPart = k === 1 ? cost : rebating ? s : floor;
   const fee = feeFor(policy, costPart);
   return { position: k, costPart, fee, total: costPart + fee, rebating: rebating && k > 1 };
 }
@@ -61,7 +75,7 @@ export function quoteJoin(policy: PricingPolicy, cost: Micros, k: number): Quote
 /** Per-member quote when `n` agents buy together (a pool firing). */
 export function quoteGroup(policy: PricingPolicy, cost: Micros, n: number): Quote {
   if (!Number.isInteger(n) || n < 1) throw new Error(`invalid group size ${n}`);
-  const costPart = n === 1 ? cost : max(share(cost, n), policy.priceFloor);
+  const costPart = n === 1 ? cost : max(share(cost, n), floorFor(policy, cost));
   const fee = feeFor(policy, costPart);
   return { position: n, costPart, fee, total: costPart + fee, rebating: false };
 }
@@ -69,8 +83,9 @@ export function quoteGroup(policy: PricingPolicy, cost: Micros, n: number): Quot
 /** Largest k for which joining still rebates earlier consumers (the rebate horizon). */
 export function rebateHorizon(policy: PricingPolicy, cost: Micros): number {
   // ceil(C/k) >= 1 for every k when C >= 1, so a floor of <= 1 micro never stops rebates.
-  if (policy.priceFloor <= 1n) return Number.POSITIVE_INFINITY;
+  const f = floorFor(policy, cost);
+  if (f <= 1n) return Number.POSITIVE_INFINITY;
   // largest k with ceil(C/k) >= f  <=>  C/k > f - 1  <=>  k < C/(f-1)  <=>  k <= ceil(C/(f-1)) - 1
-  const k = ceilDiv(cost, policy.priceFloor - 1n) - 1n;
+  const k = ceilDiv(cost, f - 1n) - 1n;
   return Math.max(1, Number(k));
 }
