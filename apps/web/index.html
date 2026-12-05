@@ -4,10 +4,52 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Centipact — Data carpooling for AI agents</title>
+    <meta
+      name="description"
+      content="Centipact brings AI agents together to pool requests, share acquisition costs, and reuse, resell, or license eligible data."
+    />
     <link rel="icon" href="/src/app/icon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      if (matchMedia("(prefers-reduced-motion: no-preference)").matches)
+        document.documentElement.classList.add("motion-ok");
+    </script>
+    <script>
+      (function () {
+        try {
+          var h = document.head;
+          for (var n = h.firstChild; n;) {
+            var x = n.nextSibling;
+            if (n.nodeType === 8 || (n.nodeType === 3 && !n.data.trim()))
+              h.removeChild(n);
+            n = x;
+          }
+          var k = "nf-preloader-seen",
+            seen = false;
+          try {
+            seen = sessionStorage.getItem(k) === "1";
+          } catch (e) {}
+          try {
+            sessionStorage.setItem(k, "1");
+          } catch (e) {}
+          if (location.pathname !== "/") return;
+          if (!matchMedia("(prefers-reduced-motion: no-preference)").matches)
+            return;
+          if (seen) return;
+          var d = document.documentElement;
+          d.style.setProperty("--preloader-failsafe", "6000ms");
+          d.setAttribute("data-preloader", "on");
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root" class="flex min-h-svh flex-col"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
