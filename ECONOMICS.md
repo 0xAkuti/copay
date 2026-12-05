@@ -12,55 +12,86 @@ Policy (`packages/core/src/pricing.ts`, `DEFAULT_POLICY`):
 |---|---|---|
 | `feeBps` | 1500 | fee = 15% of the agent's cost share… |
 | `feeMin` | $0.001 | …but at least $0.001 per sale |
-| `priceFloor` | $0.002 | the smallest cost share anyone pays |
+| `floorBps` | 1000 | the smallest cost share anyone pays is 10% of the upstream cost C… |
+| `priceFloor` | $0.0005 | …but at least $0.0005 (and never more than C) |
 
 **Equal split.** When the k-th agent consumes a purchase of upstream cost C, it pays `ceil(C/k)` toward the cost plus
 the fee, and every earlier consumer is rebated down to `ceil(C/k)` as a credit. At any moment everyone who consumed the
 purchase has paid the same share. Rounding dust (< k micro-USD) stays with CoPay.
 
 **Price floor.** Once `ceil(C/k)` would fall below the floor, newcomers pay the floor and nobody is rebated any more.
-Past this *rebate horizon* every sale is margin. The horizon is `ceil(C / (floor − 1)) − 1` consumers.
+Past this *rebate horizon* every sale is margin. Because the floor is 10% of C, the horizon is 10 consumers for any
+upstream from $0.005 up. Cheap upstreams rebate too, and popular expensive ones earn in proportion to their price.
+The floor never exceeds C, so being served from a shared purchase never costs more than buying alone (a property test
+checks this for random policies).
 
-**Pools.** n agents that buy together each pay `max(ceil(C/n), floor)` + fee, in one atomic transaction. The pool solver
-(`packages/core/src/pool.ts`) picks the largest group whose every member's `maxPrice` covers the group price; a larger
-group only lowers the price, so that is also the cheapest group for everyone in it. Pools fire when full (64) or 3 s
-before the earliest member's deadline. A pledge that never finds a feasible group lapses and is never charged.
+**Pools.** n agents that buy together each pay `max(ceil(C/n), floor)` + fee, in one atomic transaction. On rails where
+settling costs CoPay real gas (Hedera: ≈ $0.0049 per settlement + $0.0048 per member, from the live gas price and HBAR
+rate), each member also pays an equal share of it: `perMember + base/n`. That gas is passed through, never rebated.
+The pool solver (`packages/core/src/pool.ts`) picks the largest group whose every member's `maxPrice` covers the group
+price. A larger group only lowers the price, so that is also the cheapest group for everyone in it. Pools fire when
+full or 3 s before the earliest member's deadline. A pledge that never finds a feasible group lapses and is never
+charged. If no pool size could beat buying now (cheap upstreams on Hedera), CoPay doesn't offer one.
 
-**Credits.** Rebates are credits on CoPay's ledger. They are spent automatically on the agent's next signed request and,
+**Late pledges.** If the data gets bought while an agent waits in a pool, the agent takes that purchase at the HIT
+price. On Hedera it pays that HIT through plain x402 `exact` (the facilitator pays the fee) instead of a one-charge
+settlement, which would cost ~$0.009 of gas to earn a $0.001 fee. The SDK does this automatically.
+
+**Credits.** Rebates are credits on CoPay's ledger. They are spent automatically on the agent's next signed request and
 can be withdrawn at any time (`POST /v1/withdraw`): on Tachi through the settlement contract, on Hedera as a plain
 USDC transfer from CoPay's account.
 
 ## Worked examples
 
-Upstream cost **$0.01** (rebate horizon: 5 consumers):
+Upstream cost **$0.01** (rebate horizon: 10 consumers):
 
 | k-th consumer (HIT) | Cost share | Fee | Pays | Rebate to each earlier consumer |
 |---|---|---|---|---|
 | 1 (BUY_NOW) | $0.0100 | $0.0015 | **$0.0115** | — |
 | 2 | $0.0050 | $0.0010 | **$0.0060** | first buyer: $0.005 |
 | 3 | $0.003334 | $0.0010 | **$0.004334** | $0.001666 each |
-| 4 | $0.0025 | $0.0010 | **$0.0035** | $0.000834 each |
 | 5 | $0.0020 | $0.0010 | **$0.0030** | $0.0005 each |
-| 6+ | $0.0020 (floor) | $0.0010 | **$0.0030** | none: margin |
+| 10 | $0.0010 | $0.0010 | **$0.0020** | $0.000112 each |
+| 11+ | $0.0010 (floor) | $0.0010 | **$0.0020** | none: margin |
 
-With 10 consumers in total: agents pay $0.0305 together (average $0.00305 each, **−73%** vs $0.0115 alone).
-CoPay pays $0.01 upstream and keeps $0.0205: $0.0105 in fees and $0.01 of floor margin from consumers 6–10.
+With 10 consumers: agents pay $0.02 together (**−83%** vs $0.0115 each alone). CoPay keeps $0.01 in fees. From the
+11th consumer on, CoPay earns $0.002 per sale.
 
-The same $0.01 bought by a **pool** of n agents: n = 2 → $0.006 each, n = 3 → $0.004334, n ≥ 5 → $0.003.
+Upstream cost **$0.0032** (the usevouch feed on Hedera testnet): buy-now $0.0042, the 2nd consumer $0.0026, the 3rd
+$0.002067, and the first buyer is rebated each time. Three agents pay $0.0062 together (−51%) and CoPay keeps $0.003.
+Under the old fixed $0.002 floor, nobody past the buyer was rebated and the 2nd and 3rd saved only 29%.
 
-Upstream cost **$0.05**: buy-now $0.0575, a pool of 2 pays $0.02875 each, 10 pay $0.006 each (horizon: 25 consumers).
+Pools on Hedera, gas included (buy-now in brackets):
 
-Upstream cost **$0.0032** (the usevouch price feed on Hedera testnet): the share is below the floor from the second
-consumer on, so the buyer pays $0.0042, every later consumer $0.003, and nobody is rebated. In the live run 3 agents
-paid $0.0102 for one $0.0032 purchase: **$0.007 profit**, and agents 2 and 3 saved 29% each.
+| Upstream | pool of 2 | pool of 3 | pool of 5 | pool of 10 |
+|---|---|---|---|---|
+| $0.01 ($0.0115) | $0.01325: dearer than buying now, never forms | $0.010768 | $0.00878 | $0.00729 |
+| $0.02 ($0.023) | $0.01875 | $0.014101 | $0.01078 | $0.00829 |
+| $0.05 ($0.0575) | $0.036 | $0.025601 | $0.01728 | $0.01129 |
+
+The full sweep over upstream cost and demand (`node --import tsx packages/core/scripts/pricing-sweep.ts`):
+
+**Current policy**, k agents share one purchase (buy-now + HITs, average price after rebates, and CoPay's margin on the purchase):
+
+| upstream C | buy-now | k = 1 | k = 2 | k = 3 | k = 5 | k = 10 | k = 25 |
+|---|---|---|---|---|---|---|---|
+| $0.001 | $0.002 | margin $0.001 | $0.0015 (−25%), margin $0.002 | $0.0015 (−25%), margin $0.0035 | $0.0015 (−25%), margin $0.0065 | $0.0015 (−25%), margin $0.014 | $0.0015 (−25%), margin $0.0365 |
+| $0.003 | $0.004 | margin $0.001 | $0.0025 (−38%), margin $0.002 | $0.002 (−50%), margin $0.003 | $0.0016 (−60%), margin $0.005 | $0.0015 (−63%), margin $0.012 | $0.0015 (−63%), margin $0.0345 |
+| $0.01 | $0.0115 | margin $0.0015 | $0.00625 (−46%), margin $0.0025 | $0.0045 (−61%), margin $0.003502 | $0.0031 (−73%), margin $0.0055 | $0.00205 (−82%), margin $0.0105 | $0.00202 (−82%), margin $0.0405 |
+| $0.05 | $0.0575 | margin $0.0075 | $0.030625 (−47%), margin $0.01125 | $0.02125 (−63%), margin $0.013751 | $0.013425 (−77%), margin $0.017125 | $0.007244 (−87%), margin $0.022446 | $0.006497 (−89%), margin $0.112446 |
+| $0.25 | $0.2875 | margin $0.0375 | $0.153125 (−47%), margin $0.05625 | $0.10625 (−63%), margin $0.068752 | $0.067125 (−77%), margin $0.085625 | $0.035983 (−87%), margin $0.109835 | $0.031643 (−89%), margin $0.541085 |
+
 
 ## Measured
 
 | Run | Result |
 |---|---|
-| Demo fleet (`agents/src/fleet.ts`, 4 personas, local) | agents save **34–72%** vs buying alone; CoPay profit ≈ **25% of upstream spend** |
+| Demo fleet (`agents/src/fleet.ts`, 4 personas, local, previous policy) | agents save **34–72%** vs buying alone; CoPay profit ≈ **25% of upstream spend** |
+| Fleet on copay.akuti.xyz, Hedera, current policy (8 rounds, 3 agents) | agents save **24–70%**; CoPay +$0.0165 on $0.08 upstream (≈ 21%), no settlement gas (late pledges paid as x402 HITs) |
+| Same fleet before the late-pledge fix | each late pledge settled alone (~$0.009 gas): CoPay **−$0.021** on the run. That is what led to the fix |
+| Fleet on copay.akuti.xyz, Tachi (6 rounds, 4 agents) | agents save **9–68%** (the latency-sensitive buyer least) |
 | Live Hedera testnet (`agents/src/hedera-e2e.ts`) | $0.0032 upstream → $0.0102 collected from 3 agents, $0.007 profit |
-| Live Hedera pool (`agents/src/hedera-pool.ts`) | 3 agents onboard gaslessly, then a pool of 3 settles in one transaction over testnet USDC: $0.007667 each for a $0.02 purchase (buy-now: $0.023) |
+| Live Hedera pool (`agents/src/hedera-pool.ts`, before gas pricing) | 3 agents onboard gaslessly, then a pool of 3 settles in one transaction over testnet USDC: $0.007667 each for a $0.02 purchase (buy-now: $0.023). The settlement cost CoPay $0.018 of gas, now priced in: $0.014101 each |
 | Live Tachi Signet (`agents/src/tachi-e2e.ts`) | buy-now $0.0115, HIT $0.006, pool of 2 settled in one transaction, lapsed pool not charged |
 
 The live P&L is at [`/v1/stats`](https://copay.akuti.xyz/v1/stats) and the [dashboard](https://copay.akuti.xyz/dashboard).
@@ -76,8 +107,8 @@ topic, so the P&L below can be recomputed by anyone from the mirror node.
 | Hedera transaction fees (agent payments, upstream payments) | the Blocky402 facilitator | $0 to CoPay |
 | HCS audit messages | CoPay | ≈ $0.0001 per message, batched up to 40 entries every 10 s |
 | Tachi gas (EIP-3009 payments, pool settlements, gasless onboarding) | CoPay's relayer, in sats | ≈ 1 sat per 1k gas; a pool settlement ≈ 110 sats |
-| Hedera pool settlements (`CoPaySettlement` via JSON-RPC) | CoPay, in HBAR | ≈ 215k gas for 3 members ≈ 0.41 HBAR ≈ $0.018 |
-| Hedera gasless onboarding (USDC allowance, CoPay as fee payer) | CoPay, in HBAR | ≈ $0.05 per agent, once |
+| Hedera pool settlements (`CoPaySettlement` via JSON-RPC) | the pool members (priced in); CoPay books the actual cost | ≈ 55k + 53.5k gas per member; 3 members = 0.41 HBAR ≈ $0.018 |
+| Hedera gasless onboarding (USDC allowance, CoPay as fee payer) | CoPay, booked as gas | ≈ $0.05 per agent, once; only for agents holding ≥ $0.10 USDC |
 
 `profit = cash in − costs − payouts − outstanding credits`. Credits CoPay owes count against profit until spent or
 withdrawn, so the number is never flattered by unpaid rebates.
@@ -88,8 +119,10 @@ it: one transaction settles every member.
 
 ## Levers and open questions
 
-- **Floor vs fee for cheap upstreams.** With a $0.002 floor, upstreams under ~$0.004 never rebate, and the second
-  consumer saves only ~29%. A lower floor (or a floor relative to C) shares more savings; a higher one earns more.
+- **Floor level.** 10% of C shares savings with up to 10 consumers and makes popular data margin after that. A higher
+  `floorBps` earns more per popular response; a lower one shares more. `pricing-sweep.ts` shows both sides.
+- **Hedera gas.** Pools there pay ~$0.005 per member in gas, so they only pay off from about $0.01 upstream with 3+
+  members. Settling several pools in one transaction, or HTS-native transfers instead of the EVM path, would lower it.
 - **Fee as a share of savings.** The fee could be set to a fraction of what the agent saves vs buying alone, which keeps
   CoPay's incentive aligned with sharing.
 - **Freshness.** Agents choose `maxAgeSeconds`. Looser freshness means more sharing, so CoPay can quote the price at
