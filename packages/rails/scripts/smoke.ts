@@ -49,6 +49,8 @@ for (const a of [alice, bob]) {
     );
   }
   if ((await client.allowance(a.address)) < 1_000_000n) {
+    // Real USDC has no permit: approve the settlement contract first (gaslessly via POST /v1/onboard/<rail>).
+    if (!dep.tokenIsTestUSD) throw new Error(`${a.address} has not approved ${dep.settlement} for ${dep.tokenSymbol}; onboard it first`);
     const nonceData = encodeFunctionData({ abi: TestUSDAbi, functionName: "nonces", args: [a.address] });
     const nonce = BigInt((await t.call({ to: dep.token, data: nonceData })).data);
     const p = await signPermit(a, { address: dep.token, chainId: dep.chainId, name: "CoPay Test USD", nonce }, dep.settlement, 100_000_000n, nowSec() + 3600n);
