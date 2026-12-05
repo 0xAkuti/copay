@@ -4,7 +4,6 @@
   "resource": "https://pro-api.coingecko.com/api/v3/x402/onchain/search/pools",
   "description": "Search onchain DEX pools and token, by contract address, name, or token symbol.",
   "method": "GET",
-  "ttlSeconds": 120,
   "tags": [
    "crypto",
    "dex"
@@ -370,7 +369,6 @@
   "resource": "https://pro-api.coingecko.com/api/v3/x402/onchain/simple/networks/:network/token_price/:addresses",
   "description": "Query onchain DEX token price & market data based on the provided token contract addresses on a network.",
   "method": "GET",
-  "ttlSeconds": 60,
   "tags": [
    "crypto",
    "dex",
@@ -607,7 +605,6 @@
   "resource": "https://pro-api.coingecko.com/api/v3/x402/onchain/networks/:network/tokens/:address",
   "description": "Query the latest onchain DEX price, liquidity, and market data of a token, based on the provided token contract address on a network",
   "method": "GET",
-  "ttlSeconds": 120,
   "tags": [
    "crypto",
    "dex"
@@ -1019,9 +1016,8 @@
  {
   "id": "glassnode-mvrv-z-score",
   "resource": "https://x402.glassnode.com/v1/metrics/market/mvrv_z_score",
-  "description": "MVRV Z-Score \u2014 MVRV Z-Score evaluates whether is overvalued or undervalued relative to its fair value by standardising the spread between market value and realized value. Data by Glassnode.",
+  "description": "MVRV Z-Score — MVRV Z-Score evaluates whether is overvalued or undervalued relative to its fair value by standardising the spread between market value and realized value. Data by Glassnode.",
   "method": "GET",
-  "ttlSeconds": 3600,
   "tags": [
    "crypto",
    "onchain",
@@ -1173,9 +1169,8 @@
  {
   "id": "glassnode-sopr",
   "resource": "https://x402.glassnode.com/v1/metrics/indicators/sopr",
-  "description": "Spent Output Profit Ratio (SOPR) \u2014 Spent Output Profit Ratio (SOPR) is the ratio of realized value to creation value across spent outputs. Data by Glassnode.",
+  "description": "Spent Output Profit Ratio (SOPR) — Spent Output Profit Ratio (SOPR) is the ratio of realized value to creation value across spent outputs. Data by Glassnode.",
   "method": "GET",
-  "ttlSeconds": 3600,
   "tags": [
    "crypto",
    "onchain",
@@ -1318,9 +1313,8 @@
  {
   "id": "glassnode-nupl",
   "resource": "https://x402.glassnode.com/v1/metrics/indicators/net_unrealized_profit_loss",
-  "description": "Net Unrealized Profit/Loss (NUPL) \u2014 Net Unrealized Profit/Loss (NUPL) is the difference between Relative Unrealized Profit and Relative Unrealized Loss. Data by Glassnode.",
+  "description": "Net Unrealized Profit/Loss (NUPL) — Net Unrealized Profit/Loss (NUPL) is the difference between Relative Unrealized Profit and Relative Unrealized Loss. Data by Glassnode.",
   "method": "GET",
-  "ttlSeconds": 3600,
   "tags": [
    "crypto",
    "onchain",
@@ -1461,9 +1455,8 @@
  {
   "id": "glassnode-puell-multiple",
   "resource": "https://x402.glassnode.com/v1/metrics/indicators/puell_multiple",
-  "description": "Puell Multiple \u2014 Puell Multiple is the ratio of the daily issuance value of bitcoins (in USD) to the 365-day moving average of daily issuance value. Data by Glassnode.",
+  "description": "Puell Multiple — Puell Multiple is the ratio of the daily issuance value of bitcoins (in USD) to the 365-day moving average of daily issuance value. Data by Glassnode.",
   "method": "GET",
-  "ttlSeconds": 3600,
   "tags": [
    "crypto",
    "onchain",
@@ -1607,9 +1600,8 @@
  {
   "id": "glassnode-realized-price",
   "resource": "https://x402.glassnode.com/v1/metrics/market/price_realized_usd",
-  "description": "Realized Price \u2014 Realized Price is Realized Cap divided by current supply. It represents the volume-weighted average price at which every unit of circulating supply last moved on-chain. Data by Glassnode.",
+  "description": "Realized Price — Realized Price is Realized Cap divided by current supply. It represents the volume-weighted average price at which every unit of circulating supply last moved on-chain. Data by Glassnode.",
   "method": "GET",
-  "ttlSeconds": 3600,
   "tags": [
    "crypto",
    "onchain",
@@ -1761,9 +1753,8 @@
  {
   "id": "glassnode-exchange-balance",
   "resource": "https://x402.glassnode.com/v1/metrics/distribution/balance_exchanges",
-  "description": "Balance on Exchanges (Total) \u2014 The total amount of coins held on exchange addresses. Data by Glassnode.",
+  "description": "Balance on Exchanges (Total) — The total amount of coins held on exchange addresses. Data by Glassnode.",
   "method": "GET",
-  "ttlSeconds": 3600,
   "tags": [
    "crypto",
    "onchain"
@@ -1919,9 +1910,8 @@
  {
   "id": "glassnode-funding-rate",
   "resource": "https://x402.glassnode.com/v1/metrics/derivatives/futures_funding_rate_perpetual",
-  "description": "Futures Perpetual Funding Rate \u2014 The average funding rate (in %) set by exchanges for perpetual futures contracts. Data by Glassnode.",
+  "description": "Futures Perpetual Funding Rate — The average funding rate (in %) set by exchanges for perpetual futures contracts. Data by Glassnode.",
   "method": "GET",
-  "ttlSeconds": 3600,
   "tags": [
    "crypto",
    "derivatives"
@@ -1961,7 +1951,7 @@
       "example": [
        {
         "t": 1782172800,
-        "v": 4.533948433304551e-06
+        "v": 0.000004533948433304551
        }
       ],
       "type": "json"
@@ -2084,9 +2074,8 @@
  {
   "id": "glassnode-open-interest",
   "resource": "https://x402.glassnode.com/v1/metrics/derivatives/futures_open_interest_sum",
-  "description": "Futures Open Interest \u2014 The total amount of funds allocated in open futures contracts. Data by Glassnode.",
+  "description": "Futures Open Interest — The total amount of funds allocated in open futures contracts. Data by Glassnode.",
   "method": "GET",
-  "ttlSeconds": 3600,
   "tags": [
    "crypto",
    "derivatives"
@@ -2250,9 +2239,8 @@
  {
   "id": "glassnode-etf-flows",
   "resource": "https://x402.glassnode.com/v1/metrics/institutions/us_spot_etf_flows_net",
-  "description": "US Spot ETF Net Flows \u2014 The total net fund flow of the leading U.S.-listed spot Crypto ETFs, reflecting day-to-day changes in their holdings. Covers major Bitcoin ETFs (e.g. IBIT, GBTC, FBTC, ARKB, BITB) and Ethereum ETFs (e.g. ETHA, ETHE, FETH, ETHV, QETH) from issuers such as BlackRock, Grayscale, Fidelity, Bitwise, and VanEck. Data by Glassnode.",
+  "description": "US Spot ETF Net Flows — The total net fund flow of the leading U.S.-listed spot Crypto ETFs, reflecting day-to-day changes in their holdings. Covers major Bitcoin ETFs (e.g. IBIT, GBTC, FBTC, ARKB, BITB) and Ethereum ETFs (e.g. ETHA, ETHE, FETH, ETHV, QETH) from issuers such as BlackRock, Grayscale, Fidelity, Bitwise, and VanEck. Data by Glassnode.",
   "method": "GET",
-  "ttlSeconds": 3600,
   "tags": [
    "crypto",
    "etf"
@@ -2414,7 +2402,6 @@
   "resource": "https://api.nansen.ai/api/v1/smart-money/netflow",
   "description": "Get Smart Money Netflow Data",
   "method": "POST",
-  "ttlSeconds": 600,
   "tags": [
    "crypto",
    "onchain",
@@ -2655,7 +2642,6 @@
   "resource": "https://api.nansen.ai/api/v1/smart-money/holdings",
   "description": "Get Smart Money Holdings Data",
   "method": "POST",
-  "ttlSeconds": 600,
   "tags": [
    "crypto",
    "onchain",
@@ -2899,7 +2885,6 @@
   "resource": "https://api.nansen.ai/api/v1/smart-money/dex-trades",
   "description": "Get Smart Money DEX Trades Data",
   "method": "POST",
-  "ttlSeconds": 300,
   "tags": [
    "crypto",
    "onchain",
@@ -3162,7 +3147,6 @@
   "resource": "https://api.nansen.ai/api/v1/token-screener",
   "description": "Retrieve token screener data",
   "method": "POST",
-  "ttlSeconds": 600,
   "tags": [
    "crypto",
    "onchain"
@@ -3428,7 +3412,6 @@
   "resource": "https://api.nansen.ai/api/v1/tgm/token-information",
   "description": "Get \"Token God Mode\" (TGM) token information data",
   "method": "POST",
-  "ttlSeconds": 600,
   "tags": [
    "crypto",
    "onchain"
@@ -3639,7 +3622,6 @@
   "resource": "https://api.nansen.ai/api/v1/chains/chain-rank",
   "description": "Get chain growth rankings",
   "method": "POST",
-  "ttlSeconds": 3600,
   "tags": [
    "crypto",
    "onchain"
@@ -3846,7 +3828,6 @@
   "resource": "https://api.nansen.ai/api/v1/profiler/address/current-balance",
   "description": "Get Address Current Balance Data",
   "method": "POST",
-  "ttlSeconds": 300,
   "tags": [
    "crypto",
    "onchain",
@@ -4052,7 +4033,6 @@
   "resource": "https://api.elfa.ai/x402/v2/aggregations/trending-tokens",
   "description": "Tokens ranked by mention count over a time window.",
   "method": "GET",
-  "ttlSeconds": 600,
   "tags": [
    "crypto",
    "social"
@@ -4184,7 +4164,6 @@
   "resource": "https://api.elfa.ai/x402/v2/data/top-mentions",
   "description": "The most-engaged posts about one ticker in a time window.",
   "method": "GET",
-  "ttlSeconds": 600,
   "tags": [
    "crypto",
    "social"
@@ -4333,7 +4312,6 @@
   "resource": "https://api.elfa.ai/x402/v2/data/token-news",
   "description": "Token news posts on X from accounts tagged as news sources.",
   "method": "GET",
-  "ttlSeconds": 900,
   "tags": [
    "crypto",
    "news"
@@ -4481,7 +4459,6 @@
   "resource": "https://api.elfa.ai/x402/v2/data/trending-narratives",
   "description": "The narratives trending in X mentions.",
   "method": "GET",
-  "ttlSeconds": 1800,
   "tags": [
    "crypto",
    "social"
@@ -4588,7 +4565,6 @@
   "resource": "https://api.elfa.ai/v3/market/crypto/mindshare",
   "description": "Crypto assets ranked by share of attention over a period.",
   "method": "GET",
-  "ttlSeconds": 1800,
   "tags": [
    "crypto",
    "social"
@@ -4721,7 +4697,6 @@
   "resource": "https://agent.massive.com/v2/snapshot/locale/us/markets/stocks/tickers/:stocksTicker",
   "description": "Get the most up-to-date market data for a single traded stock ticker. Note: Snapshot data is cleared at 3:30am EST and gets populated as data is received from the exchanges. This can happen as early as 4am EST. Can't find what you're looking for? POST feedback to /feedback, no charge.",
   "method": "GET",
-  "ttlSeconds": 60,
   "tags": [
    "stocks",
    "prices"
@@ -4885,7 +4860,6 @@
   "resource": "https://agent.massive.com/v2/snapshot/locale/us/markets/stocks/:direction",
   "description": "The current top 20 gainers or losers of the day, ranked by percentage price change since the previous close. Only includes tickers with volume of 10,000 or more. Can't find what you're looking for? POST feedback to /feedback, no charge.",
   "method": "GET",
-  "ttlSeconds": 120,
   "tags": [
    "stocks",
    "prices"
@@ -5056,9 +5030,8 @@
  {
   "id": "massive-stock-bars",
   "resource": "https://agent.massive.com/v2/aggs/ticker/:stocksTicker/range/:multiplier/:timespan/:from/:to",
-  "description": "Get aggregate bars for a stock over a given date range in custom time window sizes. For example, if timespan = \u2018minute\u2019 and multiplier = \u20185\u2019 then 5-minute bars will be returned. Can't find what you're looking for? POST feedback to /feedback, no charge.",
+  "description": "Get aggregate bars for a stock over a given date range in custom time window sizes. For example, if timespan = ‘minute’ and multiplier = ‘5’ then 5-minute bars will be returned. Can't find what you're looking for? POST feedback to /feedback, no charge.",
   "method": "GET",
-  "ttlSeconds": 300,
   "tags": [
    "stocks",
    "prices"
@@ -5257,7 +5230,6 @@
   "resource": "https://agent.massive.com/v2/reference/news",
   "description": "Get the most recent news articles relating to a stock ticker symbol, including a summary of the article and a link to the original source. Can't find what you're looking for? POST feedback to /feedback, no charge.",
   "method": "GET",
-  "ttlSeconds": 600,
   "tags": [
    "stocks",
    "news"
@@ -5458,7 +5430,6 @@
   "resource": "https://agent.massive.com/v1/indicators/rsi/:stockTicker",
   "description": "Get the relative strength index (RSI) for a ticker symbol over a given time range. Can't find what you're looking for? POST feedback to /feedback, no charge.",
   "method": "GET",
-  "ttlSeconds": 300,
   "tags": [
    "stocks",
    "indicators"
@@ -5671,7 +5642,6 @@
   "resource": "https://api.exa.ai/search",
   "description": "Exa /search endpoint",
   "method": "POST",
-  "ttlSeconds": 900,
   "tags": [
    "search"
   ],
@@ -5812,7 +5782,6 @@
   "resource": "https://api.you.com/v1/search",
   "description": "You.com Search API: real-time web search returning ranked results grouped by section (results.web, results.news), each with url, title and description; web results also carry snippets. Use when an agent needs fresh, citable web data (news, markets, company facts) to ground a decision. Query params: query (required), count 1-100 (default 10), livecrawl (web|news|all; fetches live page contents, charged per result), country, freshness. Paid per call in USDC.",
   "method": "GET",
-  "ttlSeconds": 900,
   "tags": [
    "search"
   ],
@@ -5993,7 +5962,7 @@
                 "type": "string"
                },
                "page_age": {
-                "description": "Publication timestamp, when the source exposes one. Naive ISO-8601 ('2026-08-01T14:02:00') \u2014 no timezone offset and no trailing 'Z'.",
+                "description": "Publication timestamp, when the source exposes one. Naive ISO-8601 ('2026-08-01T14:02:00') — no timezone offset and no trailing 'Z'.",
                 "type": "string"
                },
                "snippets": {
@@ -6041,7 +6010,7 @@
                 "type": "string"
                },
                "page_age": {
-                "description": "Publication timestamp, when the source exposes one. Naive ISO-8601 ('2026-08-01T14:02:00') \u2014 no timezone offset and no trailing 'Z'.",
+                "description": "Publication timestamp, when the source exposes one. Naive ISO-8601 ('2026-08-01T14:02:00') — no timezone offset and no trailing 'Z'.",
                 "type": "string"
                },
                "snippets": {
@@ -6105,7 +6074,6 @@
   "resource": "https://api.twitterapi.io/x402/twitter/tweet/advanced_search",
   "description": "Twitter search: search tweets on X (Twitter) by keyword, hashtag, $cashtag or from:user. Search public X (Twitter) posts with advanced operators (from:, since:, until:, min_faves:, lang:). Returns one page of tweets and a cursor. Fixed price per request, for up to 20 results; an empty result is still charged. Limited to 20 requests per second per paying wallet. No API key or account needed.",
   "method": "GET",
-  "ttlSeconds": 120,
   "tags": [
    "social",
    "x"
@@ -6234,7 +6202,6 @@
   "resource": "https://api.twitterapi.io/x402/twitter/user/last_tweets",
   "description": "Twitter user tweets: the latest tweets of an X (Twitter) account by username. Get a public X (Twitter) user's most recent posts by username or user ID, one page of tweets and a cursor. Fixed price per request, for up to 20 results; an empty result is still charged. Limited to 20 requests per second per paying wallet. No API key or account needed.",
   "method": "GET",
-  "ttlSeconds": 120,
   "tags": [
    "social",
    "x"
@@ -6357,7 +6324,6 @@
   "resource": "https://api.twitterapi.io/x402/twitter/user/info",
   "description": "Twitter user info: look up an X (Twitter) user profile by username. Get a public X (Twitter) user profile by username: name, bio, follower and following counts, verification, creation date. Fixed price per request. Limited to 20 requests per second per paying wallet. No API key or account needed.",
   "method": "GET",
-  "ttlSeconds": 3600,
   "tags": [
    "social",
    "x"
@@ -6466,7 +6432,6 @@
   "resource": "https://api.twitterapi.io/x402/twitter/trends",
   "description": "Twitter trends: current trending topics on X (Twitter) by location. Get current X (Twitter) trending topics for a location by WOEID (1 = worldwide), up to 50 trends. Fixed price per request; an empty result is still charged. Limited to 20 requests per second per paying wallet. No API key or account needed.",
   "method": "GET",
-  "ttlSeconds": 300,
   "tags": [
    "social",
    "x"
@@ -6587,7 +6552,6 @@
   "resource": "https://api.messari.io/funding/v1/rounds",
   "description": "Get paginated crypto funding rounds with investors, stage, and raised amounts.",
   "method": "GET",
-  "ttlSeconds": 3600,
   "tags": [
    "crypto",
    "funding"
