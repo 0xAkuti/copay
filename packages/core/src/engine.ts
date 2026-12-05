@@ -76,8 +76,9 @@ export class CoPayEngine {
 
   decide(i: Intent): Decision {
     const now = this.now();
+    const owned = this.freshestFor(i.rail, i.key, i.maxAgeMs, now, i.agent);
+    if (owned) return { kind: "OWNED", purchase: owned };
     const fresh = this.freshestFor(i.rail, i.key, i.maxAgeMs, now);
-    if (fresh?.hasConsumer(i.agent)) return { kind: "OWNED", purchase: fresh };
 
     if (fresh) {
       const quote = fresh.quoteNext();
@@ -166,11 +167,15 @@ export class CoPayEngine {
 
   // ── Queries ───────────────────────────────────────────────────────────────
 
-  freshestFor(rail: RailId, key: Hex, maxAgeMs: number, now = this.now()): Purchase | undefined {
+  /** Freshest purchase within `maxAgeMs`; with `owner`, only purchases that agent already consumed. */
+  freshestFor(rail: RailId, key: Hex, maxAgeMs: number, now = this.now(), owner?: string): Purchase | undefined {
     const list = this.byKey.get(poolKey(rail, key));
     if (!list) return undefined;
     let best: Purchase | undefined;
-    for (const p of list) if (p.isFreshFor(now, maxAgeMs) && (!best || p.fetchedAt > best.fetchedAt)) best = p;
+    for (const p of list) {
+      if (owner !== undefined && !p.hasConsumer(owner)) continue;
+      if (p.isFreshFor(now, maxAgeMs) && (!best || p.fetchedAt > best.fetchedAt)) best = p;
+    }
     return best;
   }
 
