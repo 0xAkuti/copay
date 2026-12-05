@@ -1,0 +1,659 @@
+import { Hono, type Context } from "hono";
+import { decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader } from "@x402/core/http";
+import type { PaymentPayload, PaymentRequired, PaymentRequirements } from "@x402/core/types";
+import { getAddress, keccak256, toBytes, verifyMessage, type Address, type Hex } from "viem";
+import {
+  CoPayEngine,
+  formatUsd,
+  quoteJoin,
+  requestKey,
+  usd,
+  type Decision,
+  type Micros,
+  type Pledge,
+  type Purchase,
+  type Quote,
+} from "@copay/core";
+import {
+  AUTHORIZATION_TYPES,
+  SettlementClient,
+  SettlementRejected,
+  settlementDomain,
+  toCharge,
+  verifyAuthorization,
+  type SignedAuthorization,
+} from "@copay/rails";
+import type { PaymentRail, Rails } from "./payments.ts";
+import { buildRequest, UpstreamError, UpstreamInputError, type Catalog, type Resource, type Upstream } from "./upstream.ts";
+
+export interface GatewayDeps {
+  engine: CoPayEngine;
+  rails: Rails;
+  catalog: Catalog;
+  upstream: Upstream;
+  /** Settlement contract client per engine rail id (pools + withdrawals). */
+  settlements: Map<string, SettlementClient>;
+  publicUrl: string;
+  name?: string;
+  ensName?: string;
+  now?: () => number;
+  log?: (msg: string, extra?: Record<string, unknown>) => void;
+}
+
+interface StoredResponse {
+  status: number;
+  contentType: string;
+  body: Uint8Array;
+}
+
+interface PledgeMeta {
+  pledge: Pledge;
+  resource: Resource;
+  spec: ReturnType<typeof buildRequest>;
+  canonical: string;
+  waiters: Array<(o: PledgeOutcome) => void>;
+  outcome?: PledgeOutcome;
+}
+
+type PledgeOutcome = { status: "filled"; purchaseId: Hex; quote: Quote; tx?: string } | { status: "expired" } | { status: "failed"; reason: string };
+
+const H = {
+  maxAge: "copay-max-age",
+  maxWait: "copay-max-wait",
+  maxPrice: "copay-max-price",
+  rail: "copay-rail",
+  agent: "copay-agent",
+  ts: "copay-timestamp",
+  sig: "copay-signature",
+  pledge: "copay-pledge",
+} as const;
+
+const RESERVED_QUERY = new Set(["copay_max_age", "copay_max_wait", "copay_max_price", "copay_rail"]);
+
+export function createGateway(d: GatewayDeps) {
+  const app = new Hono();
+  const now = d.now ?? Date.now;
+  const log = d.log ?? (() => {});
+  const responses = new Map<Hex, StoredResponse>();
+  const inflight = new Map<string, Promise<void>>();
+  const pledges = new Map<string, PledgeMeta>();
+  const savings = { total: 0n, byRail: new Map<string, bigint>() };
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  const json = (c: Context, status: number, body: unknown, headers: Record<string, string> = {}) =>
+    c.body(JSON.stringify(body, bigintJson, 2), status as never, { "content-type": "application/json", ...headers });
+
+  async function agentFromHeaders(c: Context): Promise<string | undefined> {
+    const agent = c.req.header(H.agent);
+    const ts = c.req.header(H.ts);
+    const sig = c.req.header(H.sig) as Hex | undefined;
+    if (!agent || !ts || !sig) return undefined;
+    if (Math.abs(now() / 1000 - Number(ts)) > 300) return undefined;
+    const url = new URL(c.req.url);
+    const message = agentAuthMessage(c.req.method, url.pathname + url.search, ts);
+    try {
+      return (await verifyMessage({ address: agent as Address, message, signature: sig })) ? agent.toLowerCase() : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  function opts(c: Context, r: Resource) {
+    const q = c.req.query();
+    const num = (h: string, qk: string) => {
+      const v = c.req.header(h) ?? q[qk];
+      return v === undefined || v === "" ? undefined : Number(v);
+    };
+    const maxAgeS = num(H.maxAge, "copay_max_age");
+    const maxWaitS = num(H.maxWait, "copay_max_wait");
+    const maxPriceRaw = c.req.header(H.maxPrice) ?? q.copay_max_price;
+    return {
+      maxAgeMs: maxAgeS === undefined ? r.defaultMaxAgeMs : Math.max(0, maxAgeS * 1000),
+      maxWaitMs: maxWaitS === undefined ? 0 : Math.min(Math.max(0, maxWaitS * 1000), 10 * 60_000),
+      maxPrice: maxPriceRaw ? usd(maxPriceRaw) : undefined,
+      rail: c.req.header(H.rail) ?? q.copay_rail,
+    };
+  }
+
+  function serve(c: Context, p: Purchase, receipt: Record<string, unknown>, extraHeaders: Record<string, string> = {}) {
+    const stored = responses.get(p.id);
+    if (!stored) return json(c, 410, { error: "response_evicted", purchaseId: p.id });
+    const ageS = Math.max(0, Math.floor(p.ageMs(now()) / 1000));
+    return c.body(stored.body as never, stored.status as never, {
+      "content-type": stored.contentType,
+      age: String(ageS),
+      "copay-receipt": JSON.stringify({ purchaseId: p.id, ageSeconds: ageS, consumers: p.consumers.length, ...receipt }, bigintJson),
+      ...extraHeaders,
+    });
+  }
+
+  function addSavings(rail: string, buyNow: Micros, paid: Micros) {
+    if (buyNow <= paid) return;
+    savings.total += buyNow - paid;
+    savings.byRail.set(rail, (savings.byRail.get(rail) ?? 0n) + buyNow - paid);
+  }
+
+  async function buyUpstream(r: Resource, spec: ReturnType<typeof buildRequest>) {
+    const res = await d.upstream.fetch(r, spec);
+    return { res, fetchedAt: now() };
+  }
+
+  function railsFor(pref?: string): PaymentRail[] {
+    if (!pref) return [...d.rails.all()];
+    const r = d.rails.byId(pref) ?? d.rails.byNetwork(pref);
+    return r ? [r] : [];
+  }
+
+  function describe(dec: Decision) {
+    switch (dec.kind) {
+      case "OWNED":
+        return { decision: "OWNED", explain: "You already paid for this response; served free." };
+      case "HIT":
+        return {
+          decision: "HIT",
+          quote: dec.quote,
+          credit: dec.credit,
+          due: dec.due,
+          purchase: { id: dec.purchase.id, ageSeconds: Math.floor(dec.purchase.ageMs(now()) / 1000), consumers: dec.purchase.consumers.length },
+          explain: `A response fetched ${Math.floor(dec.purchase.ageMs(now()) / 1000)}s ago meets your freshness. You become consumer #${dec.quote.position} and pay an equal share; earlier buyers get rebates.`,
+        };
+      case "BUY_NOW":
+        return { decision: "BUY_NOW", quote: dec.quote, credit: dec.credit, due: dec.due, explain: "No fresh response exists. You pay the full upstream price now and receive credits as later agents reuse it." };
+      case "JOIN":
+        return {
+          decision: "JOIN",
+          quote: dec.quote,
+          deadline: new Date(dec.deadline).toISOString(),
+          poolSize: dec.pool.size,
+          explain: `Sign a pledge (scheme "copay-pledge") to join a pool; it fires before your deadline if enough agents join, else nobody is charged. Or pay the "exact" option to buy now.`,
+        };
+      case "REJECT":
+        return { decision: "REJECT", reason: dec.reason, quote: dec.quote, explain: "Buying now exceeds your CoPay-Max-Price; allow CoPay-Max-Wait to pool instead." };
+    }
+  }
+
+  function pledgeRequirement(rail: PaymentRail, s: SettlementClient, key: Hex, quote: Quote, deadline: number): PaymentRequirements {
+    return {
+      scheme: "copay-pledge",
+      network: rail.network,
+      asset: s.rail.token,
+      amount: quote.total.toString(),
+      payTo: s.rail.settlement,
+      maxTimeoutSeconds: Math.ceil((deadline - now()) / 1000),
+      extra: {
+        description: "Sign this EIP-712 Authorization (payer = you, maxAmount = your max price) and send it base64-JSON encoded in the CoPay-Pledge header.",
+        domain: settlementDomain(s.rail),
+        types: AUTHORIZATION_TYPES,
+        primaryType: "Authorization",
+        message: { key, maxAmount: quote.total.toString(), deadline: Math.floor(deadline / 1000) + 60, nonce: "<random uint256>" },
+        approval: `Approve ${s.rail.settlement} to spend ${s.rail.tokenSymbol} (${s.rail.token}) once.`,
+      },
+    };
+  }
+
+  // ── Routes ────────────────────────────────────────────────────────────────
+
+  app.get("/", (c) =>
+    json(c, 200, {
+      name: d.name ?? "CoPay",
+      ens: d.ensName,
+      description:
+        "Pooled API purchasing for agents. Ask for any catalog resource with CoPay-Max-Age (freshness) and CoPay-Max-Wait (patience); pay via x402. Responses are shared among agents that need the same data, everyone pays an equal share, and early payers get rebates.",
+      endpoints: {
+        catalog: `${d.publicUrl}/v1/catalog`,
+        resource: `${d.publicUrl}/v1/r/{id}?{params}`,
+        quote: `${d.publicUrl}/v1/quote/{id}?{params}`,
+        account: `${d.publicUrl}/v1/account/{address}`,
+        stats: `${d.publicUrl}/v1/stats`,
+        llms: `${d.publicUrl}/llms.txt`,
+      },
+      headers: {
+        "CoPay-Max-Age": "seconds; oldest response you accept",
+        "CoPay-Max-Wait": "seconds; how long you'd wait to share a purchase (0 = buy now)",
+        "CoPay-Max-Price": "USD; most you pay",
+        "CoPay-Rail": "payment rail id or CAIP-2 network",
+        "CoPay-Agent / CoPay-Timestamp / CoPay-Signature": "optional EIP-191 auth to spend credits: sign `copay:v1:{ts}:{METHOD}:{path?query}`",
+      },
+      rails: d.rails.all().map((r) => ({ id: r.id, network: r.network, token: r.tokenSymbol, settlement: d.settlements.get(r.id)?.rail.settlement })),
+      pricing: d.engine.policy,
+    }),
+  );
+
+  app.get("/v1/catalog", (c) =>
+    json(c, 200, {
+      resources: d.catalog.list().map((r) => ({
+        id: r.id,
+        title: r.title,
+        description: r.description,
+        method: r.method,
+        endpoint: `${d.publicUrl}/v1/r/${r.id}`,
+        upstream: r.url,
+        upstreamPriceUsd: formatUsd(r.cost),
+        buyNowPriceUsd: formatUsd(quoteJoin(d.engine.policy, r.cost, 1).total),
+        defaultMaxAgeSeconds: r.defaultMaxAgeMs / 1000,
+        ttlSeconds: r.ttlMs / 1000,
+        example: r.example,
+        tags: r.tags,
+        source: r.source,
+      })),
+    }),
+  );
+
+  app.get("/v1/quote/:id", async (c) => {
+    const r = d.catalog.get(c.req.param("id"));
+    if (!r) return json(c, 404, { error: "unknown_resource" });
+    const prep = prepare(c, r, undefined);
+    if ("error" in prep) return json(c, 400, prep);
+    const o = opts(c, r);
+    const agent = (await agentFromHeaders(c)) ?? "_anonymous";
+    const out = railsFor(o.rail).map((rail) => ({
+      rail: rail.id,
+      network: rail.network,
+      ...describe(d.engine.decide({ agent, rail: rail.id, key: prep.key, cost: r.cost, maxAgeMs: o.maxAgeMs, maxWaitMs: o.maxWaitMs, maxPrice: o.maxPrice })),
+    }));
+    return json(c, 200, { resource: r.id, canonical: prep.canonical, key: prep.key, rails: out });
+  });
+
+  const handle = async (c: Context) => {
+    const r = d.catalog.get(c.req.param("id")!);
+    if (!r) return json(c, 404, { error: "unknown_resource", catalog: `${d.publicUrl}/v1/catalog` });
+    if (c.req.method !== r.method) return json(c, 405, { error: `use ${r.method}` });
+    let body: unknown;
+    if (r.method === "POST") {
+      try {
+        body = await c.req.json();
+      } catch {
+        return json(c, 400, { error: "invalid_json_body" });
+      }
+    }
+    const prep = prepare(c, r, body);
+    if ("error" in prep) return json(c, 400, prep);
+    const o = opts(c, r);
+
+    const payHeader = c.req.header("payment-signature") ?? c.req.header("x-payment");
+    if (payHeader) return handlePaid(c, r, prep, o, payHeader);
+    const pledgeHeader = c.req.header(H.pledge);
+    if (pledgeHeader) return handlePledge(c, r, prep, o, pledgeHeader);
+
+    // Unpaid: serve owned/credit-covered requests, otherwise quote with 402.
+    const authAgent = await agentFromHeaders(c);
+    const agent = authAgent ?? "_anonymous";
+    const accepts: PaymentRequirements[] = [];
+    const decisions: Record<string, unknown> = {};
+    for (const rail of railsFor(o.rail)) {
+      const dec = d.engine.decide({ agent, rail: rail.id, key: prep.key, cost: r.cost, maxAgeMs: o.maxAgeMs, maxWaitMs: o.maxWaitMs, maxPrice: o.maxPrice });
+      decisions[rail.id] = describe(dec);
+      if (dec.kind === "OWNED") return serve(c, dec.purchase, { decision: "OWNED", rail: rail.id });
+      if ((dec.kind === "HIT" || dec.kind === "BUY_NOW") && dec.due === 0n && authAgent) {
+        return fulfil(c, r, prep, rail, dec, authAgent, { cash: 0n, credit: dec.credit });
+      }
+      if (dec.kind === "HIT" || dec.kind === "BUY_NOW") accepts.push(rail.requirements(dec.due));
+      if (dec.kind === "JOIN" || dec.kind === "REJECT") {
+        const buyNow = d.engine.decide({ agent, rail: rail.id, key: prep.key, cost: r.cost, maxAgeMs: o.maxAgeMs, maxWaitMs: 0 });
+        if (buyNow.kind === "BUY_NOW" || buyNow.kind === "HIT") accepts.push(rail.requirements(buyNow.due));
+        const s = d.settlements.get(rail.id);
+        if (dec.kind === "JOIN" && s) accepts.push(pledgeRequirement(rail, s, prep.key, dec.quote, dec.deadline));
+      }
+    }
+    if (!accepts.length) return json(c, 400, { error: "no_rail", rails: d.rails.all().map((x) => x.id) });
+    const pr: PaymentRequired = {
+      x402Version: 2,
+      error: "payment_required",
+      resource: { url: c.req.url, description: r.description, mimeType: "application/json" },
+      accepts,
+      extensions: JSON.parse(JSON.stringify({ copay: { resource: r.id, key: prep.key, canonical: prep.canonical, decisions } }, bigintJson)),
+    };
+    return json(c, 402, pr, { "payment-required": encodePaymentRequiredHeader(pr) });
+  };
+
+  async function handlePaid(c: Context, r: Resource, prep: Prepared, o: ReturnType<typeof opts>, header: string) {
+    let payload: PaymentPayload;
+    try {
+      payload = decodePaymentSignatureHeader(header);
+    } catch {
+      return json(c, 400, { error: "invalid_payment_header" });
+    }
+    const rail = d.rails.byNetwork(payload.accepted?.network);
+    if (!rail) return json(c, 400, { error: "unsupported_network", network: payload.accepted?.network });
+    const paid = BigInt(payload.accepted.amount);
+    const req = rail.requirements(paid);
+    if (payload.accepted.payTo.toLowerCase() !== req.payTo.toLowerCase() || payload.accepted.asset.toLowerCase() !== req.asset.toLowerCase()) {
+      return json(c, 400, { error: "payment_terms_mismatch", expected: req });
+    }
+    const v = await rail.verify(payload, req);
+    if (!v.ok || !v.payer) return json(c, 402, { error: "payment_invalid", reason: v.reason });
+
+    const agent = v.payer;
+    const dec = d.engine.decide({ agent, rail: rail.id, key: prep.key, cost: r.cost, maxAgeMs: o.maxAgeMs, maxWaitMs: 0, maxPrice: undefined });
+    if (dec.kind === "OWNED") return serve(c, dec.purchase, { decision: "OWNED", rail: rail.id, note: "already paid; payment not settled" });
+    if (dec.kind !== "HIT" && dec.kind !== "BUY_NOW") return json(c, 409, { error: "unexpected_decision", decision: dec.kind });
+    if (paid + dec.credit < dec.quote.total) {
+      return json(c, 402, { error: "price_changed", ...describe(dec) }, {});
+    }
+    return fulfil(c, r, prep, rail, dec, agent, { cash: paid, credit: paid >= dec.quote.total ? 0n : dec.quote.total - paid, payload, req });
+  }
+
+  /** Fetch upstream if needed, settle the payment only once data is in hand, commit, serve. */
+  async function fulfil(
+    c: Context,
+    r: Resource,
+    prep: Prepared,
+    rail: PaymentRail,
+    dec: Extract<Decision, { kind: "HIT" | "BUY_NOW" }>,
+    agent: string,
+    pay: { cash: Micros; credit: Micros; payload?: PaymentPayload; req?: PaymentRequirements },
+  ) {
+    let decision: Decision = dec;
+    if (dec.kind === "BUY_NOW") {
+      const flightKey = `${rail.id}|${prep.key}`;
+      const pending = inflight.get(flightKey);
+      if (pending) {
+        await pending.catch(() => {});
+        decision = d.engine.decide({ agent, rail: rail.id, key: prep.key, cost: r.cost, maxAgeMs: Number.MAX_SAFE_INTEGER, maxWaitMs: 0 });
+      }
+    }
+
+    if (decision.kind === "OWNED") return serve(c, decision.purchase, { decision: "OWNED", rail: rail.id });
+    if (decision.kind === "HIT") {
+      const settled = await settleIfPaid(rail, pay);
+      if (!settled.ok) return json(c, 402, { error: "settlement_failed", reason: settled.reason });
+      const res = d.engine.commitHit(agent, decision.purchase.id, { cash: pay.cash, credit: pay.credit, tx: settled.tx });
+      addSavings(rail.id, decision.purchase.cost + feeOf(d.engine, decision.purchase.cost), res.quote.total);
+      log("hit", { rail: rail.id, resource: r.id, agent, paid: formatUsd(res.quote.total), rebates: res.rebates.length });
+      return serve(c, decision.purchase, { decision: "HIT", rail: rail.id, position: res.quote.position, paidUsd: formatUsd(res.quote.total), creditUsedUsd: formatUsd(pay.credit), tx: settled.tx, rebatesTo: res.rebates.length }, paymentResponse(rail, settled.tx, agent));
+    }
+    if (decision.kind !== "BUY_NOW") return json(c, 409, { error: "unexpected_decision", decision: decision.kind });
+
+    const flightKey = `${rail.id}|${prep.key}`;
+    let release!: () => void;
+    inflight.set(flightKey, new Promise<void>((res) => (release = res)));
+    try {
+      let up;
+      try {
+        up = await buyUpstream(r, prep.spec);
+      } catch (e) {
+        log("upstream_failed", { resource: r.id, error: (e as Error).message });
+        return json(c, 502, { error: "upstream_failed", reason: (e as Error).message, upstreamStatus: e instanceof UpstreamError ? e.status : undefined, charged: false });
+      }
+      const settled = await settleIfPaid(rail, pay);
+      if (!settled.ok) return json(c, 402, { error: "settlement_failed", reason: settled.reason });
+      const p = d.engine.commitBuyNow(
+        { agent, rail: rail.id, key: prep.key, cost: up.res.cost, ttlMs: r.ttlMs, fetchedAt: up.fetchedAt, upstreamTx: up.res.tx },
+        { cash: pay.cash, credit: pay.credit, tx: settled.tx },
+      );
+      responses.set(p.id, { status: up.res.status, contentType: up.res.contentType, body: up.res.body });
+      log("buy_now", { rail: rail.id, resource: r.id, agent, paid: formatUsd(decision.quote.total), upstreamCost: formatUsd(up.res.cost) });
+      return serve(c, p, { decision: "BUY_NOW", rail: rail.id, position: 1, paidUsd: formatUsd(decision.quote.total), creditUsedUsd: formatUsd(pay.credit), tx: settled.tx, upstreamTx: up.res.tx }, paymentResponse(rail, settled.tx, agent));
+    } finally {
+      inflight.delete(flightKey);
+      release();
+    }
+  }
+
+  async function settleIfPaid(rail: PaymentRail, pay: { cash: Micros; payload?: PaymentPayload; req?: PaymentRequirements }) {
+    if (pay.cash === 0n || !pay.payload || !pay.req) return { ok: true as const, tx: undefined };
+    const s = await rail.settle(pay.payload, pay.req);
+    return s;
+  }
+
+  function paymentResponse(rail: PaymentRail, tx: string | undefined, payer: string): Record<string, string> {
+    if (!tx) return {};
+    return { "payment-response": encodePaymentResponseHeader({ success: true, transaction: tx, network: rail.network as never, payer }) };
+  }
+
+  // ── Pools (JOIN) ──────────────────────────────────────────────────────────
+
+  async function handlePledge(c: Context, r: Resource, prep: Prepared, o: ReturnType<typeof opts>, header: string) {
+    let parsed: { rail?: string; authorization: Record<string, string> };
+    try {
+      parsed = JSON.parse(Buffer.from(header, "base64").toString("utf8"));
+    } catch {
+      return json(c, 400, { error: "invalid_pledge_header", hint: "base64(JSON {rail, authorization:{payer,key,maxAmount,deadline,nonce,signature}})" });
+    }
+    const rail = (parsed.rail && (d.rails.byId(parsed.rail) ?? d.rails.byNetwork(parsed.rail))) || railsFor(o.rail)[0];
+    const s = rail && d.settlements.get(rail.id);
+    if (!rail || !s) return json(c, 400, { error: "pools_not_supported_on_rail" });
+    const a = parsed.authorization;
+    const auth: SignedAuthorization = {
+      payer: getAddress(a.payer!),
+      key: a.key as Hex,
+      maxAmount: BigInt(a.maxAmount!),
+      deadline: BigInt(a.deadline!),
+      nonce: BigInt(a.nonce!),
+      signature: a.signature as Hex,
+    };
+    if (auth.key !== prep.key) return json(c, 400, { error: "pledge_key_mismatch", expected: prep.key });
+    if (!(await verifyAuthorization(s.rail, auth))) return json(c, 400, { error: "invalid_pledge_signature" });
+    const waitMs = o.maxWaitMs || 60_000;
+    const deadline = Math.min(now() + waitMs, Number(auth.deadline) * 1000 - 5_000);
+    if (deadline <= now()) return json(c, 400, { error: "pledge_deadline_too_soon" });
+
+    const agent = auth.payer.toLowerCase();
+    // A fresh purchase may already exist: take it immediately if the pledge covers the HIT price.
+    const dec = d.engine.decide({ agent, rail: rail.id, key: prep.key, cost: r.cost, maxAgeMs: o.maxAgeMs, maxWaitMs: waitMs, maxPrice: auth.maxAmount });
+    if (dec.kind === "OWNED") return serve(c, dec.purchase, { decision: "OWNED", rail: rail.id });
+    if (dec.kind === "HIT") {
+      try {
+        const rcpt = await s.settle(dec.purchase.id, prep.key, dec.quote.total, [toCharge(auth, dec.quote.total)]);
+        const res = d.engine.commitHit(agent, dec.purchase.id, { cash: dec.quote.total, credit: 0n, tx: rcpt.hash });
+        addSavings(rail.id, dec.purchase.cost + feeOf(d.engine, dec.purchase.cost), res.quote.total);
+        return serve(c, dec.purchase, { decision: "HIT", via: "pledge", rail: rail.id, position: res.quote.position, paidUsd: formatUsd(res.quote.total), tx: rcpt.hash });
+      } catch (e) {
+        return json(c, 402, { error: "pledge_settlement_failed", reason: (e as Error).message });
+      }
+    }
+
+    const pledge = d.engine.pledge({ agent, rail: rail.id, key: prep.key, maxPrice: auth.maxAmount, deadline, auth }, r.cost);
+    const meta: PledgeMeta = { pledge, resource: r, spec: prep.spec, canonical: prep.canonical, waiters: [] };
+    pledges.set(pledge.id, meta);
+    log("pledge", { rail: rail.id, resource: r.id, agent, maxPrice: formatUsd(auth.maxAmount), poolSize: d.engine.poolFor(rail.id, prep.key, r.cost).size });
+
+    const outcome = await new Promise<PledgeOutcome>((resolve) => {
+      if (meta.outcome) return resolve(meta.outcome);
+      meta.waiters.push(resolve);
+      setTimeout(() => resolve(meta.outcome ?? { status: "expired" }), deadline - now() + 15_000).unref?.();
+    });
+    if (outcome.status === "filled") {
+      const p = d.engine.purchases.get(outcome.purchaseId)!;
+      return serve(c, p, { decision: "JOIN", rail: rail.id, groupSize: p.consumers.length, paidUsd: formatUsd(outcome.quote.total), tx: outcome.tx });
+    }
+    if (outcome.status === "expired") return json(c, 408, { error: "pool_not_formed", charged: false, pledgeId: pledge.id });
+    return json(c, 502, { error: "pool_failed", reason: outcome.reason, charged: false });
+  }
+
+  function resolvePledge(id: string, outcome: PledgeOutcome) {
+    const m = pledges.get(id);
+    if (!m) return;
+    m.outcome = outcome;
+    for (const w of m.waiters.splice(0)) w(outcome);
+    setTimeout(() => pledges.delete(id), 60_000).unref?.();
+  }
+
+  /** Fire ready pools: one upstream purchase, one atomic settlement for all members. */
+  async function runPools(): Promise<void> {
+    const { ready, expired } = d.engine.tick();
+    for (const p of expired) resolvePledge(p.id, { status: "expired" });
+    for (const { pool, solution } of ready) {
+      const s = d.settlements.get(pool.rail);
+      const first = pledges.get(solution.members[0]!.id);
+      if (!s || !first) continue;
+      let members = solution.members;
+      let quote = solution.quote;
+      try {
+        const up = await d.upstream.fetch(first.resource, first.spec);
+        for (let attempt = 0; attempt < 3 && members.length; attempt++) {
+          const purchaseIdSeed = `${pool.rail}|${pool.key}|${now()}|${attempt}`;
+          const charges = members.map((m) => toCharge(m.auth as SignedAuthorization, quote.total));
+          try {
+            const rcpt = await s.settle(keccakId(purchaseIdSeed), pool.key, quote.total * BigInt(members.length), charges);
+            const p = d.engine.commitGroup({ pool, members, cost: up.cost, ttlMs: first.resource.ttlMs, fetchedAt: now(), upstreamTx: up.tx, settleTx: rcpt.hash });
+            responses.set(p.id, { status: up.status, contentType: up.contentType, body: up.body });
+            const buyNow = p.cost + feeOf(d.engine, p.cost);
+            for (const m of members) {
+              addSavings(pool.rail, buyNow, quote.total);
+              resolvePledge(m.id, { status: "filled", purchaseId: p.id, quote, tx: rcpt.hash });
+            }
+            log("pool_fired", { rail: pool.rail, members: members.length, each: formatUsd(quote.total), tx: rcpt.hash });
+            break;
+          } catch (e) {
+            // Drop the offending pledge (revoked allowance, spent nonce, ...) and re-solve.
+            const bad = e instanceof SettlementRejected ? e.revert.charge?.payer?.toLowerCase() : undefined;
+            if (!bad) throw e;
+            const drop = members.find((m) => m.agent === bad)!;
+            pool.remove(drop.id);
+            resolvePledge(drop.id, { status: "failed", reason: (e as Error).message });
+            const again = pool.solve();
+            if (!again) break;
+            members = again.members;
+            quote = again.quote;
+          }
+        }
+      } catch (e) {
+        log("pool_failed", { rail: pool.rail, error: (e as Error).message });
+        for (const m of members) {
+          pool.remove(m.id);
+          resolvePledge(m.id, { status: "failed", reason: (e as Error).message });
+        }
+      }
+    }
+  }
+
+  app.get("/v1/r/:id", handle);
+  app.post("/v1/r/:id", handle);
+
+  app.get("/v1/pledges/:id", (c) => {
+    const m = pledges.get(c.req.param("id"));
+    if (!m) return json(c, 404, { error: "unknown_pledge" });
+    return json(c, 200, { id: m.pledge.id, resource: m.resource.id, status: m.outcome?.status ?? "pending", deadline: new Date(m.pledge.deadline).toISOString() });
+  });
+
+  // ── Accounts & credits ────────────────────────────────────────────────────
+
+  app.get("/v1/account/:address", (c) => {
+    const who = c.req.param("address").toLowerCase();
+    const credits = Object.fromEntries(d.rails.all().map((r) => [r.id, formatUsd(d.engine.ledger.creditOf(who, r.id))]));
+    const history = d.engine.ledger
+      .entries()
+      .filter((e) => "agent" in e && e.agent.toLowerCase() === who)
+      .slice(-50)
+      .map((e) => ({ ...e, amountUsd: formatUsd(e.amount) }));
+    return json(c, 200, { agent: who, creditsUsd: credits, history });
+  });
+
+  app.post("/v1/withdraw", async (c) => {
+    const agent = await agentFromHeaders(c);
+    if (!agent) return json(c, 401, { error: "agent_auth_required" });
+    const { rail: railId } = (await c.req.json().catch(() => ({}))) as { rail?: string };
+    const rail = railsFor(railId)[0];
+    const s = rail && d.settlements.get(rail.id);
+    if (!rail || !s) return json(c, 400, { error: "unknown_rail" });
+    const amount = d.engine.ledger.creditOf(agent, rail.id);
+    if (amount === 0n) return json(c, 400, { error: "no_credit" });
+    const rcpt = await s.payout(getAddress(agent), amount);
+    d.engine.ledger.record({ type: "payout", rail: rail.id, agent, amount, ref: "withdraw", tx: rcpt.hash });
+    return json(c, 200, { paidUsd: formatUsd(amount), tx: rcpt.hash, explorer: rail.explorerTx(rcpt.hash) });
+  });
+
+  // ── Stats (dashboard) ─────────────────────────────────────────────────────
+
+  app.get("/v1/stats", (c) => {
+    const purchases = [...d.engine.purchases.values()];
+    return json(c, 200, {
+      rails: d.rails.all().map((r) => {
+        const b = d.engine.ledger.books(r.id);
+        return {
+          id: r.id,
+          network: r.network,
+          token: r.tokenSymbol,
+          books: Object.fromEntries(Object.entries(b).map(([k, v]) => [k, typeof v === "bigint" ? formatUsd(v) : Object.fromEntries(Object.entries(v).map(([kk, vv]) => [kk, formatUsd(vv as bigint)]))])),
+          savingsUsd: formatUsd(savings.byRail.get(r.id) ?? 0n),
+        };
+      }),
+      purchases: purchases.length,
+      consumers: purchases.reduce((s, p) => s + p.consumers.length, 0),
+      openPools: [...d.engine.pools.values()].map((p) => ({ rail: p.rail, key: p.key, pledges: p.size })),
+      savingsUsd: formatUsd(savings.total),
+      recent: d.engine.ledger
+        .entries()
+        .slice(-40)
+        .reverse()
+        .map((e) => ({ ...e, amountUsd: formatUsd(e.amount), explorer: "tx" in e && e.tx ? railsFor(e.rail)[0]?.explorerTx(e.tx) : undefined })),
+    });
+  });
+
+  app.get("/llms.txt", (c) => c.text(llmsTxt(d)));
+
+  return {
+    app,
+    runPools,
+    responses,
+    pledges,
+  };
+
+  // ── request prep ──────────────────────────────────────────────────────────
+
+  function prepare(c: Context, r: Resource, body: unknown): Prepared | { error: string } {
+    const q = Object.fromEntries(Object.entries(c.req.query()).filter(([k]) => !RESERVED_QUERY.has(k)));
+    try {
+      const spec = buildRequest(r, q, body);
+      const { key, canonical } = requestKey(spec, r.rules);
+      return { spec, key, canonical };
+    } catch (e) {
+      if (e instanceof UpstreamInputError) return { error: e.message };
+      throw e;
+    }
+  }
+}
+
+type Prepared = { spec: ReturnType<typeof buildRequest>; key: Hex; canonical: string };
+
+export function agentAuthMessage(method: string, pathWithQuery: string, ts: string | number): string {
+  return `copay:v1:${ts}:${method.toUpperCase()}:${pathWithQuery}`;
+}
+
+function feeOf(engine: CoPayEngine, cost: Micros): Micros {
+  const f = (cost * BigInt(engine.policy.feeBps)) / 10_000n;
+  return f > engine.policy.feeMin ? f : engine.policy.feeMin;
+}
+
+function keccakId(seed: string): Hex {
+  return keccak256(toBytes(seed));
+}
+
+function bigintJson(_k: string, v: unknown) {
+  return typeof v === "bigint" ? v.toString() : v;
+}
+
+function llmsTxt(d: GatewayDeps): string {
+  const items = d.catalog
+    .list()
+    .map((r) => `- ${r.id} (${r.method}) — ${r.title}. Upstream $${formatUsd(r.cost)}; default freshness ${r.defaultMaxAgeMs / 1000}s. ${d.publicUrl}/v1/r/${r.id}`)
+    .join("\n");
+  return `# ${d.name ?? "CoPay"}${d.ensName ? ` (${d.ensName})` : ""}
+
+> Pooled API purchasing for AI agents. Many agents need the same paid API responses; CoPay buys each response once and splits the cost. Pay per request via x402.
+
+## How to use
+1. GET ${d.publicUrl}/v1/catalog to see resources.
+2. Request ${d.publicUrl}/v1/r/{id}?{params} with headers:
+   - CoPay-Max-Age: seconds (oldest response you accept)
+   - CoPay-Max-Wait: seconds (0 = buy now; >0 = willing to pool)
+   - CoPay-Max-Price: USD cap
+3. You get HTTP 402 (x402 v2). The \`extensions.copay.decisions\` field explains the price:
+   - HIT: a fresh enough response exists; pay an equal share.
+   - BUY_NOW: pay full price now; later reusers rebate you (credits).
+   - JOIN: sign the "copay-pledge" EIP-712 Authorization and resend it in the CoPay-Pledge header; the request waits until the pool fires (charged once, atomically) or lapses (never charged).
+4. Pay the "exact" requirement with any x402 client and retry with PAYMENT-SIGNATURE.
+5. Credits: GET ${d.publicUrl}/v1/account/{address}; they're spent automatically when you sign requests with CoPay-Agent/CoPay-Timestamp/CoPay-Signature (EIP-191 over \`copay:v1:{ts}:{METHOD}:{path?query}\`), or withdrawn via POST ${d.publicUrl}/v1/withdraw.
+
+## Rails
+${d.rails
+  .all()
+  .map((r) => `- ${r.id}: x402 exact on ${r.network} in ${r.tokenSymbol}${d.settlements.get(r.id) ? `; pools via CoPaySettlement ${d.settlements.get(r.id)!.rail.settlement}` : ""}`)
+  .join("\n")}
+
+## Resources
+${items}
+`;
+}

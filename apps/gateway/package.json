@@ -1,0 +1,24 @@
+{
+  "name": "@copay/gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --import tsx src/index.ts",
+    "dev": "node --env-file=../../../.secrets/keys.env --import tsx --watch src/index.ts"
+  },
+  "dependencies": {
+    "@copay/core": "workspace:*",
+    "@copay/rails": "workspace:*",
+    "@hiero-ledger/sdk": "2.90.1",
+    "@hono/node-server": "^2.1.11",
+    "@x402/core": "2.33.0",
+    "@x402/fetch": "2.33.0",
+    "@x402/hedera": "2.33.0",
+    "hono": "^4.13.23",
+    "viem": "^2.58.10"
+  },
+  "devDependencies": {
+    "@x402/evm": "2.33.0"
+  }
+}
