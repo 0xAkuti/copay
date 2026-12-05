@@ -13,5 +13,6 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["packages/*/src", "packages/*/test", "apps/*/src", "agents/src"]
+  "include": ["packages/*/src", "packages/*/test", "apps/*/src", "agents/src"],
+  "exclude": ["apps/web"]
 }

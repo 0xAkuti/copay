@@ -1,0 +1,96 @@
+NORTHFOLD - LICENSE AGREEMENT
+=============================
+
+    Product:   Northfold 1.0.0, a website code template
+    Licensor:  Ouroboros Studio
+    Contact:   hafizalgiphary.work@gmail.com
+
+By purchasing or downloading Northfold, you agree to the terms below.
+"Template" means the source code, documentation and original assets in this
+package. "End product" means one website or web application that you, or one
+client of yours, build with the template.
+
+1. LICENSE TIERS
+----------------
+
+The tier you hold is the one shown on your purchase receipt. If you bought
+Northfold through a marketplace that has its own license terms, those terms
+apply as well.
+
+Commercial license
+
+- You may use the template for a personal project or for a client project.
+- You may modify the code, styles, copy and assets as much as you need.
+- You may use the template in one end product, for yourself or for a single
+  client.
+- You may hand the finished end product, including its source code, to the one
+  client it was built for.
+- You may not use the template in an end product that is sold or distributed
+  to multiple end users.
+
+Extended license
+
+- Everything in the Commercial license.
+- You may use the template in one end product that is itself sold or
+  distributed to multiple end users or customers, for example a paid web
+  application or a product you sell to your own customers.
+- The Extended license covers the end product you build. It does not allow you
+  to sell or share the template itself.
+
+2. OWNERSHIP
+------------
+
+Buying Northfold gives you a license to use it. It does not transfer ownership
+or copyright. Ouroboros Studio keeps full ownership and copyright of the
+template and its original assets.
+
+3. THIRD-PARTY CODE, FONTS AND ASSETS
+-------------------------------------
+
+- Northfold depends on open-source packages and web fonts that npm and Google
+  Fonts deliver to you. They are not part of this license. Each keeps its own
+  license, listed in Documentation/THIRD-PARTY-LICENSES.txt.
+- GSAP and @gsap/react are licensed by their owner under the GSAP Standard "No
+  Charge" License (https://gsap.com/community/standard-license/). They are not
+  MIT and are not covered by this license.
+- When you deploy an end product, keep the third-party license notices that
+  those licenses require.
+- The illustrations, icons, mark and product screens in Northfold were created
+  for the template as code. The template contains no stock photos, no
+  third-party artwork and no AI-generated images.
+- All names, companies, people, testimonials, case studies and figures in the
+  demo are fictional placeholder content. Replace them before you publish an
+  end product.
+
+4. RESTRICTIONS (ALL TIERS)
+---------------------------
+
+- You may not resell, redistribute, share or give away the template, or any
+  part of it, as a template, theme, starter kit, UI kit, boilerplate or design
+  asset, whether original or modified, free or paid. This includes publishing
+  it in a public code repository.
+- You may not claim the template as your own original work.
+- You may not use the template to create a competing template product for sale
+  or distribution on any marketplace.
+
+5. ATTRIBUTION
+--------------
+
+No credit to Ouroboros Studio is required in your end product. Third-party
+notices still apply as described in section 3.
+
+6. SUPPORT AND UPDATES
+----------------------
+
+Support is offered by email at hafizalgiphary.work@gmail.com for questions
+about the template as delivered. Updates may be published at the licensor's
+discretion and are not guaranteed.
+
+7. DISCLAIMER
+-------------
+
+The template is provided "as is", without warranty of any kind. To the extent
+permitted by law, Ouroboros Studio is not liable for any damages or losses
+resulting from the use of the template.
+
+Thank you for supporting Ouroboros Studio.
