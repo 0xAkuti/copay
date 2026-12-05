@@ -1,0 +1,70 @@
+.demo-scenario-switch {
+  background: var(--nf-paper);
+  border: 1px solid var(--nf-line-soft);
+  display: grid;
+  gap: 3px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 760px;
+  min-width: 0;
+  padding: 3px;
+  width: 100%;
+}
+.demo-scenario-switch-button {
+  align-items: center;
+  background: var(--nf-paper);
+  border: 1px solid transparent;
+  color: var(--nf-ink-muted);
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  font-family: var(--font-archivo), sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  justify-content: flex-start;
+  line-height: 1.4;
+  min-height: 48px;
+  min-width: 0;
+  padding: 6px 10px;
+  text-align: left;
+}
+.demo-scenario-switch-button .use-case-art {
+  background: transparent;
+  border: 0;
+  flex: 0 0 48px;
+  width: 48px;
+}
+.demo-scenario-switch-button .use-case-art :is(path, rect) {
+  stroke-width: 0.75px;
+  vector-effect: non-scaling-stroke;
+}
+.demo-scenario-switch-button:hover {
+  background: var(--nf-surface);
+  color: var(--nf-ink);
+}
+.demo-scenario-switch-button[aria-pressed="true"] {
+  background: var(--nf-ink);
+  border-color: var(--nf-ink);
+  color: var(--nf-paper);
+}
+.demo-scenario-switch-button[aria-pressed="true"] .use-case-art {
+  --nf-surface: color-mix(in srgb, var(--nf-paper) 10%, var(--nf-ink));
+  --nf-line-soft: var(--nf-ink-muted);
+}
+.demo-scenario-switch-button:focus-visible {
+  outline: 2px solid var(--nf-ink);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 639px) {
+  .demo-scenario-switch { max-width: none; }
+  .demo-scenario-switch-button {
+    flex-direction: column;
+    gap: 4px;
+    justify-content: center;
+    min-height: 88px;
+    padding-inline: 6px;
+    text-align: center;
+  }
+  .demo-scenario-switch-button .use-case-art { flex-basis: auto; }
+}

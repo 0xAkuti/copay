@@ -1,4 +1,5 @@
-import { approach } from "@/content/home";
+import { approach, type JourneyContent } from "@/content/home";
+import { Icon } from "@/components/icons/Icon";
 import { Heading } from "@/components/ui/Heading";
 import { Section } from "@/components/ui/Section";
 
@@ -6,7 +7,7 @@ import { Section } from "@/components/ui/Section";
 export function Approach({
   content = approach,
 }: {
-  content?: typeof approach;
+  content?: JourneyContent;
 }) {
   return (
     <Section aria-labelledby="approach-heading">
@@ -45,7 +46,10 @@ export function Approach({
                   <span>{String(i + 1).padStart(2, "0")}</span>
                   <span>{step.length}</span>
                 </p>
-                <h3 className="type-heading">{step.name}</h3>
+                <h3 className="type-heading flex items-start gap-3">
+                  <Icon name={step.icon} size={32} className="mt-px size-6 shrink-0 md:size-8" />
+                  <span>{step.name}</span>
+                </h3>
                 <p className="type-body max-w-[30ch] text-ink-muted">
                   {step.body}
                 </p>

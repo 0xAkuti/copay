@@ -4,6 +4,8 @@ import { AgentStage } from "./AgentStage";
 import { DemoStepIcon } from "./DemoStepIcon";
 import { PlaybackSpeed } from "./PlaybackSpeed";
 import { DemoViewport } from "./DemoViewport";
+import { PlaybackIcon } from "./PlaybackIcon";
+import { DemoScenarioSwitch } from "./DemoScenarioSwitch";
 import type { DemoScenario } from "@/content/agent-demo";
 import "@/styles/agent-demo.css";
 import "@/styles/demo-viewport.css";
@@ -28,25 +30,10 @@ function StepArrow({ previous = false }: { previous?: boolean }) {
   );
 }
 
-function PlaybackIcon({ playing, replay }: { playing: boolean; replay: boolean }) {
-  return (
-    <svg className="demo-play-symbol" viewBox="0 0 24 24" aria-hidden="true">
-      {playing ? (
-        <path d="M6 5H10V19H6ZM14 5H18V19H14Z" fill="currentColor" />
-      ) : replay ? (
-        <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M3.5 9A9 9 0 1 1 5.6 18.4" />
-          <path d="M3.5 3.5V9H9" />
-        </g>
-      ) : (
-        <path d="M7 4.5 20 12 7 19.5Z" fill="currentColor" />
-      )}
-    </svg>
-  );
-}
-
-export function AgentDemo({ scenario, speed, onSpeedChange }: {
+export function AgentDemo({ scenario, scenarios, onScenarioChange, speed, onSpeedChange }: {
   scenario: DemoScenario;
+  scenarios: readonly Pick<DemoScenario, "id" | "label">[];
+  onScenarioChange: (id: string) => void;
   speed: number;
   onSpeedChange: (speed: number) => void;
 }) {
@@ -54,7 +41,16 @@ export function AgentDemo({ scenario, speed, onSpeedChange }: {
   const [playing, setPlaying] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const frame = scenario.frames[index];
+  const [selectedScenario, setSelectedScenario] = useState(scenario.id);
+
+  // Reset the story before rendering its new frames, keeping the viewport and focus mounted.
+  if (selectedScenario !== scenario.id) {
+    setSelectedScenario(scenario.id);
+    setIndex(0);
+    setPlaying(false);
+    setShowLog(false);
+  }
+  const frame = scenario.frames[selectedScenario === scenario.id ? index : 0];
   const last = index === scenario.frames.length - 1;
   const playbackLabel = playing ? "Pause story" : last ? "Replay story" : index === 0 ? "Play story" : "Continue story";
 
@@ -100,7 +96,11 @@ export function AgentDemo({ scenario, speed, onSpeedChange }: {
           "--demo-packet-duration": `${2000 / speed}ms`,
         } as CSSProperties}>
           <div className="demo-topline type-small">
-            <span><span className="demo-status-dot" aria-hidden="true" /> Example walkthrough</span>
+            {expanded ? (
+              <DemoScenarioSwitch scenarios={scenarios} selectedId={scenario.id} onSelect={onScenarioChange} />
+            ) : (
+              <span><span className="demo-status-dot" aria-hidden="true" /> Example walkthrough</span>
+            )}
             <div className="demo-playback-settings">
               <PlaybackSpeed speed={speed} onSpeedChange={onSpeedChange} />
               <div className="demo-view-control">

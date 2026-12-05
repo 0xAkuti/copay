@@ -1,5 +1,6 @@
 import { Section } from "@/components/ui/Section";
 import { Heading } from "@/components/ui/Heading";
+import { Icon } from "@/components/icons/Icon";
 import { PoolCalculator, RebateTable } from "@/components/product/Economics";
 import { CtaBand } from "@/components/sections/CtaBand";
 import { ctaBands } from "@/content/site";
@@ -10,7 +11,7 @@ export default function EconomicsPage() {
   const separate = quoteJoin(DEFAULT_POLICY, EXAMPLE_COST, 1);
   return (
     <>
-      <Section aria-labelledby="page-heading" className="pt-6 md:pt-10">
+      <Section aria-labelledby="page-heading">
         <div className="grid-page items-center gap-y-10">
           <div className="col-span-full md:col-span-6">
             <Heading as="h1" id="page-heading" size="display-m">
@@ -99,28 +100,34 @@ export default function EconomicsPage() {
           Three things shape the outcome.
         </Heading>
         <div className="mt-(--stack-heading) grid gap-10 md:grid-cols-3">
-          {[
+          {([
             [
+              "overlap",
               "Demand overlap",
               "Sharing works when other agents need genuinely equivalent data. More agents alone do not guarantee a match.",
             ],
             [
+              "clock",
               "Time & freshness",
               "Waiting can help a pool form. Maximum age determines which existing responses qualify; CoPay does not apply a fixed age-based discount schedule.",
             ],
             [
+              "document-check",
               "Terms & settlement",
               "Provider permission, CoPay’s fee and floor, and the available settlement rail determine what can be shared and charged.",
             ],
-          ].map(([title, body]) => (
+          ] as const).map(([icon, title, body]) => (
             <article key={title} className="border-t border-line pt-6">
-              <h3 className="type-heading">{title}</h3>
+              <h3 className="type-heading flex items-start gap-3">
+                <Icon name={icon} size={32} className="mt-px size-6 shrink-0 md:size-8" />
+                <span>{title}</span>
+              </h3>
               <p className="type-body mt-4 text-ink-muted">{body}</p>
             </article>
           ))}
         </div>
       </Section>
-      <CtaBand content={ctaBands.services} />
+      <CtaBand content={ctaBands.economics} />
     </>
   );
 }

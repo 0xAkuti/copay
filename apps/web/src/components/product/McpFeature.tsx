@@ -35,14 +35,14 @@ export function McpFeature() {
         </div>
         <div className="col-span-full md:col-span-6 md:col-start-7">
           <div className="border border-line bg-surface p-6">
-            <p className="type-small text-ink-muted">MCP server · Node.js 22+</p>
+            <p className="type-small text-ink-muted">MCP server / Node.js 22+</p>
             <h3 className="type-heading mt-4">copay-mcp</h3>
             <p className="type-small mt-6 text-ink-muted">Launch command for your MCP client</p>
             <pre className="type-ui mt-3 overflow-x-auto border-y border-line-soft py-4"><code>npx -y copay-mcp</code></pre>
             <p className="type-small mt-4 text-ink-muted">
               Configure the gateway URL and a dedicated agent wallet in your
               local MCP client. The npm README includes the client configuration
-              and testnet onboarding steps.
+              and onboarding steps.
             </p>
           </div>
           <dl className="mt-6 grid gap-x-6 sm:grid-cols-2">

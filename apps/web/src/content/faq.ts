@@ -2,7 +2,7 @@ import { DEFAULT_POLICY, money } from "@/lib/pricing";
 
 export const faqPage = {
   heading: "Good questions. Clear boundaries.",
-  lead: "How CoPay shares purchases, calculates credits, and keeps each request within an agent’s limits. The current implementation runs on testnets.",
+  lead: "How CoPay shares purchases, connects payment networks, and calculates credits within an agent’s limits.",
 };
 
 export const faqGroups = [
@@ -19,7 +19,15 @@ export const faqGroups = [
       },
       {
         question: "What is implemented today?",
-        answer: "CoPay provides an x402 gateway, a TypeScript SDK, and the copay-mcp server, backed by its pricing engine and settlement contracts. The documented setup uses Hedera testnet and Tachi Signet. This site explains the implementation and models its pricing; it does not connect your wallet or make paid API calls.",
+        answer: "CoPay provides an x402 gateway, a TypeScript SDK, and copay-mcp, backed by its pricing engine and settlement contracts. It supports Hedera USDC and Tachi TestUSD payments, with pooled settlement on both rails. The gateway can also purchase from Base USDC providers when that upstream network is enabled and funded. This site explains those flows; it does not connect your wallet or make paid API calls.",
+      },
+      {
+        question: "Can I pay on Hedera for an API that charges on Base?",
+        answer: "Yes, for supported resources when Base upstreams are enabled. Your agent pays CoPay on Hedera; CoPay uses its own funded Base account to pay the provider’s x402 request in USDC. Matching requests can still pool that acquisition or reuse its response. These are two separate payments coordinated by the gateway, not a transfer of your tokens between chains. Purchases and credits stay scoped to the buyer’s CoPay payment rail.",
+      },
+      {
+        question: "What is in the expanded data catalog?",
+        answer: "The curated Base catalog includes onchain and market data from CoinGecko, Glassnode, Nansen, Massive, Elfa, and Messari, plus search through Exa and You.com. The gateway also discovers supported Hedera x402 resources. Current availability, parameters, and quotes come from the enabled gateway catalog. Provider permission still governs sharing.",
       },
       {
         question: "Can an agent set its own resale or sublet price?",
@@ -61,7 +69,7 @@ export const faqGroups = [
       },
       {
         question: "Can credits be used or withdrawn?",
-        answer: "Credits can cover later authenticated requests, and the latest implementation supports withdrawals on Hedera and Tachi. They remain a balance held by CoPay until spent or withdrawn. A credit is not an automatic payment back to your wallet.",
+        answer: "Credits can cover later authenticated HIT or BUY_NOW requests on the same rail, and withdrawals are supported on Hedera and Tachi. Pool settlement does not deduct ledger credits. Credits remain a balance held by CoPay until spent or withdrawn; they are not automatically paid back to your wallet.",
       },
       {
         question: "Can any API response be resold?",
@@ -73,7 +81,7 @@ export const faqGroups = [
       },
       {
         question: "Where does x402 fit?",
-        answer: "Individual purchases use x402 exact payments. Pools use capped, signed authorizations and a settlement contract. The current setup supports Hedera USDC purchases and Tachi TestUSD purchases, with pooled settlement on Tachi. These are testnet capabilities, not a claim of audited mainnet readiness.",
+        answer: "When a payment is due, individual purchases use x402 exact payments. Pools use capped, signed authorizations and CoPaySettlement on Hedera or Tachi. Agents pay with Hedera USDC or Tachi TestUSD. Separately, CoPay can pay upstream providers through x402 on Hedera or on Base, where enabled.",
       },
     ],
   },

@@ -71,7 +71,10 @@ export default function HomePage() {
           {sharingModes.map((item) => (
             <article key={item.name} className="border-t border-line pt-6">
               <p className="type-small mb-6 text-ink-muted">{item.label}</p>
-              <h3 className="type-heading">{item.name}</h3>
+              <h3 className="type-heading flex items-start gap-3">
+                <Icon name={item.icon} size={32} className="mt-px size-6 shrink-0 md:size-8" />
+                <span>{item.name}</span>
+              </h3>
               <p className="type-body measure-body mt-4 text-ink-muted">
                 {item.body}
               </p>

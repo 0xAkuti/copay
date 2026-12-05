@@ -21,7 +21,7 @@ export default function UseCasesPage() {
 
   return (
     <>
-      <Section aria-labelledby="page-heading" className="pt-6 md:pt-10" space="tight">
+      <Section aria-labelledby="page-heading" space="tight">
         <div className="demo-intro">
           <div>
             <p className="type-small text-ink-muted mb-5">Use cases / The shared request, in motion</p>
@@ -46,7 +46,13 @@ export default function UseCasesPage() {
           ))}
         </div>
         <div id="agent-story">
-          <AgentDemo key={scenario.id} scenario={scenario} speed={playbackSpeed} onSpeedChange={setPlaybackSpeed} />
+          <AgentDemo
+            scenario={scenario}
+            scenarios={demoScenarios}
+            onScenarioChange={(id) => navigate(`/use-cases#${id}`, { replace: true })}
+            speed={playbackSpeed}
+            onSpeedChange={setPlaybackSpeed}
+          />
         </div>
       </Section>
       <Section aria-labelledby="example-details-heading" space="tight">

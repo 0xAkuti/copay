@@ -32,7 +32,7 @@ See `../../docs/security-intake.md` for the backend review and unresolved findin
 ## Pages and design
 
 - `/`: pooling-first welcome page, matching-request comparison, reuse/resale flow, sample video.
-- `/how-it-works`: request journey, routing and permissions.
+- `/how-it-works`: a visual request-routing map, cross-network payment flow, and the implemented Hedera/Tachi integrations.
 - `/economics`: interactive equal-split calculator and separate freshness examples.
 - `/use-cases`: BTC spot-price reuse, a pooled risk-report fixture, and the Hedera x402 demo.
 - `/faq`: accessible expandable answers.
@@ -82,4 +82,14 @@ The Use Cases page is an interactive, simulated agent theatre: choose a scenario
 
 A shared copay-mcp feature on Home and Use Cases links to the npm package and shows the launch command, Node requirement and six tools. These details were checked against the official npm registry README (version 0.1.1) on 2026-12-05; the package was not installed or executed.
 
-The header’s Try Examples menu links directly to each scenario. Playback supports 0.5×, 1×, 1.5× and 2× speeds, numbered chapters, and an expanded browser-viewport view. Expanding preserves the active frame and playback; collapsing or Escape restores focus and the page position. The frontend labels the research agent Chud; source fixtures may call that persona Carol.
+The header’s Try Examples menu links directly to each scenario. Playback supports 0.5×, 1×, 1.5× and 2× speeds, numbered chapters, and an expanded browser-viewport view. Expanding preserves the active frame and playback; collapsing or Escape restores focus and the page position. The expanded header replaces the walkthrough label with a left-aligned three-example switcher using the same illustrations as the scenario cards. Changing examples keeps the viewport expanded and preserves speed, while resetting the story to its first frame, paused. The frontend labels the research agent Chud; source fixtures may call that persona Carol.
+
+## Technical welcome-page evidence
+
+The How it works page opens with a decision map for request routing. Four connected checks explain OWNED, HIT, JOIN, and BUY_NOW, with REJECT when the direct quote exceeds the cap. Selecting a branch reveals its conditions; it does not simulate a quote or make a request. The request key, payment rail, and three agent limits are explained alongside the map. Copy follows `packages/core/src/engine.ts`, `pool.ts`, and `apps/gateway/src/app.ts`. JOIN may wait for an affordable group even when the current group is not yet affordable. The pooling overview remains on Home and the animated agent walkthrough remains on Use Cases.
+
+Hedera and Tachi descriptions follow their gateway/rail integrations, `CoPaySettlement.sol`, and the committed deployment records. The HCS topic link is a gateway-published accounting record, not proof of independent revenue, audited profitability, or prize eligibility.
+
+The payment-rail comparison shares row sizing across both columns on desktop and stacks on mobile. Brand marks are local assets sourced from [Hedera’s brand site](https://brand.hedera.com/_assets/v11/d6c22df467026cc92c5a48eccf8ee56ca009dbcb.svg) and [Tachi’s official site](https://www.tachibtc.com/favicon.svg), with their original artwork and colors preserved.
+
+Base access follows `apps/gateway/src/upstreamPay.ts`, `index.ts`, and `catalogs/base-mainnet.json`. It is an optional upstream payment network: agents can pay CoPay on Hedera while CoPay pays a provider from its own Base USDC account. It does not bridge the agent’s tokens or make Base a new buyer rail. How it works contains the payment-route diagram; the FAQ explains separately funded payments and same-rail credits. Network-specific deployment and explorer links preserve their original targets. Catalog listings are configuration evidence, not a claim that every endpoint was exercised.

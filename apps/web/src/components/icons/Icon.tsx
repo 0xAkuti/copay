@@ -17,7 +17,42 @@ const PATHS = {
   menu: <path d="M4 9h16M4 15h16" />,
   minus: <path d="M5 12h14" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  search: (
+    <>
+      <circle cx="10" cy="10" r="6" />
+      <path d="M15 15L21 21" />
+    </>
+  ),
+  "document-check": <path d="M14 3H4V21H20V9L14 3M14 3V9H20M8 15L11 18L16 13" />,
+  download: <path d="M12 3V15M8 11L12 15L16 11M4 16V21H20V16" />,
+  share: <path d="M3 12H10L17 5H21M10 12L17 19H21M10 12H21M18 2L21 5L18 8M18 16L21 19L18 22" />,
+  overlap: (
+    <>
+      <rect x="3" y="3" width="12" height="12" />
+      <rect x="9" y="9" width="12" height="12" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7V12L16 16" />
+    </>
+  ),
   play: <path d="M7 4.5 20 12 7 19.5Z" fill="currentColor" stroke="none" />,
+  pool: <path d="M3 5H7L14 12H21M3 19H7L14 12M3 12H14M18 9L21 12L18 15" />,
+  reuse: <path d="M20 9A8 8 0 0 0 6 6L3 9M3 4V9H8M4 15A8 8 0 0 0 18 18L21 15M16 15H21V20" />,
+  "credit-back": (
+    <>
+      <rect x="3" y="10" width="18" height="11" />
+      <path d="M3 14H21M7 18H10M18 6H7M10 3L7 6L10 9" />
+    </>
+  ),
+  wallet: (
+    <>
+      <rect x="3" y="6" width="18" height="15" />
+      <path d="M3 6L15 3V6M21 12H14V17H21M17 14.5H18" />
+    </>
+  ),
   "service-cloud-migration": (
     <>
       <rect x="4" y="15" width="16" height="5" />

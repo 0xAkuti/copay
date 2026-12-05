@@ -86,8 +86,8 @@ export function RequestFlow({ pooled = true }: { pooled?: boolean }) {
         <div className="flow-mobile-connector" />
         <div className="flow-mobile-node type-ui">
           {pooled
-            ? "1 API acquisition · Shared response"
-            : "3 API acquisitions · Same data"}
+            ? "1 API acquisition / Shared response"
+            : "3 API acquisitions / Same data"}
         </div>
       </div>
       <figcaption className="type-small border-t border-line-soft pt-4 text-ink-muted">

@@ -23,7 +23,7 @@ export function CtaBand({ content }: { content: CtaBandContent }) {
         <div className="col-span-full grid content-end gap-8 md:col-span-4 md:col-start-9">
           <p className="type-body text-paper">{content.body}</p>
           <div className="flex flex-wrap gap-3">
-            <ButtonLink href="/economics">Explore the economics</ButtonLink>
+            <ButtonLink href={content.primary.href}>{content.primary.label}</ButtonLink>
             <ButtonLink href={content.secondary.href} variant="secondary">
               {content.secondary.label}
             </ButtonLink>

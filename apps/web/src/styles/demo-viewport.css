@@ -16,7 +16,7 @@
 .demo-expand-button:focus-visible { outline: 2px solid var(--nf-ink); outline-offset: 3px; }
 .demo-expand-button svg { display: block; }
 .demo-viewport-dialog {
-  --demo-topbar-height: 64px;
+  --demo-topbar-height: 80px;
   background: var(--nf-paper);
   border: 0;
   color: var(--nf-ink);
@@ -32,7 +32,9 @@
 }
 .demo-viewport-dialog::backdrop { background: var(--nf-paper); }
 .demo-viewport-dialog .agent-demo { border: 0; }
-.demo-viewport-dialog .demo-topline { position: sticky; top: 0; height: var(--demo-topbar-height); min-height: var(--demo-topbar-height); padding: 9px 24px; }
+.demo-viewport-dialog .demo-topline { position: sticky; top: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; min-height: var(--demo-topbar-height); padding: 10px 24px; }
+.demo-viewport-dialog .demo-scenario-switch { justify-self: start; }
+.demo-viewport-dialog .demo-playback-settings { justify-self: end; }
 .demo-viewport-dialog .demo-transport { position: relative; top: auto; }
 .demo-viewport-dialog .demo-player { min-height: calc(100dvh - var(--demo-topbar-height)); }
 @media (min-width: 761px) {
@@ -45,8 +47,14 @@
   .demo-viewport-dialog .agent-stage-request { flex-shrink: 0; }
   .demo-viewport-dialog .agent-stage-arena { flex: 1; height: auto; min-height: 420px; }
 }
+@media (max-width: 899px) {
+  .demo-viewport-dialog { --demo-topbar-height: 132px; }
+  .demo-viewport-dialog .demo-topline { grid-template-columns: minmax(0, 1fr); }
+  .demo-viewport-dialog .demo-scenario-switch { max-width: none; }
+  .demo-viewport-dialog .demo-playback-settings { grid-column: 1; grid-row: 2; }
+}
 @media (max-width: 639px) {
   .demo-view-control { padding-left: 12px; }
-  .demo-viewport-dialog { --demo-topbar-height: 100px; }
+  .demo-viewport-dialog { --demo-topbar-height: 176px; }
   .demo-viewport-dialog .demo-topline { padding: 12px; }
 }

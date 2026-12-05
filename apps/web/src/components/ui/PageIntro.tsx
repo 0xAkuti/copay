@@ -13,7 +13,7 @@ export function PageIntro({
   children?: ReactNode;
 }) {
   return (
-    <Section aria-labelledby="page-heading" className="pt-6 md:pt-10">
+    <Section aria-labelledby="page-heading">
       <div className="grid-page gap-y-8">
         <Heading
           as="h1"

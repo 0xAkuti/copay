@@ -34,7 +34,10 @@ function AgentGlyph({ glyph }: { glyph: number }) {
   );
 }
 
-function Wires({ frame, count, height }: { frame: DemoFrame; count: number; height: number }) {
+type StageFrame = Pick<DemoFrame, "phase" | "hub" | "provider" | "agents">;
+type StageScenario = Pick<DemoScenario, "resource" | "request" | "parameters" | "actors">;
+
+function Wires({ frame, count, height }: { frame: StageFrame; count: number; height: number }) {
   const returning = ["deliver", "reuse", "owned"].includes(frame.phase);
   const providerActive = frame.phase === "acquire";
   // Center the stack with the same 120px cards and 12px gaps for either count.
@@ -72,8 +75,8 @@ function Wires({ frame, count, height }: { frame: DemoFrame; count: number; heig
 }
 
 export function AgentStage({ scenario, frame, playing }: {
-  scenario: DemoScenario;
-  frame: DemoFrame;
+  scenario: StageScenario;
+  frame: StageFrame;
   playing: boolean;
 }) {
   const arenaRef = useRef<HTMLDivElement>(null);
@@ -143,7 +146,7 @@ export function AgentStage({ scenario, frame, playing }: {
       </div>
       <div className="agent-stage-request">
         <span className="agent-stage-kicker">Same destination</span>
-        <code>{scenario.request}<span>{scenario.parameters ? ` · ${scenario.parameters}` : ""}</span></code>
+        <code>{scenario.request}<span>{scenario.parameters ? ` / ${scenario.parameters}` : ""}</span></code>
       </div>
     </div>
   );

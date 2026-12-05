@@ -14,7 +14,7 @@ export function PoolCalculator() {
     <div className="grid-page gap-y-10 border-t border-line pt-8">
       <div className="col-span-full grid content-start gap-8 md:col-span-4">
         <p className="type-small text-ink-muted">
-          Try the model · CoPay’s default pricing
+          Try the model / CoPay’s default pricing
         </p>
         <div>
           <label
