@@ -87,6 +87,14 @@ Listed in the [official MCP registry](https://registry.modelcontextprotocol.io/v
 `COPAY_HEDERA_ACCOUNT_ID` adds Hedera USDC payments; all settings are in the
 [package README](apps/mcp/npm/README.md).
 
+**API providers**: list your x402 endpoint with one call. CoPay probes its 402 and lists it right away if it can pay
+it (`exact`, Hedera USDC, ≤ $0.25) and the data can be shared:
+
+```bash
+curl -X POST https://copay.akuti.xyz/v1/upstreams -H 'content-type: application/json' \
+  -d '{"url": "https://your.api/v1/thing?param=example", "ttlSeconds": 60}'
+```
+
 `COPAY_ENS=<name>` instead of `COPAY_URL` discovers the gateway from ENS text records (ENSIP-26).
 
 ## Repository

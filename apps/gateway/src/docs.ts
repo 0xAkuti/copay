@@ -19,6 +19,25 @@ export function skillMd(d: GatewayDeps): string {
       return `| \`${r.id}\` | \`${r.network}\` | ${r.tokenSymbol} \`${q.asset}\` | ${pools ? `yes (\`${pools.rail.settlement}\`)` : "not yet"} |`;
     })
     .join("\n");
+  const s = d.submissions;
+  const providers = s
+    ? `
+## For API providers: add your endpoint
+
+Sell data over x402 (\`exact\`, USDC on \`${s.network}\`, up to $${formatUsd(s.maxCost)} per call)? List it with CoPay and
+every agent that uses CoPay can buy it; CoPay pays your price for every upstream purchase.
+
+\`\`\`bash
+curl -X POST ${url}/v1/upstreams -H 'content-type: application/json' \\
+  -d '{"url": "https://your.api/v1/thing?param=example", "ttlSeconds": 60}'
+\`\`\`
+
+CoPay calls your endpoint once unpaid, reads its 402, checks that it can pay it and that the data can be shared
+(not per-buyer credit packs or runs), and lists it immediately. Query parameters (or \`example.body\` with
+\`"method": "POST"\`) are the example call. \`ttlSeconds\`: how long one response may be reused. \`dryRun: true\` checks
+without listing. Rejections say why.
+`
+    : "";
   return `---
 name: copay
 description: Buy paid API data (market prices, signals, DeFi snapshots, inference) at a shared price through CoPay. Use when you need data from a paid x402 API and can tolerate slightly stale data or a short wait in exchange for paying a fraction of the price.
@@ -102,6 +121,7 @@ Use a dedicated agent wallet with a small balance. A brand-new key works on the 
 \`COPAY_HEDERA_ACCOUNT_ID\` (ECDSA key = \`COPAY_AGENT_KEY\` unless \`COPAY_HEDERA_KEY\` is set). Per-payment cap:
 \`COPAY_MAX_PAYMENT_USD\` (default 0.50). TypeScript agents can use the SDK in the CoPay repo (\`packages/sdk\`).
 
+${providers}
 ## Popular resources
 
 | id | what | buy-now | default freshness |
@@ -152,6 +172,30 @@ export function openapi(d: GatewayDeps): Record<string, unknown> {
       },
       "/v1/account/{address}": {
         get: { summary: "Rebate credits and ledger history", parameters: [{ name: "address", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Account" } } },
+      },
+      "/v1/upstreams": {
+        post: {
+          summary: "Add your x402 endpoint: CoPay probes its 402 and lists it if it can pay it and the data can be shared",
+          requestBody: {
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["url"],
+                  properties: {
+                    url: { type: "string", description: "https x402 endpoint; query parameters are the example call" },
+                    method: { type: "string", enum: ["GET", "POST"] },
+                    description: { type: "string", description: "Used if the 402 has none" },
+                    example: { type: "object", properties: { query: { type: "object" }, body: {} } },
+                    ttlSeconds: { type: "integer", minimum: 5, maximum: 86400, description: "How long one response may be reused" },
+                    dryRun: { type: "boolean" },
+                  },
+                },
+              },
+            },
+          },
+          responses: { "201": { description: "Listed" }, "200": { description: "Already listed / dry run" }, "422": { description: "Not listable, with the reason" }, "429": { description: "Too many submissions" } },
+        },
       },
       "/v1/withdraw": { post: { summary: "Withdraw credits on-chain (signed agent headers)", parameters: bounds.slice(4), responses: { "200": { description: "Payout tx" }, "401": { description: "Missing agent auth" } } } },
       "/v1/stats": { get: { summary: "Books (cash in, costs, liabilities, profit) and savings per rail", responses: { "200": { description: "Stats" } } } },

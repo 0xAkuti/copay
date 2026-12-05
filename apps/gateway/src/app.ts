@@ -27,6 +27,7 @@ import type { PaymentRail, Rails } from "./payments.ts";
 import { dashboardHtml } from "./dashboard.ts";
 import type { Store } from "./store.ts";
 import { mountOnboarding, type OnboardingRail } from "./onboard.ts";
+import { mountSubmissions, type SubmissionOptions } from "./submit.ts";
 import { openapi, skillMd } from "./docs.ts";
 import { buildRequest, UpstreamError, UpstreamInputError, type Catalog, type Resource, type Upstream } from "./upstream.ts";
 
@@ -48,6 +49,8 @@ export interface GatewayDeps {
   audit?: { hcsTopic: string; explorer: string; mirror: string };
   /** Longest an agent may wait for a pool (default 600). Keep it under any proxy's response timeout. */
   maxWaitSeconds?: number;
+  /** "Add your endpoint": providers submit x402 URLs at POST /v1/upstreams. */
+  submissions?: SubmissionOptions;
   /** Public MCP registry proof (`v=MCPv1; k=ed25519; p=…`), served at /.well-known/mcp-registry-auth. */
   mcpRegistryAuth?: string;
   now?: () => number;
@@ -778,6 +781,7 @@ export function createGateway(d: GatewayDeps) {
   app.get("/openapi.json", (c) => c.json(openapi(d)));
   app.get("/dashboard", (c) => c.html(dashboardHtml(d.name ?? "CoPay")));
   if (d.onboarding?.size) mountOnboarding(app, { settlements: d.settlements, rails: d.onboarding, now, log });
+  if (d.submissions) mountSubmissions(app, { catalog: d.catalog, store: d.store, publicUrl: d.publicUrl, policy: () => d.engine.policy, now, log }, d.submissions);
 
   return {
     app,
@@ -841,6 +845,7 @@ function llmsTxt(d: GatewayDeps): string {
    - JOIN: sign the "copay-pledge" EIP-712 Authorization and resend it in the CoPay-Pledge header; the request waits until the pool fires (charged once, atomically) or lapses (never charged).
 4. Pay the "exact" requirement with any x402 client and retry with PAYMENT-SIGNATURE.
 5. Credits: GET ${d.publicUrl}/v1/account/{address}; they're spent automatically when you sign requests with CoPay-Agent/CoPay-Timestamp/CoPay-Signature (EIP-191 over \`copay:v1:{ts}:{METHOD}:{path?query}\`), or withdrawn via POST ${d.publicUrl}/v1/withdraw.
+${d.submissions ? `6. API providers: POST ${d.publicUrl}/v1/upstreams {"url": "https://your.api/…"} lists your x402 endpoint (exact, USDC on ${d.submissions.network}); see SKILL.md.\n` : ""}
 
 No install needed: plain HTTP + any x402 client. Agent skill: ${d.publicUrl}/SKILL.md · OpenAPI: ${d.publicUrl}/openapi.json · Optional local MCP server / SDK for pools and credits (see SKILL.md)
 
