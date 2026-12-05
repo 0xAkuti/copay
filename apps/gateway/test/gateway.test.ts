@@ -142,6 +142,32 @@ describe("gateway over x402 (Tachi stand-in, standard x402 EVM client)", () => {
     expect(await h.bal(h.A.erin!)).toBe(before);
   });
 
+  it("waiting pledges switch to a purchase made meanwhile (no duplicate upstream buy)", async () => {
+    const path = "/v1/r/btc-risk?asset=LINK";
+    const q = await h.gw.app.request(`${BASE}${path}`, { headers: { "CoPay-Max-Wait": "30" } });
+    const key = ((await q.json()) as { accepts: Array<{ scheme: string; extra: { message: { key: Hex } } }> }).accepts.find((a) => a.scheme === "copay-pledge")!.extra.message.key;
+    const pledgers = [h.A.carol!, h.A.dave!];
+    const before = await Promise.all(pledgers.map(h.bal));
+    const pending = pledgers.map(async (a) => {
+      const auth = await signAuthorization(a, h.rail, { key, maxAmount: usd("0.0575"), deadline: BigInt(Math.floor(h.clock.t / 1000) + 120), nonce: randomNonce() });
+      const header = Buffer.from(JSON.stringify({ rail: "tachi", authorization: auth }, (_k, v) => (typeof v === "bigint" ? v.toString() : v))).toString("base64");
+      return h.gw.app.request(`${BASE}${path}`, { headers: { "CoPay-Max-Wait": "30", "CoPay-Pledge": header } });
+    });
+    await new Promise((r) => setTimeout(r, 200));
+    const calls = h.up.calls;
+    const bought = await payer(h.A.erin!)(`${BASE}${path}`);
+    expect(receipt(bought).decision).toBe("BUY_NOW");
+    await h.gw.runPools();
+    const rs = await Promise.all(pending);
+    expect(rs.map((r) => receipt(r))).toMatchObject([
+      { decision: "HIT", via: "pledge", position: 2, paidUsd: "0.02875" },
+      { decision: "HIT", via: "pledge", position: 3, paidUsd: "0.019167" },
+    ]);
+    expect(h.up.calls).toBe(calls + 1);
+    const after = await Promise.all(pledgers.map(h.bal));
+    expect(after.map((x, i) => before[i]! - x)).toEqual([28_750n, 19_167n]);
+  });
+
   it("stats show books and savings", async () => {
     const s = (await (await h.gw.app.request(`${BASE}/v1/stats`)).json()) as { rails: Array<{ books: { cashIn: string; profit: string } ; savingsUsd: string }>; consumers: number };
     expect(Number(s.rails[0]!.books.cashIn)).toBeGreaterThan(0);

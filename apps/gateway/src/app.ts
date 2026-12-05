@@ -51,11 +51,12 @@ interface PledgeMeta {
   resource: Resource;
   spec: ReturnType<typeof buildRequest>;
   canonical: string;
+  maxAgeMs: number;
   waiters: Array<(o: PledgeOutcome) => void>;
   outcome?: PledgeOutcome;
 }
 
-type PledgeOutcome = { status: "filled"; purchaseId: Hex; quote: Quote; tx?: string } | { status: "expired" } | { status: "failed"; reason: string };
+type PledgeOutcome = { status: "filled"; via: "pool" | "hit"; purchaseId: Hex; quote: Quote; tx?: string } | { status: "expired" } | { status: "failed"; reason: string };
 
 const H = {
   maxAge: "copay-max-age",
@@ -435,7 +436,7 @@ export function createGateway(d: GatewayDeps) {
     if (dec.kind === "OWNED") return serve(c, dec.purchase, { decision: "OWNED", rail: rail.id });
     if (dec.kind === "HIT") {
       try {
-        const rcpt = await s.settle(dec.purchase.id, prep.key, dec.quote.total, [toCharge(auth, dec.quote.total)]);
+        const rcpt = await s.settle(keccakId(`hit|${dec.purchase.id}|${agent}`), prep.key, dec.quote.total, [toCharge(auth, dec.quote.total)]);
         const res = d.engine.commitHit(agent, dec.purchase.id, { cash: dec.quote.total, credit: 0n, tx: rcpt.hash });
         addSavings(rail.id, dec.purchase.cost + feeOf(d.engine, dec.purchase.cost), res.quote.total);
         return serve(c, dec.purchase, { decision: "HIT", via: "pledge", rail: rail.id, position: res.quote.position, paidUsd: formatUsd(res.quote.total), tx: rcpt.hash });
@@ -445,7 +446,7 @@ export function createGateway(d: GatewayDeps) {
     }
 
     const pledge = d.engine.pledge({ agent, rail: rail.id, key: prep.key, maxPrice: auth.maxAmount, deadline, auth }, r.cost);
-    const meta: PledgeMeta = { pledge, resource: r, spec: prep.spec, canonical: prep.canonical, waiters: [] };
+    const meta: PledgeMeta = { pledge, resource: r, spec: prep.spec, canonical: prep.canonical, maxAgeMs: o.maxAgeMs, waiters: [] };
     pledges.set(pledge.id, meta);
     log("pledge", { rail: rail.id, resource: r.id, agent, maxPrice: formatUsd(auth.maxAmount), poolSize: d.engine.poolFor(rail.id, prep.key, r.cost).size });
 
@@ -456,6 +457,9 @@ export function createGateway(d: GatewayDeps) {
     });
     if (outcome.status === "filled") {
       const p = d.engine.purchases.get(outcome.purchaseId)!;
+      if (outcome.via === "hit") {
+        return serve(c, p, { decision: "HIT", via: "pledge", rail: rail.id, position: outcome.quote.position, paidUsd: formatUsd(outcome.quote.total), tx: outcome.tx });
+      }
       return serve(c, p, { decision: "JOIN", rail: rail.id, groupSize: p.consumers.length, paidUsd: formatUsd(outcome.quote.total), tx: outcome.tx });
     }
     if (outcome.status === "expired") return json(c, 408, { error: "pool_not_formed", charged: false, pledgeId: pledge.id });
@@ -471,7 +475,34 @@ export function createGateway(d: GatewayDeps) {
   }
 
   /** Fire ready pools: one upstream purchase, one atomic settlement for all members. */
+  /**
+   * A waiting pledge whose data got bought meanwhile (by a buy-now agent or another pool) takes
+   * that purchase at the HIT price instead of buying the same response again.
+   */
+  async function absorbPledgesIntoPurchases(): Promise<void> {
+    for (const m of [...pledges.values()]) {
+      if (m.outcome) continue;
+      const pl = m.pledge;
+      const s = d.settlements.get(pl.rail);
+      const fresh = d.engine.freshestFor(pl.rail, pl.key, m.maxAgeMs);
+      if (!s || !fresh || fresh.hasConsumer(pl.agent)) continue;
+      const q = fresh.quoteNext();
+      if (q.total > pl.maxPrice) continue;
+      d.engine.poolFor(pl.rail, pl.key, m.resource.cost).remove(pl.id);
+      try {
+        const rcpt = await s.settle(keccakId(`hit|${fresh.id}|${pl.agent}`), pl.key, q.total, [toCharge(pl.auth as SignedAuthorization, q.total)]);
+        const res = d.engine.commitHit(pl.agent, fresh.id, { cash: q.total, credit: 0n, tx: rcpt.hash });
+        addSavings(pl.rail, fresh.cost + feeOf(d.engine, fresh.cost), res.quote.total);
+        resolvePledge(pl.id, { status: "filled", via: "hit", purchaseId: fresh.id, quote: res.quote, tx: rcpt.hash });
+        log("pledge_hit", { rail: pl.rail, agent: pl.agent, paid: formatUsd(res.quote.total), position: res.quote.position });
+      } catch (e) {
+        resolvePledge(pl.id, { status: "failed", reason: (e as Error).message });
+      }
+    }
+  }
+
   async function runPools(): Promise<void> {
+    await absorbPledgesIntoPurchases();
     const { ready, expired } = d.engine.tick();
     for (const p of expired) resolvePledge(p.id, { status: "expired" });
     for (const { pool, solution } of ready) {
@@ -492,7 +523,7 @@ export function createGateway(d: GatewayDeps) {
             const buyNow = p.cost + feeOf(d.engine, p.cost);
             for (const m of members) {
               addSavings(pool.rail, buyNow, quote.total);
-              resolvePledge(m.id, { status: "filled", purchaseId: p.id, quote, tx: rcpt.hash });
+              resolvePledge(m.id, { status: "filled", via: "pool", purchaseId: p.id, quote, tx: rcpt.hash });
             }
             log("pool_fired", { rail: pool.rail, members: members.length, each: formatUsd(quote.total), tx: rcpt.hash });
             break;
