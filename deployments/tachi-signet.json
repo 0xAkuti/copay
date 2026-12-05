@@ -2,16 +2,16 @@
   "network": "tachi-signet",
   "rail": "tachi",
   "chainId": 1413695561,
-  "settlement": "0xddD68dE0cedc18587B25a05520F1D501693Ac6cC",
-  "token": "0x9aa1ec39D756152A014b7bD3187fd2AfE84b3dFB",
+  "settlement": "0x96BD70DF55d2ef9abF4672B08CeBeb9C368570eB",
+  "token": "0xaf7616694731f22Ca05EdA8bec2E287Cb76BC274",
   "tokenSymbol": "tUSD",
   "tokenIsTestUSD": true,
   "owner": "0x5523822946E7cf09dDaB18474fc49109E4F35912",
   "relayer": "0x5523822946E7cf09dDaB18474fc49109E4F35912",
   "treasury": "0x5523822946E7cf09dDaB18474fc49109E4F35912",
-  "deployedAt": "2026-12-05T12:24:14.931Z",
+  "deployedAt": "2026-12-05T12:31:03.028Z",
   "txs": {
-    "testUSD": "0x1b44d42866d74bcc7db2ce6b664ea2d12c7a19e234efd688af5561435b8dd5d9",
-    "settlement": "0xfc49954b61fe2a0eaae07ee66e9b11c1fad74343203d9b38d9b096d015d5ab4e"
+    "testUSD": "0x9305c3f9a91e3e378c94e867ba029121d49be0fced2d2a9a89519857ab65021d",
+    "settlement": "0xbc283228b733dd2b919d856eb4c6789ce05e7eb4d802d8cbf1053049d241ff87"
   }
 }
