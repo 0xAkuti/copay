@@ -77,7 +77,11 @@ interface PledgeMeta {
   outcome?: PledgeOutcome;
 }
 
-type PledgeOutcome = { status: "filled"; via: "pool" | "hit"; purchaseId: Hex; quote: Quote; tx?: string } | { status: "expired" } | { status: "failed"; reason: string };
+type PledgeOutcome =
+  | { status: "filled"; via: "pool" | "hit"; purchaseId: Hex; quote: Quote; tx?: string }
+  | { status: "hit_available"; purchaseId: Hex }
+  | { status: "expired" }
+  | { status: "failed"; reason: string };
 
 const H = {
   maxAge: "copay-max-age",
@@ -408,6 +412,10 @@ export function createGateway(d: GatewayDeps) {
       }
     }
     if (!accepts.length) return json(c, 400, { error: "no_rail", rails: d.rails.all().map((x) => x.id) });
+    return paymentRequired(c, r, prep, accepts, decisions);
+  };
+
+  function paymentRequired(c: Context, r: Resource, prep: Prepared, accepts: PaymentRequirements[], decisions: Record<string, unknown>) {
     const pr: PaymentRequired = {
       x402Version: 2,
       error: "payment_required",
@@ -416,7 +424,20 @@ export function createGateway(d: GatewayDeps) {
       extensions: JSON.parse(JSON.stringify({ copay: { resource: r.id, key: prep.key, canonical: prep.canonical, decisions }, bazaar: bazaarFor(r) }, bigintJson)),
     };
     return json(c, 402, pr, { "payment-required": encodePaymentRequiredHeader(pr) });
-  };
+  }
+
+  /**
+   * A pledge whose data was bought meanwhile, on a rail where settling one charge costs more gas
+   * than the HIT earns: offer the HIT as a plain x402 payment instead (no settlement gas).
+   * Nobody was charged for the pledge.
+   */
+  function hitOffer(c: Context, r: Resource, prep: Prepared, rail: PaymentRail, agent: string, maxAgeMs: number) {
+    const dec = d.engine.decide({ agent, rail: rail.id, key: prep.key, cost: r.cost, maxAgeMs, maxWaitMs: 0 });
+    if (dec.kind === "OWNED") return serve(c, dec.purchase, { decision: "OWNED", rail: rail.id });
+    if (dec.kind !== "HIT" && dec.kind !== "BUY_NOW") return json(c, 408, { error: "pool_not_formed", charged: false });
+    const decisions = { [rail.id]: { ...describe(dec), explain: `This data was bought while you waited. Pay the HIT price via x402 ("exact"); your pledge was not charged.` } };
+    return paymentRequired(c, r, prep, [rail.requirements(dec.due)], decisions);
+  }
 
   async function handlePaid(c: Context, r: Resource, prep: Prepared, o: ReturnType<typeof opts>, header: string) {
     let payload: PaymentPayload;
@@ -546,6 +567,7 @@ export function createGateway(d: GatewayDeps) {
     // A fresh purchase may already exist: take it immediately if the pledge covers the HIT price.
     const dec = d.engine.decide({ agent, rail: rail.id, key: prep.key, cost: r.cost, maxAgeMs: o.maxAgeMs, maxWaitMs: waitMs, maxPrice: auth.maxAmount });
     if (dec.kind === "OWNED") return serve(c, dec.purchase, { decision: "OWNED", rail: rail.id });
+    if (dec.kind === "HIT" && d.engine.settleGas(rail.id)) return hitOffer(c, r, prep, rail, agent, o.maxAgeMs);
     if (dec.kind === "HIT") {
       try {
         const rcpt = await settle(s, keccakId(`hit|${dec.purchase.id}|${agent}`), prep.key, dec.quote.total, [toCharge(auth, dec.quote.total)]);
@@ -574,6 +596,7 @@ export function createGateway(d: GatewayDeps) {
       }
       return serve(c, p, { decision: "JOIN", rail: rail.id, groupSize: p.consumers.length, paidUsd: formatUsd(outcome.quote.total), tx: outcome.tx });
     }
+    if (outcome.status === "hit_available") return hitOffer(c, r, prep, rail, agent, o.maxAgeMs);
     if (outcome.status === "expired") return json(c, 408, { error: "pool_not_formed", charged: false, pledgeId: pledge.id });
     return json(c, 502, { error: "pool_failed", reason: outcome.reason, charged: false });
   }
@@ -601,6 +624,11 @@ export function createGateway(d: GatewayDeps) {
       const q = fresh.quoteNext();
       if (q.total > pl.maxPrice) continue;
       d.engine.poolFor(pl.rail, pl.key, m.resource.cost).remove(pl.id);
+      // Where gas costs money, the waiting agent pays the HIT via x402 instead (see hitOffer).
+      if (d.engine.settleGas(pl.rail)) {
+        resolvePledge(pl.id, { status: "hit_available", purchaseId: fresh.id });
+        continue;
+      }
       try {
         const rcpt = await settle(s, keccakId(`hit|${fresh.id}|${pl.agent}`), pl.key, q.total, [toCharge(pl.auth as SignedAuthorization, q.total)]);
         const res = d.engine.commitHit(pl.agent, fresh.id, { cash: q.total, credit: 0n, tx: rcpt.hash });
