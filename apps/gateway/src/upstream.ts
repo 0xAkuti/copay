@@ -24,6 +24,8 @@ export interface Resource {
   /** Upstream x402 network, for x402 resources. */
   upstreamNetwork?: string;
   tags?: string[];
+  /** x402 bazaar discovery info (`extensions.bazaar`) from the upstream listing, re-used for CoPay's own listing. */
+  discovery?: { info: unknown; schema?: unknown };
 }
 
 export interface UpstreamResult {
@@ -165,6 +167,7 @@ export class Catalog {
         source: `bazaar:${new URL(discoveryUrl).host}`,
         upstreamNetwork: o.network,
         tags: fresh.tags,
+        discovery: it.extensions?.bazaar?.info ? { info: it.extensions.bazaar.info, schema: it.extensions.bazaar.schema } : undefined,
       });
       n++;
     }
@@ -176,7 +179,7 @@ interface BazaarItem {
   resource: string;
   description?: string;
   accepts?: Array<{ scheme: string; network: string; asset: string; amount: string; payTo: string }>;
-  extensions?: { bazaar?: { info?: { input?: { method?: string; queryParams?: Record<string, string>; body?: unknown } } } };
+  extensions?: { bazaar?: { info?: { input?: { method?: string; queryParams?: Record<string, string>; body?: unknown } }; schema?: unknown } };
 }
 
 /**

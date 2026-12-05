@@ -37,6 +37,9 @@ describe("gateway over x402 (Tachi stand-in, standard x402 EVM client)", () => {
     expect(pr.accepts[0]).toMatchObject({ scheme: "exact", network: `eip155:${TACHI_CHAIN_ID}`, amount: "57500" });
     const body = (await r.json()) as { extensions: { copay: { decisions: Record<string, { decision: string }> } } };
     expect(body.extensions.copay.decisions.tachi!.decision).toBe("BUY_NOW");
+    // listed in x402 bazaars under one stable URL, with how to call it
+    expect(pr.resource).toMatchObject({ url: `${BASE}/v1/r/btc-risk`, mimeType: "application/json" });
+    expect(pr.extensions?.bazaar).toMatchObject({ info: { input: { type: "http", method: "GET" } }, schema: { required: ["input"] } });
   });
 
   it("BUY-NOW: alice pays full price, upstream called once", async () => {

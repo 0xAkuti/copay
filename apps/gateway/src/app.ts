@@ -298,6 +298,45 @@ export function createGateway(d: GatewayDeps) {
     return json(c, 200, { resource: r.id, canonical: prep.canonical, key: prep.key, rails: out });
   });
 
+  /**
+   * x402 bazaar listing: facilitators (Blocky402 on Hedera) catalog a resource from the `resource` and
+   * `extensions.bazaar` of the payments they settle. One stable URL per resource, without query.
+   */
+  const resourceInfo = (r: Resource) => ({
+    url: `${d.publicUrl}/v1/r/${r.id}`,
+    description: `${r.description} (via CoPay: shared purchase, cheaper when other agents need it too)`,
+    mimeType: "application/json",
+  });
+
+  function bazaarFor(r: Resource): { info: unknown; schema: unknown } {
+    if (r.discovery?.info) return { info: r.discovery.info, schema: r.discovery.schema ?? {} };
+    const keys = Object.keys(r.example?.query ?? {});
+    const input =
+      r.method === "GET"
+        ? { type: "http", method: "GET", ...(keys.length ? { queryParams: r.example!.query } : {}) }
+        : { type: "http", method: "POST", bodyType: "json", body: r.example?.body ?? {} };
+    const fields =
+      r.method === "GET"
+        ? { queryParams: { type: "object", properties: Object.fromEntries(keys.map((k) => [k, { type: "string" }])) } }
+        : { bodyType: { type: "string", enum: ["json"] }, body: { type: "object" } };
+    return {
+      info: { input },
+      schema: {
+        $schema: "https://json-schema.org/draft/2020-12/schema",
+        type: "object",
+        properties: {
+          input: {
+            type: "object",
+            properties: { type: { type: "string", const: "http" }, method: { type: "string", enum: [r.method] }, ...fields },
+            required: ["type", "method"],
+            additionalProperties: false,
+          },
+        },
+        required: ["input"],
+      },
+    };
+  }
+
   const handle = async (c: Context) => {
     const r = d.catalog.get(c.req.param("id")!);
     if (!r) return json(c, 404, { error: "unknown_resource", catalog: `${d.publicUrl}/v1/catalog` });
@@ -343,9 +382,9 @@ export function createGateway(d: GatewayDeps) {
     const pr: PaymentRequired = {
       x402Version: 2,
       error: "payment_required",
-      resource: { url: c.req.url, description: r.description, mimeType: "application/json" },
+      resource: resourceInfo(r),
       accepts,
-      extensions: JSON.parse(JSON.stringify({ copay: { resource: r.id, key: prep.key, canonical: prep.canonical, decisions } }, bigintJson)),
+      extensions: JSON.parse(JSON.stringify({ copay: { resource: r.id, key: prep.key, canonical: prep.canonical, decisions }, bazaar: bazaarFor(r) }, bigintJson)),
     };
     return json(c, 402, pr, { "payment-required": encodePaymentRequiredHeader(pr) });
   };
@@ -357,6 +396,8 @@ export function createGateway(d: GatewayDeps) {
     } catch {
       return json(c, 400, { error: "invalid_payment_header" });
     }
+    // The facilitator lists what it settles: describe the resource ourselves rather than trusting the client's copy.
+    payload = { ...payload, resource: resourceInfo(r), extensions: { ...(payload.extensions ?? {}), bazaar: bazaarFor(r) } };
     const rail = d.rails.byNetwork(payload.accepted?.network);
     if (!rail) return json(c, 400, { error: "unsupported_network", network: payload.accepted?.network });
     const paid = BigInt(payload.accepted.amount);
