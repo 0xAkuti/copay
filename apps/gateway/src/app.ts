@@ -722,7 +722,8 @@ export function createGateway(d: GatewayDeps) {
     try {
       const amount = d.engine.ledger.creditOf(agent, rail.id);
       if (amount === 0n) return json(c, 400, { error: "no_credit" });
-      const tx = s ? (await s.payout(getAddress(agent), amount)).hash : await rail.payout!(agent, amount);
+      // Prefer the rail's native transfer (on Hedera: HTS, cheaper than the ERC-20 facade).
+      const tx = rail.payout ? await rail.payout(agent, amount) : (await s!.payout(getAddress(agent), amount)).hash;
       d.engine.ledger.record({ type: "payout", rail: rail.id, agent, amount, ref: "withdraw", tx });
       log("withdraw", { rail: rail.id, agent, amount: formatUsd(amount), tx });
       return json(c, 200, { paidUsd: formatUsd(amount), tx, explorer: rail.explorerTx(tx) });
