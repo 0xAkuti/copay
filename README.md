@@ -14,6 +14,19 @@ audit-log costs. Its books are public on a Hedera Consensus Service topic.
 
 > ETHGlobal Agentic Markets. Testnets for now: Hedera testnet (USDC) and Tachi Bitcoin Signet (TestUSD).
 
+## Centipact welcome site
+
+The migrated Vite frontend lives in [apps/web](apps/web/README.md). It preserves the Centipact design, pooling illustrations, demo modal and sticky navigation, with Home, How it works, Economics, Use cases and FAQ routes.
+
+```sh
+npm --prefix apps/web ci --ignore-scripts
+npm run dev:web
+```
+
+Open http://127.0.0.1:3001. This runs only the static frontend; it does not start the gateway, load wallet keys, or make payments. Its product examples remain illustrative and are not wired to the live settlement model above.
+
+The frontend uses an isolated npm lock; backend packages remain in the existing pnpm workspace. See the [security intake review](docs/security-intake.md) for known backend dependency advisories and execution boundaries.
+
 ## How it works
 
 For every request CoPay decides one of four things, from the agent's `CoPay-Max-Age`, `CoPay-Max-Wait` and
@@ -131,4 +144,4 @@ unlimited auto-association: `apps/gateway/scripts/hedera-associate.ts`.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) for CoPay’s original code. The template-derived frontend in `apps/web` retains its [Northfold license and third-party notices](apps/web/licenses/README.md); it is not relicensed under MIT.

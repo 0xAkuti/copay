@@ -1,6 +1,8 @@
 packages:
   - "packages/*"
   - "apps/*"
+  # Static frontend dependencies are isolated from the wallet-enabled workspace.
+  - "!apps/web"
   - "agents"
 allowBuilds:
   esbuild: true

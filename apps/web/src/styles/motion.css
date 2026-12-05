@@ -1,0 +1,84 @@
+/* ---------- Scroll reveals ---------- */
+/*
+ * .motion-ok is set by an inline script before paint when the visitor allows motion.
+ * Headings wait hidden until GSAP has split them, so they never flash in their final state.
+ * The keyframe is a failsafe: if scripts fail to load, everything is visible after 2.5s.
+ */
+.motion-ok [data-reveal="heading"]:not([data-reveal-ready]) {
+  visibility: hidden;
+  animation: reveal-failsafe 0s 2.5s forwards;
+}
+.motion-ok [data-reveal="rule"]:not([data-reveal-ready]) {
+  transform: scaleX(0);
+  animation: reveal-failsafe 0s 2.5s forwards;
+}
+@keyframes reveal-failsafe {
+  to {
+    visibility: visible;
+    transform: none;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+/* Movement goes; color and inversion transitions stay, because they carry state. */
+@media (prefers-reduced-motion: reduce) {
+  .link-draw::after,
+  .accordion-panel {
+    transition: none;
+  }
+  .btn:active,
+  .chip:active {
+    transform: none;
+  }
+}
+
+/* ---------- Smooth scroll and page transition ---------- */
+
+/* Lenis's recommended rules (node_modules/lenis/dist/lenis.css). */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch],
+.lenis [data-lenis-prevent-vertical],
+.lenis [data-lenis-prevent-horizontal] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+.lenis.lenis-autoToggle {
+  transition-property: overflow;
+  transition-duration: 1ms;
+  transition-behavior: allow-discrete;
+}
+
+/* The transition panel: solid ink, above everything, out of view and inert at rest.
+   Reduced motion never shows it. */
+.page-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  /* Out of the layout at rest; GSAP sets display while the panel moves. */
+  display: none;
+  align-items: flex-end;
+  padding: var(--gutter);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  /* At rest it is hidden; GSAP owns its transform while it moves. */
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-curtain {
+    display: none;
+  }
+}

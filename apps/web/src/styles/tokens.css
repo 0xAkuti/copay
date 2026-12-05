@@ -1,0 +1,122 @@
+/*
+ * Northfold design tokens.
+ * Change values here, never inside components. The @theme block below maps them to Tailwind utilities.
+ */
+
+:root {
+  /* Families loaded in index.html. Width and optical-size axes stay available. */
+  --font-archivo: "Archivo";
+  --font-newsreader: "Newsreader";
+
+  /* Color: pure monochrome, single light theme */
+  --nf-paper: #fafafa;
+  --nf-surface: #f2f2f2;
+  --nf-ink: #1a1a1a;
+  --nf-ink-muted: #5c5c5c;
+  --nf-ink-faint: #8a8a8a;
+  --nf-line-soft: #d6d6d6;
+
+  /* Type scale (fluid: min at 375px, max at 1440px) */
+  --nf-display-xl: clamp(3.25rem, 8.4vw, 9.5rem);
+  --nf-display-l: clamp(2.5rem, 5.6vw, 6rem);
+  --nf-display-m: clamp(2rem, 3.4vw, 3.5rem);
+  --nf-heading: clamp(1.5rem, 2vw, 1.875rem);
+  --nf-lead: clamp(1.25rem, 1.6vw, 1.5rem);
+
+  /* Space and layout */
+  --header-height: 5rem;
+  --gutter: clamp(20px, 4vw, 56px);
+  --max-width: 1440px;
+  --measure-body: 38rem;
+  --measure-lead: 34rem;
+  --grid-cols: 4;
+  --grid-gap: 16px;
+  --section-tight: 64px;
+  --section-standard: 96px;
+  --section-grand: 128px;
+  --stack-heading: 32px;
+
+  /* Borders and focus */
+  --border-hairline: 1px;
+  --border-strong: 2px;
+  --focus-width: 2px;
+  --focus-offset: 3px;
+
+  /* Motion */
+  --duration-press: 120ms;
+  --duration-fast: 180ms;
+  --duration-base: 260ms;
+  --duration-open: 340ms;
+  --duration-reveal: 720ms;
+  --duration-stagger: 70ms;
+  --easing-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --easing-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --easing-settle: cubic-bezier(0.65, 0, 0.35, 1);
+  --easing-hover: ease;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --grid-cols: 6;
+  }
+}
+
+@media (min-width: 900px) {
+  :root {
+    --header-height: 6rem;
+    --grid-cols: 12;
+    --grid-gap: 24px;
+    --section-tight: 96px;
+    --section-standard: 160px;
+    --section-grand: 256px;
+    --stack-heading: 48px;
+  }
+}
+
+/* Wider container: from 1280px the
+   page margin is 5% of the viewport (96px at 1920) up to 100px, and the container caps at
+   2000px including margins (1800px content), so 2560px screens do not stretch further. */
+@media (min-width: 1280px) {
+  :root {
+    --gutter: min(5vw, 100px);
+    --max-width: 2000px;
+  }
+}
+
+@theme {
+  /* Drop Tailwind's default palette, radii and shadows so only theme values exist. */
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --ease-*: initial;
+  --breakpoint-*: initial;
+
+  --color-paper: var(--nf-paper);
+  --color-surface: var(--nf-surface);
+  --color-ink: var(--nf-ink);
+  --color-ink-muted: var(--nf-ink-muted);
+  --color-ink-faint: var(--nf-ink-faint);
+  --color-line: var(--nf-ink);
+  --color-line-soft: var(--nf-line-soft);
+  --color-accent: var(--nf-ink);
+  --color-accent-contrast: var(--nf-paper);
+  --color-success: var(--nf-ink);
+  --color-danger: var(--nf-ink);
+
+  --radius-pill: 9999px;
+
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 56.25rem;
+  --breakpoint-lg: 75rem;
+  --breakpoint-xl: 90rem;
+
+  --ease-out: var(--easing-out);
+  --ease-in-out: var(--easing-in-out);
+  --ease-settle: var(--easing-settle);
+  --ease-hover: var(--easing-hover);
+}

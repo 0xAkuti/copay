@@ -1,0 +1,137 @@
+NORTHFOLD 1.0.0 - THIRD-PARTY LICENSES
+======================================
+
+Northfold by Ouroboros Studio uses the open-source and free software listed
+here. This file covers every npm package in package-lock.json, the two web
+fonts, and the template's own original assets.
+
+- Generated on 2026-11-10 from package-lock.json: 441 packages, 57 used in
+  production and 384 used only during development.
+- Every production package was checked against its installed copy in
+  node_modules (24 installed on the build machine). The 33 platform-specific
+  binaries that npm skips on that machine were checked against the same
+  package version on jsDelivr.
+- Copyright lines are copied from each package's own license file, or from its
+  README or file header where the package has no license file, as marked.
+- No third-party code is copied into the template's source. npm installs every
+  package listed here when you run npm install. None of them is included in
+  the ZIP.
+
+USING THIS TEMPLATE IN YOUR PROJECT
+-----------------------------------
+
+- The template's own license is in Documentation/LICENSE.txt. It covers the
+  source code and original assets written for Northfold, not the packages and
+  fonts below.
+- Each third-party package and font keeps its own license. When you deploy a
+  site built from this template, or hand the code to a client, keep the
+  third-party license notices. Keeping this file in the project is the
+  simplest way.
+- If you add or remove dependencies, update this file. The licenses of
+  everything installed are in node_modules/<package>/.
+- GSAP is not open source. Read the GSAP section before you use this template
+  in a product that lets people build animations visually.
+
+KEY PACKAGES
+------------
+
+Package            Version       License                Copyright
+-----------------  ------------  ---------------------  ----------------------
+next               16.4.5        MIT                    Copyright (c) 2025
+                                                        Vercel, Inc.
+react              19.3.0        MIT                    Copyright (c) Meta
+                                                        Platforms, Inc. and
+                                                        affiliates.
+react-dom          19.3.0        MIT                    Copyright (c) Meta
+                                                        Platforms, Inc. and
+                                                        affiliates.
+gsap               3.15.1        GSAP Standard (not     Copyright 2008-2026,
+                                 MIT)                   GreenSock. All rights
+                                                        reserved.
+@gsap/react        2.1.2         GSAP Standard (not     Copyright 2025,
+                                 MIT)                   GreenSock. All rights
+                                                        reserved.
+lenis              1.3.27        MIT                    Copyright (c) 2024
+                                                        darkroom.engineering
+Archivo (font)     Google Fonts  OFL-1.1                Copyright 2020 The
+                                                        Archivo Project
+                                                        Authors
+Newsreader (font)  Google Fonts  OFL-1.1                Copyright 2020 The
+                                                        Newsreader Project
+                                                        Authors
+
+LICENSE SUMMARY
+---------------
+
+Item                    Version         License             Where it is used
+----------------------  --------------  ------------------  ------------------
+lenis                   1.3.27          MIT                 runtime, in the
+                                                            browser bundle
+gsap                    3.15.1          GSAP Standard "No   runtime, in the
+                                        Charge"             browser bundle
+@gsap/react             2.1.2           GSAP Standard "No   runtime, in the
+                                        Charge"             browser bundle
+next, react, react-dom  16.4.5, 19.3.0  MIT                 runtime and build
+typescript              5.9.3           Apache-2.0          development only
+Archivo, Newsreader     Google Fonts    OFL-1.1             runtime, served
+                                                            from your domain
+sharp, @img/sharp-*     0.35.5          Apache-2.0          optional binaries
+                                                            installed by npm,
+                                                            not in the ZIP
+libvips                 1.3.4           LGPL-3.0-or-later   optional binaries
+(@img/sharp-libvips-*)                                      installed by npm,
+                                                            not vendored
+caniuse-lite            1.0.30001823    CC-BY-4.0           build-time data,
+                                                            not in the site
+lightningcss, axe-core  1.33.0, 4.14.0  MPL-2.0             development only,
+                                                            unmodified
+
+GSAP AND @GSAP/REACT: GSAP STANDARD "NO CHARGE" LICENSE (NOT MIT)
+-----------------------------------------------------------------
+
+GSAP (gsap 3.15.1) and its React hook (@gsap/react 2.1.2) are not MIT and not
+open source. They are owned by Webflow and licensed under the GSAP Standard
+"No Charge" License:
+
+    https://gsap.com/community/standard-license/
+
+- Not in the ZIP. The template lists GSAP in package.json. npm downloads it
+  from the npm registry when you run npm install, so you receive it directly
+  under GSAP's license.
+- Checked on 2026-11-10. The license page shows an effective date of April 30,
+  2025 and a last-modified date of May 30, 2025. It grants use of GSAP on any
+  website, web application or digital interface, and its FAQ states that
+  commercial use is covered.
+- The one restriction that matters here: the license prohibits using GSAP in
+  tools that let users build visual animations without code, or in a product
+  that competes with Webflow's visual animation builder. Northfold is a coded
+  website template, so building and selling sites with it falls under
+  permitted use. The page does not mention templates sold to buyers by name
+  and has no separate redistribution clause, which is why the template does
+  not redistribute GSAP itself.
+- Keep GSAP's notices. The license forbids removing or changing GSAP's
+  proprietary notices. Do not strip the comment headers in the GSAP files.
+- Copyright: Copyright 2008-2026, GreenSock. All rights reserved. (gsap file
+  header); Copyright 2025, GreenSock. All rights reserved. (@gsap/react file
+  header).
+- This is a summary, not legal advice. The license page is the binding text.
+
+FONTS
+-----
+
+Archivo and Newsreader are licensed under the SIL Open Font License 1.1
+(https://openfontlicense.org). No font files are in the ZIP.
+src/app/layout.tsx loads both through next/font/google, which downloads the
+files from Google Fonts during next build and serves them from your own domain
+(.next/static/media/). Because your deployed site serves those files, the
+copyright notices and the OFL text are included below.
+
+- Archivo: Copyright 2020 The Archivo Project Authors
+  (https://github.com/Omnibus-Type/Archivo) Specimen:
+  https://fonts.google.com/specimen/Archivo License:
+  https://github.com/google/fonts/blob/main/ofl/archivo/OFL.txt
+- Newsreader: Copyright 2020 The Newsreader Project Authors
+  (http://github.com/productiontype/Newsreader) Specimen:
+  https://fonts.google.com/specimen/Newsreader License:
+  https://github.com/google/fonts/blob/main/ofl/newsreader/OFL.txt
+

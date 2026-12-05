@@ -1,0 +1,441 @@
+PRODUCTION DEPENDENCIES (57)
+----------------------------
+
+These are installed by npm install --omit=dev. The optional platform binaries
+are builds of the Next.js compiler and of the image library sharp; npm
+installs only the one that matches your operating system.
+
+    @emnapi/runtime 1.11.3
+      License:   MIT
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright (c) 2021-present Toyobayashi
+      Text:      https://cdn.jsdelivr.net/npm/@emnapi/runtime@1.11.3/LICENSE
+
+    @gsap/react 2.1.2
+      License:   GSAP Standard License (not MIT)
+      Role:      direct dependency
+      Copyright: Copyright 2025, GreenSock. All rights reserved. (from the
+                 package file header)
+      Text:      https://gsap.com/community/standard-license/
+
+    @img/colour 1.1.0
+      License:   MIT
+      Role:      optional dependency
+      Copyright: Copyright (c) 2012 Heather Arthur; Copyright (c) 2011-2016
+                 Heather Arthur <fayearthur@gmail.com>.; Copyright (c)
+                 2016-2021 Josh Junon <josh@junon.me>.; Copyright (c) 2011
+                 Heather Arthur <fayearthur@gmail.com>; Copyright (c) 2015
+                 Dmitry Ivanov
+      Text:      https://cdn.jsdelivr.net/npm/@img/colour@1.1.0/LICENSE.md
+
+    @img/sharp-darwin-arm64 0.35.5
+      License:   Apache-2.0
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-darwin-arm64@0.35.5/LICENSE
+
+    @img/sharp-darwin-x64 0.35.5
+      License:   Apache-2.0
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-darwin-x64@0.35.5/LICENSE
+
+    @img/sharp-freebsd-wasm32 0.35.5
+      License:   Apache-2.0
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-freebsd-wasm32@0.35.5/LICENSE
+
+    @img/sharp-libvips-darwin-arm64 1.3.4
+      License:   LGPL-3.0-or-later
+      Role:      optional platform binary (other operating systems)
+      Copyright: No copyright line in the package.
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-libvips-darwin-arm64@1.3.4/README.md
+
+    @img/sharp-libvips-darwin-x64 1.3.4
+      License:   LGPL-3.0-or-later
+      Role:      optional platform binary (other operating systems)
+      Copyright: No copyright line in the package.
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-libvips-darwin-x64@1.3.4/README.md
+
+    @img/sharp-libvips-linux-arm 1.3.4
+      License:   LGPL-3.0-or-later
+      Role:      optional platform binary (other operating systems)
+      Copyright: No copyright line in the package.
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-libvips-linux-arm@1.3.4/README.md
+
+    @img/sharp-libvips-linux-arm64 1.3.4
+      License:   LGPL-3.0-or-later
+      Role:      optional platform binary (other operating systems)
+      Copyright: No copyright line in the package.
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-libvips-linux-arm64@1.3.4/README.md
+
+    @img/sharp-libvips-linux-ppc64 1.3.4
+      License:   LGPL-3.0-or-later
+      Role:      optional platform binary (other operating systems)
+      Copyright: No copyright line in the package.
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-libvips-linux-ppc64@1.3.4/README.md
+
+    @img/sharp-libvips-linux-riscv64 1.3.4
+      License:   LGPL-3.0-or-later
+      Role:      optional platform binary (other operating systems)
+      Copyright: No copyright line in the package.
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-libvips-linux-riscv64@1.3.4/README.md
+
+    @img/sharp-libvips-linux-s390x 1.3.4
+      License:   LGPL-3.0-or-later
+      Role:      optional platform binary (other operating systems)
+      Copyright: No copyright line in the package.
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-libvips-linux-s390x@1.3.4/README.md
+
+    @img/sharp-libvips-linux-x64 1.3.4
+      License:   LGPL-3.0-or-later
+      Role:      optional platform binary (other operating systems)
+      Copyright: No copyright line in the package.
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-libvips-linux-x64@1.3.4/README.md
+
+    @img/sharp-libvips-linuxmusl-arm64 1.3.4
+      License:   LGPL-3.0-or-later
+      Role:      optional platform binary (other operating systems)
+      Copyright: No copyright line in the package.
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-libvips-linuxmusl-arm64@1.3.4/README.md
+
+    @img/sharp-libvips-linuxmusl-x64 1.3.4
+      License:   LGPL-3.0-or-later
+      Role:      optional platform binary (other operating systems)
+      Copyright: No copyright line in the package.
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-libvips-linuxmusl-x64@1.3.4/README.md
+
+    @img/sharp-linux-arm 0.35.5
+      License:   Apache-2.0
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-linux-arm@0.35.5/LICENSE
+
+    @img/sharp-linux-arm64 0.35.5
+      License:   Apache-2.0
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-linux-arm64@0.35.5/LICENSE
+
+    @img/sharp-linux-ppc64 0.35.5
+      License:   Apache-2.0
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-linux-ppc64@0.35.5/LICENSE
+
+    @img/sharp-linux-riscv64 0.35.5
+      License:   Apache-2.0
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-linux-riscv64@0.35.5/LICENSE
+
+    @img/sharp-linux-s390x 0.35.5
+      License:   Apache-2.0
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-linux-s390x@0.35.5/LICENSE
+
+    @img/sharp-linux-x64 0.35.5
+      License:   Apache-2.0
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-linux-x64@0.35.5/LICENSE
+
+    @img/sharp-linuxmusl-arm64 0.35.5
+      License:   Apache-2.0
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-linuxmusl-arm64@0.35.5/LICENSE
+
+    @img/sharp-linuxmusl-x64 0.35.5
+      License:   Apache-2.0
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-linuxmusl-x64@0.35.5/LICENSE
+
+    @img/sharp-wasm32 0.35.5
+      License:   Apache-2.0 AND LGPL-3.0-or-later AND MIT
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-wasm32@0.35.5/LICENSE
+
+    @img/sharp-webcontainers-wasm32 0.35.5
+      License:   Apache-2.0
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-webcontainers-wasm32@0.35.5/LICENSE
+
+    @img/sharp-win32-arm64 0.35.5
+      License:   Apache-2.0 AND LGPL-3.0-or-later
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-win32-arm64@0.35.5/LICENSE
+
+    @img/sharp-win32-ia32 0.35.5
+      License:   Apache-2.0 AND LGPL-3.0-or-later
+      Role:      optional platform binary (other operating systems)
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-win32-ia32@0.35.5/LICENSE
+
+    @img/sharp-win32-x64 0.35.5
+      License:   Apache-2.0 AND LGPL-3.0-or-later
+      Role:      optional platform binary
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/@img/sharp-win32-x64@0.35.5/LICENSE
+
+    @next/env 16.4.5
+      License:   MIT
+      Role:      pulled in by another package
+      Copyright: No license file in the package. Published from the
+                 vercel/next.js repository; see next.
+      Text:      https://spdx.org/licenses/MIT.html
+
+    @next/swc-darwin-arm64 16.4.5
+      License:   MIT
+      Role:      optional platform binary (other operating systems)
+      Copyright: No license file in the package. Published from the
+                 vercel/next.js repository; see next.
+      Text:      https://spdx.org/licenses/MIT.html
+
+    @next/swc-darwin-x64 16.4.5
+      License:   MIT
+      Role:      optional platform binary (other operating systems)
+      Copyright: No license file in the package. Published from the
+                 vercel/next.js repository; see next.
+      Text:      https://spdx.org/licenses/MIT.html
+
+    @next/swc-linux-arm64-gnu 16.4.5
+      License:   MIT
+      Role:      optional platform binary (other operating systems)
+      Copyright: No license file in the package. Published from the
+                 vercel/next.js repository; see next.
+      Text:      https://spdx.org/licenses/MIT.html
+
+    @next/swc-linux-arm64-musl 16.4.5
+      License:   MIT
+      Role:      optional platform binary (other operating systems)
+      Copyright: No license file in the package. Published from the
+                 vercel/next.js repository; see next.
+      Text:      https://spdx.org/licenses/MIT.html
+
+    @next/swc-linux-x64-gnu 16.4.5
+      License:   MIT
+      Role:      optional platform binary (other operating systems)
+      Copyright: No license file in the package. Published from the
+                 vercel/next.js repository; see next.
+      Text:      https://spdx.org/licenses/MIT.html
+
+    @next/swc-linux-x64-musl 16.4.5
+      License:   MIT
+      Role:      optional platform binary (other operating systems)
+      Copyright: No license file in the package. Published from the
+                 vercel/next.js repository; see next.
+      Text:      https://spdx.org/licenses/MIT.html
+
+    @next/swc-win32-arm64-msvc 16.4.5
+      License:   MIT
+      Role:      optional platform binary (other operating systems)
+      Copyright: No license file in the package. Published from the
+                 vercel/next.js repository; see next.
+      Text:      https://spdx.org/licenses/MIT.html
+
+    @next/swc-win32-x64-msvc 16.4.5
+      License:   MIT
+      Role:      optional platform binary
+      Copyright: No license file in the package. Published from the
+                 vercel/next.js repository; see next.
+      Text:      https://spdx.org/licenses/MIT.html
+
+    @swc/helpers 0.5.23
+      License:   Apache-2.0
+      Role:      pulled in by another package
+      Copyright: Copyright 2024 SWC contributors.
+      Text:      https://cdn.jsdelivr.net/npm/@swc/helpers@0.5.23/LICENSE
+
+    baseline-browser-mapping 2.11.35
+      License:   Apache-2.0
+      Role:      pulled in by another package
+      Copyright: No copyright line in the package.
+      Text:      https://cdn.jsdelivr.net/npm/baseline-browser-mapping@2.11.35/LICENSE.txt
+
+    caniuse-lite 1.0.30001823
+      License:   CC-BY-4.0
+      Role:      pulled in by another package
+      Copyright: No copyright line in the package.
+      Text:      https://cdn.jsdelivr.net/npm/caniuse-lite@1.0.30001823/LICENSE
+
+    client-only 0.0.1
+      License:   MIT
+      Role:      pulled in by another package
+      Copyright: No copyright line in the package.
+      Text:      https://spdx.org/licenses/MIT.html
+
+    detect-libc 2.1.2
+      License:   Apache-2.0
+      Role:      optional dependency
+      Copyright: Copyright 2017 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/detect-libc@2.1.2/LICENSE
+
+    gsap 3.15.1
+      License:   GSAP Standard License (not MIT)
+      Role:      direct dependency
+      Copyright: Copyright 2008-2026, GreenSock. All rights reserved. (from
+                 the package file header)
+      Text:      https://gsap.com/community/standard-license/
+
+    lenis 1.3.27
+      License:   MIT
+      Role:      direct dependency
+      Copyright: Copyright (c) 2024 darkroom.engineering
+      Text:      https://cdn.jsdelivr.net/npm/lenis@1.3.27/LICENSE
+
+    nanoid 3.3.20
+      License:   MIT
+      Role:      pulled in by another package
+      Copyright: Copyright 2017 Andrey Sitnik <andrey@sitnik.ru>
+      Text:      https://cdn.jsdelivr.net/npm/nanoid@3.3.20/LICENSE
+
+    next 16.4.5
+      License:   MIT
+      Role:      direct dependency
+      Copyright: Copyright (c) 2025 Vercel, Inc.
+      Text:      https://cdn.jsdelivr.net/npm/next@16.4.5/license.md
+
+    picocolors 1.1.1
+      License:   ISC
+      Role:      pulled in by another package
+      Copyright: Copyright (c) 2021-2024 Oleksii Raspopov, Kostiantyn Denysov,
+                 Anton Verinov
+      Text:      https://cdn.jsdelivr.net/npm/picocolors@1.1.1/LICENSE
+
+    postcss 8.5.23
+      License:   MIT
+      Role:      pulled in by another package
+      Copyright: Copyright 2013 Andrey Sitnik <andrey@sitnik.es>
+      Text:      https://cdn.jsdelivr.net/npm/postcss@8.5.23/LICENSE
+
+    react 19.3.0
+      License:   MIT
+      Role:      direct dependency
+      Copyright: Copyright (c) Meta Platforms, Inc. and affiliates.
+      Text:      https://cdn.jsdelivr.net/npm/react@19.3.0/LICENSE
+
+    react-dom 19.3.0
+      License:   MIT
+      Role:      direct dependency
+      Copyright: Copyright (c) Meta Platforms, Inc. and affiliates.
+      Text:      https://cdn.jsdelivr.net/npm/react-dom@19.3.0/LICENSE
+
+    scheduler 0.28.0
+      License:   MIT
+      Role:      pulled in by another package
+      Copyright: Copyright (c) Meta Platforms, Inc. and affiliates.
+      Text:      https://cdn.jsdelivr.net/npm/scheduler@0.28.0/LICENSE
+
+    semver 7.8.6
+      License:   ISC
+      Role:      optional dependency
+      Copyright: Copyright (c) Isaac Z. Schlueter and Contributors
+      Text:      https://cdn.jsdelivr.net/npm/semver@7.8.6/LICENSE
+
+    sharp 0.35.5
+      License:   Apache-2.0
+      Role:      optional dependency
+      Copyright: Copyright 2013 Lovell Fuller and others. (from the package
+                 README)
+      Text:      https://cdn.jsdelivr.net/npm/sharp@0.35.5/LICENSE
+
+    source-map-js 1.2.2
+      License:   BSD-3-Clause
+      Role:      pulled in by another package
+      Copyright: Copyright (c) 2009-2011, Mozilla Foundation and contributors
+      Text:      https://cdn.jsdelivr.net/npm/source-map-js@1.2.2/LICENSE
+
+    styled-jsx 5.1.6
+      License:   MIT
+      Role:      pulled in by another package
+      Copyright: Copyright (c) 2016-present Vercel, Inc.
+      Text:      https://cdn.jsdelivr.net/npm/styled-jsx@5.1.6/license.md
+
+    tslib 2.9.1
+      License:   0BSD
+      Role:      pulled in by another package
+      Copyright: Copyright (c) Microsoft Corporation.
+      Text:      https://cdn.jsdelivr.net/npm/tslib@2.9.1/LICENSE.txt
+
+NOTES ON SPECIFIC PACKAGES
+--------------------------
+
+- sharp and libvips (sharp 0.35.5, @img/sharp-*, @img/sharp-libvips-*):
+  Next.js uses sharp for image optimisation. sharp is Apache-2.0. The prebuilt
+  libvips binaries are LGPL-3.0-or-later and bundle further libraries under
+  their own terms, listed in each @img/sharp-libvips-* README. They are
+  optional binaries installed by npm, unmodified. The template does not
+  vendor, modify or ship them in the ZIP.
+- caniuse-lite 1.0.30001823: browser-support data under CC-BY-4.0, by Ben
+  Briggs. It is read at build time by the toolchain and is not bundled into
+  the site. Full license: node_modules/caniuse-lite/LICENSE and
+  https://creativecommons.org/licenses/by/4.0/.
+- Next.js precompiled code: the next package also contains 146 precompiled
+  third-party modules in next/dist/compiled/, each with its own license file
+  inside that folder. They are part of the next package as published by
+  Vercel.
+
+DEVELOPMENT-ONLY PACKAGES (384)
+-------------------------------
+
+These lint, type-check, format and compile CSS while you work. They are not
+part of the deployed site. By license: MIT (326), Apache-2.0 (18), ISC (15),
+MPL-2.0 (13), BSD-2-Clause (7), 0BSD (1), BlueOak-1.0.0 (1), Python-2.0 (1),
+BSD-3-Clause (1), CC0-1.0 (1).
+
+- typescript 5.9.3: Apache-2.0. Copyright (c) Microsoft Corporation. (from the
+  file header) https://cdn.jsdelivr.net/npm/typescript@5.9.3/LICENSE.txt
+- lightningcss 1.33.0 and its 11 platform binaries: MPL-2.0, file-level
+  copyleft. Used unmodified as a development tool; not shipped.
+  https://cdn.jsdelivr.net/npm/lightningcss@1.33.0/LICENSE
+- axe-core 4.14.0: MPL-2.0, file-level copyleft. Used unmodified as a
+  development tool; not shipped.
+  https://cdn.jsdelivr.net/npm/axe-core@4.14.0/LICENSE
+
+ORIGINAL WORKS IN THIS TEMPLATE
+-------------------------------
+
+The following were created for Northfold and are covered by the template's own
+license in Documentation/LICENSE.txt, not by any license in this file:
+
+- The halftone hero illustration (src/assets/hero/server-aisle.svg) and the
+  script that generates it (scripts/build-hero-halftone.mjs).
+- The icon set (src/components/icons/Icon.tsx).
+- The Northfold mark and wordmark lockup (src/components/brand/Logo.tsx) and
+  the favicon (src/app/icon.svg).
+- The case-study product screens (src/components/illustrations/screens/ and
+  src/content/product-screens.ts).
+- All other source code, styles and copy.
+
+FICTIONAL DEMO CONTENT
+----------------------
+
+Northfold is a fictional company. All names, client companies, people, the
+testimonial, case studies, figures and other demo data in this template are
+fictional. Any resemblance to real companies or people is coincidental.
+Replace them before you publish.
+

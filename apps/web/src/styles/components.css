@@ -1,0 +1,318 @@
+/* ---------- Components ---------- */
+
+@layer components {
+  /* Running-text link: always underlined. */
+  .link-text {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+
+  /* Nav and footer links: underline draws in from the left on hover or focus. */
+  .link-draw {
+    position: relative;
+    text-decoration: none;
+  }
+  .link-draw::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.18em;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--duration-base) var(--easing-out);
+  }
+  .link-draw[aria-current="page"]::after,
+  .link-draw:focus-visible::after {
+    transform: scaleX(1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .link-draw:hover::after,
+    .group:hover .link-draw::after {
+      transform: scaleX(1);
+    }
+  }
+
+  /* Pill buttons. Primary is an ink block; secondary is an outline that fills on hover. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding-inline: 24px;
+    border: var(--border-hairline) solid currentColor;
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+    transition:
+      background-color var(--duration-fast) var(--easing-hover),
+      color var(--duration-fast) var(--easing-hover),
+      border-color var(--duration-fast) var(--easing-hover),
+      transform var(--duration-press) var(--easing-out);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn-primary {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .btn-secondary {
+    background: transparent;
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+  }
+  /* Inside inverted blocks the roles swap. */
+  [data-inverted] .btn-primary {
+    background: var(--color-paper);
+    border-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+  [data-inverted] .btn-secondary {
+    border-color: var(--color-paper);
+    color: var(--color-paper);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover {
+      background: var(--color-paper);
+      color: var(--color-ink);
+    }
+    .btn-secondary:hover {
+      background: var(--color-ink);
+      color: var(--color-paper);
+    }
+    [data-inverted] .btn-primary:hover {
+      background: var(--color-ink);
+      color: var(--color-paper);
+    }
+    [data-inverted] .btn-secondary:hover {
+      background: var(--color-paper);
+      color: var(--color-ink);
+    }
+  }
+
+  /* Filter chips: tone as state. Selected = inverted with a 2px outline. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding-inline: 18px;
+    border: var(--border-hairline) solid var(--color-line);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink-muted);
+    white-space: nowrap;
+    transition:
+      background-color var(--duration-fast) var(--easing-hover),
+      color var(--duration-fast) var(--easing-hover),
+      transform var(--duration-press) var(--easing-out);
+  }
+  .chip:active {
+    transform: scale(0.97);
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    outline: var(--border-strong) solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .chip[aria-pressed="false"]:hover {
+      color: var(--color-ink);
+      background: var(--color-surface);
+    }
+  }
+
+  /* Form fields */
+  .field {
+    width: 100%;
+    min-height: 52px;
+    padding: 14px 16px;
+    border: var(--border-hairline) solid var(--color-line);
+    border-radius: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    appearance: none;
+    transition: background-color var(--duration-fast) var(--easing-hover);
+  }
+  .field::placeholder {
+    color: var(--color-ink-muted);
+  }
+  .field[aria-invalid="true"] {
+    border-width: var(--border-strong);
+    padding: 13px 15px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .field:hover {
+      background: var(--color-surface);
+    }
+  }
+
+  /* Accordion: grid rows animate from 0fr to 1fr; keyboard toggles skip the transition. */
+  .accordion-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--duration-base) var(--easing-in-out);
+  }
+  .accordion-panel[data-open="true"] {
+    grid-template-rows: 1fr;
+    transition-duration: var(--duration-open);
+  }
+  .accordion-panel[data-instant="true"] {
+    transition: none;
+  }
+
+  /* Hero: header (md:h-24 = 6rem) plus hero fill one viewport from 900px; the closing
+     hairline is the last visible row. A minimum, so taller content grows the hero. */
+  @media (min-width: 56.25rem) {
+    .hero-fill {
+      min-height: calc(100vh - 6rem - 1px);
+    }
+    /* In @supports so the build keeps the vh fallback above. */
+    @supports (height: 100svh) {
+      .hero-fill {
+        min-height: calc(100svh - 6rem - 1px);
+      }
+    }
+  }
+
+  /* Optical edges: trim a text box to its cap top or baseline, so spacing tokens measure
+     from the letters, not from the line box. Only outer edges are trimmed, so inner gaps stay. */
+  @media (min-width: 56.25rem) {
+    .trim-cap-md {
+      text-box: trim-start cap alphabetic;
+    }
+  }
+  .client-label {
+    text-box: trim-start cap alphabetic;
+  }
+  .client-names > li:nth-last-child(-n + 2) {
+    text-box: trim-end cap alphabetic;
+  }
+  @media (min-width: 56.25rem) {
+    .client-names > li:nth-last-child(-n + 3) {
+      text-box: trim-end cap alphabetic;
+    }
+  }
+
+  /* Hero (Hero.tsx, HeroHeadline.tsx, HeroArt.tsx). From 900px the headline is three
+     forced lines; the script sizes them. Before it runs, a
+     container-unit size that cannot overflow: 0.55em per character is above the widest
+     line (about 0.5em per character). */
+  .hero-head {
+    container-type: inline-size;
+  }
+  .hero-lines {
+    display: block;
+  }
+  .hero-baseline {
+    display: inline-block;
+    width: 0;
+    height: 0;
+  }
+  /* Below 900px preserve the three short phrases and reveal them as one block. */
+  @media (max-width: 56.24rem) {
+    .hero-lines {
+      font-size: clamp(1.75rem, 8.5cqw, var(--nf-display-l));
+      text-wrap: balance;
+    }
+    .hero-mask {
+      display: block;
+    }
+    .hero-head {
+      overflow: clip;
+      padding-block: calc(var(--nf-display-l) * 0.25);
+      margin-block: calc(var(--nf-display-l) * -0.25);
+    }
+  }
+  @media (min-width: 56.25rem) {
+    /* flex column: the masks' negative margins must add up, not collapse */
+    .hero-lines {
+      display: flex;
+      flex-direction: column;
+    }
+    /* Each line rises out of its own mask; the mask reaches past the line box, so
+       ascenders and descenders are never clipped. */
+    .hero-mask {
+      display: block;
+      overflow: clip;
+      padding-block: 0.2em;
+      margin-block: -0.2em;
+    }
+    .hero-line {
+      display: inline-block;
+      white-space: nowrap;
+    }
+  }
+  .motion-ok .hero-head:not([data-ready]) {
+    visibility: hidden;
+    animation: reveal-failsafe 0s 2.5s forwards;
+  }
+  /* Two equal buttons side by side; they stack when both no longer fit. */
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--spacing) * 3);
+  }
+  .hero-actions > * {
+    flex: 1 1 0;
+    min-width: max-content;
+  }
+  /* The illustration's frame: a 1px hairline, 16:9 below 900px, flexible height above. */
+  .hero-frame {
+    position: relative;
+    overflow: hidden;
+    border: var(--border-hairline) solid var(--color-line);
+    aspect-ratio: 16 / 9;
+  }
+  @media (min-width: 56.25rem) {
+    .hero-frame {
+      aspect-ratio: auto;
+    }
+  }
+  .hero-art {
+    position: absolute;
+    inset: 0;
+  }
+  .hero-art svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .motion-ok [data-hero-art]:not([data-ready]) .hero-art {
+    visibility: hidden;
+    animation: reveal-failsafe 0s 2.5s forwards;
+  }
+
+  /* Case card hover: the action row inverts. */
+  @media (hover: hover) and (pointer: fine) {
+    .case-card:hover .case-card-action {
+      background: var(--color-ink);
+      color: var(--color-paper);
+    }
+  }
+  .case-card-action {
+    transition:
+      background-color var(--duration-fast) var(--easing-hover),
+      color var(--duration-fast) var(--easing-hover);
+  }
+
+  /* Inline SVG visuals fill their frame. */
+  .visual > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* Hero headline fallback size (see the hero comment above). Outside the layers on purpose:
+   inside "components" the type-display-l utility would override it. The script's inline
+   size still wins once it runs. */
+@media (min-width: 56.25rem) {
+  .hero-lines {
+    font-size: calc(100cqw / (var(--chars) * 0.55));
+  }
+}

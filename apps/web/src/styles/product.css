@@ -1,0 +1,236 @@
+/* Product explanations extend Northfold's existing monochrome tokens and rules. */
+.request-flow {
+  padding: 24px;
+  background: var(--nf-surface);
+  border: 1px solid var(--nf-line-soft);
+}
+.request-flow svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: 16px;
+}
+.flow-label {
+  font-family: var(--font-archivo), sans-serif;
+  font-size: 15px;
+}
+.flow-note {
+  font-size: 12px;
+  fill: var(--nf-ink-muted);
+}
+.pool-range {
+  width: 100%;
+  accent-color: var(--nf-ink);
+  min-height: 24px;
+  cursor: pointer;
+}
+.cost-track {
+  height: 34px;
+  margin-top: 12px;
+  background: var(--nf-surface);
+}
+.cost-bar {
+  height: 100%;
+  background: var(--nf-ink);
+  transition: width var(--duration-base) var(--easing-out);
+}
+.cost-bar-separate {
+  border: 1px solid var(--nf-ink);
+  background: repeating-linear-gradient(
+    135deg,
+    transparent,
+    transparent 5px,
+    var(--nf-ink) 5px,
+    var(--nf-ink) 6px
+  );
+}
+.freshness-option {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.1fr) 2fr 55px;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 18px 16px;
+  border: 1px solid var(--nf-line-soft);
+  text-align: left;
+}
+.freshness-option[aria-pressed="true"] {
+  border-color: var(--nf-ink);
+  background: var(--nf-surface);
+}
+.freshness-option:hover {
+  border-color: var(--nf-ink);
+}
+.freshness-track {
+  height: 26px;
+}
+.freshness-track > span {
+  display: block;
+  height: 100%;
+  background: var(--nf-ink);
+}
+.use-case-art {
+  border: 1px solid var(--nf-ink);
+  background: var(--nf-surface);
+}
+.use-case-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.product-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  border-bottom: 1px solid var(--nf-line-soft);
+  padding-block: 16px;
+}
+.decision-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.decision-flow > div {
+  border-top: 1px solid var(--nf-ink);
+  padding-top: 24px;
+}
+.product-section-label {
+  margin-bottom: 24px;
+}
+@media (max-width: 639px) {
+  .request-flow {
+    padding: 16px 8px;
+  }
+  .request-flow > div,
+  .request-flow > figcaption {
+    margin-inline: 8px;
+  }
+  .flow-label {
+    font-size: 20px;
+  }
+  .flow-note {
+    font-size: 15px;
+  }
+  .freshness-option {
+    grid-template-columns: minmax(115px, 1.2fr) 1fr 45px;
+    gap: 12px;
+    padding: 16px 10px;
+  }
+  .decision-flow {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cost-bar {
+    transition: none;
+  }
+}
+
+.flow-mobile {
+  display: none;
+}
+#calculator-heading {
+  scroll-margin-top: 32px;
+}
+@media (max-width: 639px) {
+  .request-flow svg {
+    display: none;
+  }
+  .flow-mobile {
+    display: block;
+    margin: 28px 8px;
+  }
+  .flow-mobile-agents {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .flow-mobile-agents > span,
+  .flow-mobile-node {
+    padding: 16px 8px;
+    border: 1px solid var(--nf-ink);
+    text-align: center;
+  }
+  .flow-mobile-connector {
+    width: 1px;
+    height: 24px;
+    margin-inline: auto;
+    background: var(--nf-ink);
+  }
+}
+
+/* The hero player uses the same pill controls and ruled surfaces as the site. */
+.hero-video-action {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.hero-video-play {
+  pointer-events: auto;
+  min-height: 64px;
+  padding-inline: 28px;
+  outline: 1px solid var(--nf-paper);
+  outline-offset: 4px;
+}
+.hero-video-play:focus-visible {
+  outline: 3px solid var(--nf-ink);
+  outline-offset: 7px;
+  box-shadow: 0 0 0 6px var(--nf-paper);
+}
+.hero-video-modal {
+  margin: auto;
+  padding: 0;
+  width: min(1040px, calc(100% - 40px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  border: 1px solid var(--nf-ink);
+  background: var(--nf-paper);
+  color: var(--nf-ink);
+}
+.hero-video-modal::backdrop {
+  background: color-mix(in srgb, var(--nf-ink) 80%, transparent);
+}
+.hero-video-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--nf-line-soft);
+}
+.hero-video-heading h2 {
+  font-size: clamp(1.125rem, 2vw, 1.5rem);
+}
+.hero-video-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 65dvh;
+  object-fit: contain;
+  background: var(--nf-ink);
+}
+.hero-video-caption {
+  padding: 16px 24px;
+  color: var(--nf-ink-muted);
+}
+.hero-video-error {
+  padding: 48px 24px;
+}
+@media (max-width: 639px) {
+  .hero-video-heading {
+    gap: 12px;
+    padding: 16px;
+  }
+  .hero-video-heading .btn {
+    padding-inline: 16px;
+  }
+  .hero-video-caption {
+    padding: 16px;
+  }
+  .hero-video-play {
+    min-height: 56px;
+  }
+}
