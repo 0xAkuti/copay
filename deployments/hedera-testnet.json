@@ -1,0 +1,17 @@
+{
+  "network": "hedera-testnet",
+  "rail": "hedera-testnet",
+  "chainId": 296,
+  "settlement": "0x4aa20b52702df8d7019f86b04519b98dab0d3a19",
+  "token": "0x9c4a3d1b868015f494d3fed72345967c815d20b9",
+  "tokenSymbol": "tUSD",
+  "tokenIsTestUSD": true,
+  "owner": "0x5550C07534655Fd3145b947CEcd513d74A159545",
+  "relayer": "0x5550C07534655Fd3145b947CEcd513d74A159545",
+  "treasury": "0x5550C07534655Fd3145b947CEcd513d74A159545",
+  "deployedAt": "2026-12-05T11:24:36.299Z",
+  "txs": {
+    "testUSD": "0x7d6b4677c2fce534960ffdd44b9353dfeb0b12fbd6e66e8bd3113868ee1ef991",
+    "settlement": "0xb284b164036f8bac6cca50c46bf3d0b3294c1db58deaf8f6c53d4f6fac415780"
+  }
+}
