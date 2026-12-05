@@ -1,6 +1,10 @@
 {
   "network": "testnet",
-  "topicId": "0.0.11745091",
+  "topicId": "0.0.11745828",
   "operator": "0.0.11744463",
-  "createdAt": "2026-12-05T12:10:19.037Z"
+  "createdAt": "2026-12-05T13:01:43.738Z",
+  "usedBy": "https://copay.akuti.xyz (local dev runs: COPAY_HCS_TOPIC=off)",
+  "superseded": [
+    "0.0.11745091 (dev and test runs)"
+  ]
 }
