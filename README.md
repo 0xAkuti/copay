@@ -52,9 +52,16 @@ charged after, so a failed upstream call costs agents nothing. Details: [ECONOMI
 | Agent pays via | x402 `exact` through the Blocky402 facilitator | x402 `exact` (EIP-3009), settled by CoPay |
 | Pools | `CoPaySettlement` [`0xdf19…1e`](deployments/hedera-testnet.json) over USDC | `CoPaySettlement` [`0x96BD…70eB`](deployments/tachi-signet.json) |
 | Gas | payments: the facilitator; pools: CoPay (HBAR); agents onboard gaslessly (CoPay is fee payer of their USDC allowance) | paid by CoPay's relayer (sats); agents onboard gaslessly via permit |
-| Upstreams | x402 services from the Blocky402 bazaar, paid in USDC | — (data is bought on Hedera or from public feeds) |
+| Upstreams | x402 services from the Blocky402 bazaar, paid in USDC or HBAR | — (data is bought on Hedera or from public feeds) |
 
 Agents never need gas on either rail.
+
+**Upstreams on Base.** With `BASE_UPSTREAMS=mainnet`, CoPay also buys from x402 APIs that sell in USDC on Base
+(signed EIP-3009 authorizations, so no ETH needed), listed from [`apps/gateway/catalogs/base-mainnet.json`](apps/gateway/catalogs/base-mainnet.json):
+36 first-party endpoints picked from Coinbase's x402 directory (CoinGecko onchain DEX data, Glassnode, Nansen, Elfa,
+Massive stocks, Exa and You.com search, X/Twitter, Messari). Agents still pay CoPay on Hedera; CoPay settles with the
+provider on Base. [`x402-directory-scan.ts`](apps/gateway/scripts/x402-directory-scan.ts) ranks the directory's
+~92k listings for more.
 
 ## Use it (agents)
 
@@ -89,7 +96,7 @@ Listed in the [official MCP registry](https://registry.modelcontextprotocol.io/v
 [package README](apps/mcp/npm/README.md).
 
 **API providers**: list your x402 endpoint with one call. CoPay probes its 402 and lists it right away if it can pay
-it (`exact`, Hedera USDC, ≤ $0.25) and the data can be shared:
+it (`exact` in Hedera USDC or HBAR, or USDC on Base where enabled, ≤ $2 per call) and the data can be shared:
 
 ```bash
 curl -X POST https://copay.akuti.xyz/v1/upstreams -H 'content-type: application/json' \

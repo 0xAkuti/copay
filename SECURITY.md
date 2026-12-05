@@ -47,8 +47,12 @@ Secrets never enter the repo or the Docker image (`.dockerignore` excludes env a
 runtime). The container runs as a non-root user on a read-only filesystem, reachable only through Caddy on its own
 network, with loopback-only local ports.
 
-**Spending limits on CoPay's side:** upstream purchases are capped per payment (`BAZAAR_MAX_COST_USD`, default
-$0.25) and every upstream must be in the catalog (Blocky402 bazaar on the same network, or the built-in feeds).
+**Spending limits on CoPay's side:** every upstream must be in the catalog (Blocky402 bazaar on the same network,
+the curated Base catalog, provider submissions, or the built-in feeds), and each purchase is capped twice: by the
+listing's own price (CoPay pays at most +25% over what it listed, so a provider can't quietly raise it) and per call
+(`MAX_COST_USD`, default $2, for curated and provider-submitted endpoints; `BAZAAR_MAX_COST_USD`, default $0.25, for
+listings imported automatically). `DAILY_SPEND_CAP_USD` bounds CoPay's own spending (upstreams + gas) over any 24 h:
+past it, new purchases answer `503 daily_budget_reached` without charging anyone, while data already held is still sold.
 Gasless onboarding is limited to one per address per 10 minutes and 30 per hour in total (`ONBOARD_MAX_PER_HOUR`), so
 nobody can drain the relayer's gas. On Hedera (≈ $0.05 per approval) the agent must also hold at least 0.10 USDC.
 

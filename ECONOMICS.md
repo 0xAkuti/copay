@@ -103,7 +103,7 @@ topic, so the P&L below can be recomputed by anyone from the mirror node.
 
 | Cost | Who pays | Size |
 |---|---|---|
-| Upstream API | CoPay, in USDC via x402 on Hedera | the listed price (capped by `BAZAAR_MAX_COST_USD`, default $0.25) |
+| Upstream API | CoPay, via x402: USDC or HBAR on Hedera, USDC on Base | the listed price (≤ $2 for curated or submitted endpoints, ≤ $0.25 for auto-imported ones; `DAILY_SPEND_CAP_USD` bounds the day) |
 | Hedera transaction fees (agent payments, upstream payments) | the Blocky402 facilitator | $0 to CoPay |
 | HCS audit messages | CoPay | ≈ $0.0001 per message, batched up to 40 entries every 10 s |
 | Tachi gas (EIP-3009 payments, pool settlements, gasless onboarding) | CoPay's relayer, in sats | ≈ 1 sat per 1k gas; a pool settlement ≈ 110 sats |
