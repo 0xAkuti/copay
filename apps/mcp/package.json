@@ -15,7 +15,8 @@
     "@x402/evm": "2.33.0",
     "@x402/hedera": "2.33.0",
     "viem": "^2.58.10",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@copay/ens": "workspace:*"
   },
   "devDependencies": {
     "@copay/rails": "workspace:*",
