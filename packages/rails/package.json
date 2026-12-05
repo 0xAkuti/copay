@@ -3,12 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "gen": "node scripts/gen-artifacts.mjs" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "gen": "node scripts/gen-artifacts.mjs"
+  },
   "dependencies": {
     "@copay/core": "workspace:*",
     "@noble/curves": "^2.4.0",
+    "@scure/bip32": "^2.2.0",
+    "@scure/bip39": "^2.4.0",
     "@tachibtc/tachi-sdk-ts": "^0.3.0",
+    "@tachibtc/taurus-vault-core": "0.4.1",
+    "@tachibtc/taurus-wallet-aggregator": "0.4.5",
     "viem": "^2.58.10"
   }
 }
