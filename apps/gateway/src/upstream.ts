@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { decodePaymentResponseHeader } from "@x402/core/http";
 import { formatUsd, type KeyRules, type Micros, type RequestSpec } from "@copay/core";
 
@@ -87,7 +88,12 @@ export class Upstream {
       body: spec.body === undefined ? undefined : JSON.stringify(spec.body),
       signal: AbortSignal.timeout(60_000),
     };
-    const res = await (r.kind === "x402" ? this.paidFetch : this.plainFetch)(u.toString(), init);
+    // Never pay an upstream more than its listing says (+25% for rate drift on volatile assets):
+    // a provider that raises its price after listing gets refused, and the agent isn't charged.
+    const res =
+      r.kind === "x402"
+        ? await (this.pay ? this.pay.withCap(r.cost + r.cost / 4n, () => this.paidFetch(u.toString(), init)) : this.paidFetch(u.toString(), init))
+        : await this.plainFetch(u.toString(), init);
     const body = new Uint8Array(await res.arrayBuffer());
     if (!res.ok) throw new UpstreamError(`upstream ${res.status}: ${new TextDecoder().decode(body.slice(0, 300))}`, res.status);
     let cost = r.cost;
@@ -165,6 +171,21 @@ export class Catalog {
   }
 
   /**
+   * Add hand-picked x402 listings (a curated catalog file). They get the full cost cap; entries
+   * CoPay can't pay or share are skipped. Returns how many were added.
+   */
+  addListings(items: CuratedListing[], o: { pay: UpstreamPayments; source: string }): number {
+    let n = 0;
+    for (const it of items) {
+      const x = resourceFromListing(it, { pay: o.pay, source: o.source, method: it.method, example: it.example, ttlMs: it.ttlSeconds ? it.ttlSeconds * 1000 : undefined });
+      if ("reason" in x) continue;
+      this.add({ ...x.resource, ...(it.id ? { id: it.id } : {}), ...(it.tags ? { tags: it.tags } : {}) });
+      n++;
+    }
+    return n;
+  }
+
+  /**
    * Import paid x402 resources from a facilitator's bazaar (discovery) listing: payable by CoPay
    * (`pay`), publicly reachable, shareable. Returns how many were added.
    */
@@ -181,7 +202,7 @@ export class Catalog {
     let n = 0;
     const seen = new Set<string>();
     for (const it of items) {
-      const x = resourceFromListing(it, { ...o, source: `bazaar:${new URL(discoveryUrl).host}` });
+      const x = resourceFromListing(it, { ...o, maxCost: o.pay.autoMaxCost, source: `bazaar:${new URL(discoveryUrl).host}` });
       if ("reason" in x || seen.has(x.resource.id)) continue;
       seen.add(x.resource.id);
       this.add(x.resource);
@@ -190,6 +211,16 @@ export class Catalog {
     return n;
   }
 }
+
+/** A hand-picked listing in a curated catalog file: the x402 listing plus CoPay's overrides. */
+export type CuratedListing = BazaarItem & {
+  id?: string;
+  method?: "GET" | "POST";
+  example?: Resource["example"];
+  /** How long one response may be reused. */
+  ttlSeconds?: number;
+  tags?: string[];
+};
 
 /** An x402 listing: a bazaar item, or a resource's own 402 response mapped to the same shape. */
 export interface BazaarItem {
@@ -260,10 +291,24 @@ export interface UpstreamPayOption {
  * (`policy`), so what CoPay prices is what it pays. Other networks fit in as more options.
  */
 export class UpstreamPayments {
+  private readonly cap = new AsyncLocalStorage<Micros>();
+
   constructor(
     readonly options: UpstreamPayOption[],
+    /** Highest price CoPay pays per call (hand-curated and provider-submitted endpoints). */
     readonly maxCost: Micros,
+    /** Lower cap for listings imported automatically from directories (strangers' prices). Default `maxCost`. */
+    readonly autoMaxCost: Micros = maxCost,
   ) {}
+
+  /** Run `fn` (an upstream fetch) with a tighter USD cap for the payments it makes. */
+  withCap<T>(cap: Micros, fn: () => Promise<T>): Promise<T> {
+    return this.cap.run(cap < this.maxCost ? cap : this.maxCost, fn);
+  }
+
+  private find(network?: string, asset?: string): UpstreamPayOption | undefined {
+    return this.options.find((o) => o.network === network && sameAsset(o.asset, asset));
+  }
 
   /** e.g. "USDC (0.0.429274) or HBAR on hedera:testnet". */
   summary(): string {
@@ -273,25 +318,25 @@ export class UpstreamPayments {
   }
 
   label(network?: string, asset?: string): string | undefined {
-    return this.options.find((o) => o.network === network && o.asset === asset)?.label;
+    return this.find(network, asset)?.label;
   }
 
   usd(network: string, asset: string, amount: bigint): Micros | undefined {
-    return this.options.find((o) => o.network === network && o.asset === asset)?.toUsd(amount);
+    return this.find(network, asset)?.toUsd(amount);
   }
 
   /** The payment option CoPay would use for these 402 `accepts`, with its USD cost, or why none fits. */
-  choose(accepts: BazaarItem["accepts"] = []): { option: UpstreamPayOption; amount: bigint; cost: Micros } | { reason: string } {
+  choose(accepts: BazaarItem["accepts"] = [], maxCost: Micros = this.maxCost): { option: UpstreamPayOption; amount: bigint; cost: Micros } | { reason: string } {
     let over: string | undefined;
     for (const option of this.options) {
-      const acc = accepts.find((a) => a.scheme === "exact" && a.network === option.network && a.asset === option.asset);
+      const acc = accepts.find((a) => a.scheme === "exact" && a.network === option.network && sameAsset(a.asset, option.asset));
       if (!acc) continue;
       const amount = BigInt(acc.amount ?? acc.maxAmountRequired ?? "0");
       if (amount <= 0n) return { reason: "price must be above zero" };
       const cost = option.toUsd(amount);
       if (cost === undefined) continue;
-      if (cost > this.maxCost) {
-        over ??= `price $${formatUsd(cost)} (in ${option.label}) is above CoPay's cap of $${formatUsd(this.maxCost)}`;
+      if (cost > maxCost) {
+        over ??= `price $${formatUsd(cost)} (in ${option.label}) is above CoPay's cap of $${formatUsd(maxCost)}`;
         continue;
       }
       return { option, amount, cost };
@@ -299,20 +344,29 @@ export class UpstreamPayments {
     return { reason: over ?? `no "exact" payment option CoPay can pay (${this.options.map((o) => `${o.label} on ${o.network}`).join(", ")})` };
   }
 
-  /** x402 client policy: only requirements CoPay can pay within its cap, preferred asset first. */
-  readonly policy = <R extends { scheme: string; network: string; asset: string; amount: string }>(_v: number, reqs: R[]): R[] =>
-    this.options.flatMap((o) =>
+  /** x402 client policy: only requirements CoPay can pay within its cap (and the request's), preferred asset first. */
+  readonly policy = <R extends { scheme: string; network: string; asset: string; amount: string }>(_v: number, reqs: R[]): R[] => {
+    const cap = this.cap.getStore() ?? this.maxCost;
+    return this.options.flatMap((o) =>
       reqs.filter((r) => {
-        if (r.scheme !== "exact" || r.network !== o.network || r.asset !== o.asset) return false;
+        if (r.scheme !== "exact" || r.network !== o.network || !sameAsset(r.asset, o.asset)) return false;
         const usd = o.toUsd(BigInt(r.amount));
-        return usd !== undefined && usd <= this.maxCost;
+        return usd !== undefined && usd <= cap;
       }),
     );
+  };
+}
+
+/** EVM token addresses compare case-insensitively (checksums); Hedera ids exactly. */
+function sameAsset(a?: string, b?: string): boolean {
+  return a === b || (!!a && !!b && a.startsWith("0x") && a.toLowerCase() === b.toLowerCase());
 }
 
 export interface ListingOptions {
   pay: UpstreamPayments;
   source: string;
+  /** Price cap for this listing (default: the payments' full cap). */
+  maxCost?: Micros;
   exclude?: (url: string) => boolean;
   /** Overrides from a provider submission. */
   method?: "GET" | "POST";
@@ -326,7 +380,7 @@ export interface ListingOptions {
  * sell data many agents can share.
  */
 export function resourceFromListing(it: BazaarItem, o: ListingOptions): { resource: Resource } | { reason: string } {
-  const chosen = o.pay.choose(it.accepts);
+  const chosen = o.pay.choose(it.accepts, o.maxCost);
   if ("reason" in chosen) return chosen;
   const { option, amount, cost } = chosen;
   const url = it.resource;
