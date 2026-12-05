@@ -24,6 +24,7 @@ import {
   type SignedAuthorization,
 } from "@copay/rails";
 import type { PaymentRail, Rails } from "./payments.ts";
+import { dashboardHtml } from "./dashboard.ts";
 import { openapi, skillMd } from "./docs.ts";
 import { buildRequest, UpstreamError, UpstreamInputError, type Catalog, type Resource, type Upstream } from "./upstream.ts";
 
@@ -213,6 +214,7 @@ export function createGateway(d: GatewayDeps) {
         stats: `${d.publicUrl}/v1/stats`,
         llms: `${d.publicUrl}/llms.txt`,
         skill: `${d.publicUrl}/SKILL.md`,
+        dashboard: `${d.publicUrl}/dashboard`,
         openapi: `${d.publicUrl}/openapi.json`,
       },
       headers: {
@@ -637,6 +639,7 @@ export function createGateway(d: GatewayDeps) {
   app.get("/llms.txt", (c) => c.text(llmsTxt(d)));
   app.get("/SKILL.md", (c) => c.body(skillMd(d), 200, { "content-type": "text/markdown; charset=utf-8" }));
   app.get("/openapi.json", (c) => c.json(openapi(d)));
+  app.get("/dashboard", (c) => c.html(dashboardHtml(d.name ?? "CoPay")));
 
   return {
     app,
