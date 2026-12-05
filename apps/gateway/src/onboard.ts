@@ -11,6 +11,8 @@ export interface OnboardingRail {
   tokenName: string;
   /** Token has a public faucet (TestUSD on test networks). */
   faucet: boolean;
+  /** Relayed onboardings per rolling hour across all agents (each costs CoPay gas). Default 30. */
+  maxPerHour?: number;
 }
 
 const FAUCET_AMOUNT = 50_000_000n;
@@ -21,6 +23,7 @@ export function mountOnboarding(
   o: { settlements: Map<string, SettlementClient>; rails: Map<string, OnboardingRail>; now: () => number; log: (m: string, e?: Record<string, unknown>) => void },
 ) {
   const recent = new Map<string, number>();
+  const window = new Map<string, number[]>();
 
   const ctx = (railId: string) => {
     const s = o.settlements.get(railId);
@@ -76,12 +79,17 @@ export function mountOnboarding(
     const owner = getAddress(body.address);
     const last = recent.get(`${railId}:${owner}`) ?? 0;
     if (o.now() - last < COOLDOWN_MS) return c.json({ error: "rate_limited", retryAfterSeconds: Math.ceil((last + COOLDOWN_MS - o.now()) / 1000) }, 429);
+    const hourAgo = o.now() - 3_600_000;
+    const used = (window.get(railId) ?? []).filter((t) => t > hourAgo);
+    window.set(railId, used);
+    if (used.length >= (x.r.maxPerHour ?? 30)) return c.json({ error: "onboarding_budget_exhausted", retryAfterSeconds: Math.ceil((used[0]! + 3_600_000 - o.now()) / 1000) }, 429);
     const deadline = BigInt(body.deadline);
     const nonce = await read(x.s, "nonces", [owner]);
     const td = typedData(x.s, x.r, owner, nonce, deadline);
     const signer = await recoverTypedDataAddress({ ...td, signature: body.signature }).catch(() => undefined);
     if (signer !== owner) return c.json({ error: "invalid_permit_signature" }, 400);
     recent.set(`${railId}:${owner}`, o.now());
+    used.push(o.now());
 
     const txs: Record<string, string> = {};
     try {
@@ -96,6 +104,7 @@ export function mountOnboarding(
       txs.permit = p.hash;
     } catch (e) {
       recent.delete(`${railId}:${owner}`);
+      used.splice(used.lastIndexOf(o.now()), 1);
       return c.json({ error: "onboarding_failed", reason: (e as Error).message, txs }, 502);
     }
     o.log("onboarded", { rail: railId, agent: owner, ...txs });

@@ -88,7 +88,7 @@ export async function startHarness(agentNames: string[], opts: { store?: Store }
       catalog: new Catalog([riskResource]),
       upstream: new Upstream(fakeUpstream, fakeUpstream),
       settlements: new Map([["tachi", settlement]]),
-      onboarding: new Map([["tachi", { tokenName: "CoPay Test USD", faucet: true }]]),
+      onboarding: new Map([["tachi", { tokenName: "CoPay Test USD", faucet: true, maxPerHour: 2 }]]),
       store,
       publicUrl: BASE,
       now: () => clock.t,

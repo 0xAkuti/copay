@@ -105,4 +105,12 @@ describe("@copay/sdk against the gateway", () => {
     expect(w.paidUsd).toBe("0.025");
     expect((await h.bal(h.A.erin!)) - before).toBe(25_000n);
   });
+
+  it("caps relayed onboardings per hour across all agents", async () => {
+    await (await agent(privateKeyToAccount(generatePrivateKey()))).onboard("tachi");
+    const third = await agent(privateKeyToAccount(generatePrivateKey()));
+    await expect(third.onboard("tachi")).rejects.toMatchObject({ status: 429 });
+    h.clock.t += 3_600_000;
+    expect((await third.onboard("tachi")).ok).toBe(true);
+  });
 });

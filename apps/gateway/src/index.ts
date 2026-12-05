@@ -13,6 +13,7 @@
  *   ENABLE_TACHI             1 to add the Tachi rail when deployments/tachi-signet.json exists
  *   COPAY_DB                 SQLite file (default ./data/copay.sqlite): ledger, purchases, responses survive restarts
  *   INCLUDE_PUBLIC_FEEDS     1 to also resell free public market feeds (test networks / demo)
+ *   ONBOARD_MAX_PER_HOUR     gasless onboardings relayed per hour, all agents together (default 30)
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -83,7 +84,7 @@ if (env("ENABLE_TACHI") === "1" && tachiDep) {
   const t = transportFor(tachi, key);
   rails.push(new EvmExactRail({ id: tachi.rail, chainId: tachi.chainId, token: tachiDep.token, tokenName: "CoPay Test USD", tokenSymbol: tachiDep.tokenSymbol, transport: t }));
   settlements.set(tachi.rail, new SettlementClient({ id: tachi.rail, chainId: tachiDep.chainId, settlement: tachiDep.settlement, token: tachiDep.token, tokenSymbol: tachiDep.tokenSymbol, decimals: 6 }, t));
-  if (tachiDep.tokenIsTestUSD) onboarding.set(tachi.rail, { tokenName: "CoPay Test USD", faucet: true });
+  if (tachiDep.tokenIsTestUSD) onboarding.set(tachi.rail, { tokenName: "CoPay Test USD", faucet: true, maxPerHour: Number(env("ONBOARD_MAX_PER_HOUR", "30")) });
 }
 
 // Catalog: resell paid x402 services from the Blocky402 bazaar on the same network.
