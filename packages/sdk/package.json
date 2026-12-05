@@ -14,7 +14,8 @@
   },
   "peerDependencies": {
     "@x402/evm": "2.33.0",
-    "@x402/hedera": "2.33.0"
+    "@x402/hedera": "2.33.0",
+    "@hiero-ledger/sdk": "2.90.1"
   },
   "peerDependenciesMeta": {
     "@x402/evm": {
@@ -22,10 +23,14 @@
     },
     "@x402/hedera": {
       "optional": true
+    },
+    "@hiero-ledger/sdk": {
+      "optional": true
     }
   },
   "devDependencies": {
     "@x402/evm": "2.33.0",
-    "@x402/hedera": "2.33.0"
+    "@x402/hedera": "2.33.0",
+    "@hiero-ledger/sdk": "2.90.1"
   }
 }

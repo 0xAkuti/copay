@@ -248,6 +248,9 @@ importers:
       '@copay/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
+      '@hiero-ledger/sdk':
+        specifier: 2.90.1
+        version: 2.90.1
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(zod@4.6.7)
@@ -319,6 +322,9 @@ importers:
         specifier: ^2.58.10
         version: 2.58.10(typescript@5.9.3)(zod@4.6.7)
     devDependencies:
+      '@hiero-ledger/sdk':
+        specifier: 2.90.1
+        version: 2.90.1
       '@x402/evm':
         specifier: 2.33.0
         version: 2.33.0(typescript@5.9.3)

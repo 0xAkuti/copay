@@ -74,6 +74,11 @@ export interface CoPayOptions {
   account?: LocalAccount;
   /** x402 client with your payment schemes registered (see `@copay/sdk/payers`). */
   x402?: x402Client;
+  /**
+   * ECDSA key (hex) of your Hedera account, for gasless pool onboarding on Hedera: you sign a USDC
+   * allowance, CoPay pays the fee. Needs `@hiero-ledger/sdk`. Usually the same key as `account`.
+   */
+  hederaKey?: string;
   defaults?: FetchOptions;
   fetch?: typeof fetch;
 }
@@ -141,32 +146,40 @@ export class CoPay {
   }
 
   /**
-   * One-time, gasless setup for pools on a rail: sign a permit for the settlement contract and let
-   * CoPay's relayer submit it (with `faucet`, test tokens are topped up too).
+   * One-time, gasless setup for pools on a rail: approve CoPay's settlement contract and let CoPay
+   * submit the approval and pay the gas (EVM: an EIP-2612 permit, and with `faucet` test tokens;
+   * Hedera: a native USDC allowance with CoPay as fee payer, signed with `hederaKey`).
    */
   async onboard(rail: string, opts: { faucet?: boolean } = {}): Promise<{ ok: boolean; txs: Record<string, string>; explorer?: Record<string, string> }> {
     const a = this.o.account;
-    if (!a?.signTypedData) throw new Error("onboarding needs an account that can sign typed data");
-    const info = await this.getJson<{ allowance: string; typedData: { domain: Record<string, unknown>; types: Record<string, unknown>; message: Record<string, string> } }>(
-      `/v1/onboard/${encodeURIComponent(rail)}?address=${a.address}`,
-    );
-    if (BigInt(info.allowance) > 10n ** 30n && !opts.faucet) return { ok: true, txs: {} };
-    const m = info.typedData.message;
-    const signTypedData = a.signTypedData as (p: unknown) => Promise<Hex>;
-    const signature = await signTypedData({
-      domain: { ...info.typedData.domain, chainId: Number(info.typedData.domain.chainId) },
-      types: info.typedData.types,
-      primaryType: "Permit",
-      message: { owner: m.owner, spender: m.spender, value: BigInt(m.value!), nonce: BigInt(m.nonce!), deadline: BigInt(m.deadline!) },
-    });
+    if (!a) throw new Error("onboarding needs an account");
+    const info = await this.getJson<OnboardInfo>(`/v1/onboard/${encodeURIComponent(rail)}?address=${a.address}`);
+    let body: Record<string, unknown>;
+    if (info.kind === "hedera-allowance") {
+      if (BigInt(info.allowance) >= 100_000_000n) return { ok: true, txs: {} };
+      if (!this.o.hederaKey) throw new Error("onboarding on Hedera needs the hederaKey option");
+      body = { address: a.address, transaction: await signHederaAllowance(info, this.o.hederaKey) };
+    } else {
+      if (BigInt(info.allowance) > 10n ** 30n && !opts.faucet) return { ok: true, txs: {} };
+      if (!a.signTypedData) throw new Error("onboarding needs an account that can sign typed data");
+      const m = info.typedData.message;
+      const signTypedData = a.signTypedData as (p: unknown) => Promise<Hex>;
+      const signature = await signTypedData({
+        domain: { ...info.typedData.domain, chainId: Number(info.typedData.domain.chainId) },
+        types: info.typedData.types,
+        primaryType: "Permit",
+        message: { owner: m.owner, spender: m.spender, value: BigInt(m.value!), nonce: BigInt(m.nonce!), deadline: BigInt(m.deadline!) },
+      });
+      body = { address: a.address, signature, deadline: m.deadline, faucet: opts.faucet };
+    }
     const res = await this.f(`${this.url}/v1/onboard/${encodeURIComponent(rail)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ address: a.address, signature, deadline: m.deadline, faucet: opts.faucet }),
+      body: JSON.stringify(body),
     });
-    const body = await parse(res);
-    if (!res.ok) throw new CoPayError(`onboarding failed (${res.status})`, res.status, body);
-    return body as { ok: boolean; txs: Record<string, string> };
+    const out = await parse(res);
+    if (!res.ok) throw new CoPayError(`onboarding failed (${res.status})`, res.status, out);
+    return out as { ok: boolean; txs: Record<string, string> };
   }
 
   /** Get a resource: served from a shared purchase, pooled, or bought — whichever your bounds allow. */
@@ -275,6 +288,35 @@ export class CoPay {
     if (!res.ok) throw new CoPayError(`${path} → ${res.status}`, res.status, body);
     return body as T;
   }
+}
+
+type OnboardInfo =
+  | { kind?: undefined; allowance: string; typedData: { domain: Record<string, unknown>; types: Record<string, unknown>; message: Record<string, string> } }
+  | HederaAllowanceInfo;
+
+interface HederaAllowanceInfo {
+  kind: "hedera-allowance";
+  account: string;
+  token: string;
+  spender: string;
+  amount: string;
+  feePayer: string;
+  nodeAccountIds: string[];
+  maxTransactionFeeHbar: number;
+  allowance: string;
+}
+
+/** Sign the USDC allowance CoPay asked for; CoPay is the fee payer and submits it. */
+async function signHederaAllowance(i: HederaAllowanceInfo, keyHex: string): Promise<string> {
+  const h = await import("@hiero-ledger/sdk");
+  const tx = new h.AccountAllowanceApproveTransaction()
+    .approveTokenAllowance(i.token, i.account, i.spender, BigInt(i.amount))
+    .setTransactionId(h.TransactionId.generate(i.feePayer))
+    .setNodeAccountIds(i.nodeAccountIds.map((n) => h.AccountId.fromString(n)))
+    .setMaxTransactionFee(new h.Hbar(i.maxTransactionFeeHbar))
+    .freeze();
+  await tx.sign(h.PrivateKey.fromStringECDSA(keyHex.replace(/^0x/, "")));
+  return Buffer.from(tx.toBytes()).toString("base64");
 }
 
 function copayHeaders(o: FetchOptions): Record<string, string> {
