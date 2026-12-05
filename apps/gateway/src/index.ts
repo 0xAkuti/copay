@@ -11,6 +11,7 @@
  *   COPAY_ENS                ENS name advertised in the descriptor
  *   BAZAAR_MAX_COST_USD      skip upstreams above this cost (default 0.25)
  *   ENABLE_TACHI             1 to add the Tachi rail when deployments/tachi-signet.json exists
+ *   INCLUDE_PUBLIC_FEEDS     1 to also resell free public market feeds (test networks / demo)
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -23,6 +24,8 @@ import { createGateway } from "./app.ts";
 import { HcsMirror, hederaClient } from "./hcs.ts";
 import { HEDERA, facilitatorFeePayer, hederaUpstreamFetch, mirrorResolver, type HederaNet } from "./hedera.ts";
 import { EvmExactRail, HederaExactRail, Rails, type PaymentRail } from "./payments.ts";
+import { PUBLIC_FEEDS } from "./feeds.ts";
+import type { OnboardingRail } from "./onboard.ts";
 import { Catalog, Upstream } from "./upstream.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -48,6 +51,7 @@ const publicUrl = env("PUBLIC_URL", `http://localhost:${port}`)!;
 
 const rails: PaymentRail[] = [];
 const settlements = new Map<string, SettlementClient>();
+const onboarding = new Map<string, OnboardingRail>();
 
 // Hedera: agents pay USDC natively through Blocky402 (no HBAR needed on their side).
 rails.push(
@@ -77,10 +81,11 @@ if (env("ENABLE_TACHI") === "1" && tachiDep) {
   const t = transportFor(tachi, key);
   rails.push(new EvmExactRail({ id: tachi.rail, chainId: tachi.chainId, token: tachiDep.token, tokenName: "CoPay Test USD", tokenSymbol: tachiDep.tokenSymbol, transport: t }));
   settlements.set(tachi.rail, new SettlementClient({ id: tachi.rail, chainId: tachiDep.chainId, settlement: tachiDep.settlement, token: tachiDep.token, tokenSymbol: tachiDep.tokenSymbol, decimals: 6 }, t));
+  if (tachiDep.tokenIsTestUSD) onboarding.set(tachi.rail, { tokenName: "CoPay Test USD", faucet: true });
 }
 
 // Catalog: resell paid x402 services from the Blocky402 bazaar on the same network.
-const catalog = new Catalog();
+const catalog = new Catalog(env("INCLUDE_PUBLIC_FEEDS") === "1" ? PUBLIC_FEEDS : []);
 const maxCost = usd(env("BAZAAR_MAX_COST_USD", "0.25")!);
 const refreshCatalog = async () => {
   try {
@@ -106,7 +111,7 @@ if (existsSync(hcsFile)) {
   audit = { hcsTopic: topicId, explorer: `${H.explorer}/topic/${topicId}`, mirror: `${H.mirror}/api/v1/topics/${topicId}/messages` };
 }
 
-const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, publicUrl, ensName: env("COPAY_ENS"), audit, log });
+const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, publicUrl, ensName: env("COPAY_ENS"), audit, log });
 
 let running = false;
 setInterval(async () => {
