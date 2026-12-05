@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Catalog, buildRequest, freshnessFor, slugFor } from "../src/upstream.ts";
+import { Catalog, buildRequest, freshnessFor, isShareable, slugFor } from "../src/upstream.ts";
 
 const item = (i: number, o: Partial<{ network: string; asset: string; amount: string; url: string; desc: string }> = {}) => ({
   resource: o.url ?? `https://svc${i}.example.com/v1/price`,
@@ -16,6 +16,8 @@ describe("bazaar ingest", () => {
       item(901, { asset: "0.0.999" }),
       item(902, { amount: "900000" }),
       item(903, { url: "http://insecure.example.com/x" }),
+      item(904, { desc: "trapped-demo 1.0.0: one sealed run (0.01 USDC)" }),
+      item(905, { desc: "A pack of 10 inference credits" }),
     ];
     const calls: string[] = [];
     const fetcher = async (u: string) => {
@@ -37,6 +39,10 @@ describe("bazaar ingest", () => {
   it("derives slugs, freshness and upstream requests", () => {
     expect(slugFor("https://api.usevouch.fly.dev/v1/price")).toBe("usevouch-price");
     expect(slugFor("https://x.io/v2/pools/:id")).toBe("x-pools-by-id");
+    expect(slugFor("https://da2e2808fc5ae0583f5882963ab8665bf80e6d71-8080.dstack.example/snapshot", "One Sealcell Hedera DeFi snapshot (testnet): oracles")).toBe("sealcell-hedera-defi-snapshot");
+    expect(isShareable("Verified multi-source market price feed")).toBe(true);
+    expect(isShareable("video-cut 1.0.0: one prepaid sealed run")).toBe(false);
+    expect(isShareable("https://x.io/price")).toBe(false);
     expect(freshnessFor("Sentiment signal", "https://a.b/s").maxAgeMs).toBe(300_000);
     const spec = buildRequest({ id: "r", title: "", description: "", method: "GET", url: "https://x.io/pools/:id", kind: "http", cost: 1n, ttlMs: 1, defaultMaxAgeMs: 1, source: "t" }, { id: "a b", chain: "1" });
     expect(spec).toMatchObject({ url: "https://x.io/pools/a%20b", query: { chain: "1" } });

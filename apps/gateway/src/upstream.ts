@@ -145,10 +145,11 @@ export class Catalog {
       const cost = BigInt(acc.amount);
       if (cost <= 0n || cost > o.maxCost) continue;
       const method = (it.extensions?.bazaar?.info?.input?.method ?? "GET").toUpperCase() === "POST" ? "POST" : "GET";
-      const id = slugFor(url);
+      const desc = it.description?.trim() ?? "";
+      if (!isShareable(desc)) continue;
+      const id = slugFor(url, desc);
       if (seen.has(id)) continue;
       seen.add(id);
-      const desc = it.description ?? url;
       const fresh = freshnessFor(desc, url);
       this.add({
         id,
@@ -178,10 +179,24 @@ interface BazaarItem {
   extensions?: { bazaar?: { info?: { input?: { method?: string; queryParams?: Record<string, string>; body?: unknown } } } };
 }
 
-/** Stable, readable id from a URL: host label + path. */
-export function slugFor(url: string): string {
+/**
+ * Whether a bazaar listing is data many agents can share. Skips listings without a real description
+ * and ones that sell something per buyer (prepaid credit packs, sealed runs, demos), which can't be
+ * bought once and reused.
+ */
+export function isShareable(description: string): boolean {
+  if (description.length < 12 || /^https?:\/\//.test(description)) return false;
+  return !/\b(credits?|prepaid|pack of \d+|sealed|demo)\b/i.test(description);
+}
+
+/** Stable, readable id from a URL: host label + path. Machine-named hosts (long hex) use the title instead. */
+export function slugFor(url: string, title?: string): string {
   const u = new URL(url);
   const host = u.hostname.split(".").filter((p) => !/^(www|api|app)$/.test(p))[0] ?? u.hostname;
+  if (title && /^[0-9a-f]{16,}/i.test(host)) {
+    const words = title.split(/[:.(]/)[0]!.toLowerCase().replace(/^(one|a|an|the)\s+/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (words) return words.slice(0, 48).replace(/-$/, "");
+  }
   const path = u.pathname
     .replace(/\/:([^/]+)/g, "/by-$1")
     .split("/")
