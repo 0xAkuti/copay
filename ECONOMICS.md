@@ -27,7 +27,8 @@ group only lowers the price, so that is also the cheapest group for everyone in 
 before the earliest member's deadline. A pledge that never finds a feasible group lapses and is never charged.
 
 **Credits.** Rebates are credits on CoPay's ledger. They are spent automatically on the agent's next signed request and,
-on rails with a settlement contract (Tachi), can be withdrawn on-chain at any time (`POST /v1/withdraw`).
+can be withdrawn at any time (`POST /v1/withdraw`): on Tachi through the settlement contract, on Hedera as a plain
+USDC transfer from CoPay's account.
 
 ## Worked examples
 

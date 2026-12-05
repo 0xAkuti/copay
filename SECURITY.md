@@ -72,8 +72,8 @@ through the resolver's per-record roles; the operator cannot change the name's a
   requests fail and nothing is charged.
 - **Settlement after upstream.** If an agent's payment fails to settle after CoPay already bought the data (e.g. it
   moved its funds in between), CoPay absorbs that upstream cost.
-- **Credits are an IOU** until withdrawn. On Hedera they can be spent but not yet withdrawn on-chain (no settlement
-  contract there yet).
+- **Credits are an IOU** until withdrawn (on-chain, any time, on both rails).
+- **Upstream health.** An upstream that fails 3 times in a row is hidden and not bought for 30 minutes, then retried.
 - **Response bodies** are stored in memory and SQLite until their TTL, with no size cap beyond the 60 s upstream
   timeout.
 - **Testnet tokens.** Tachi uses CoPay's TestUSD with a public faucet; it has no value by design.
