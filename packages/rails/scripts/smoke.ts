@@ -12,6 +12,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { CoPayEngine, formatUsd, usd } from "@copay/core";
 import { TestUSDAbi } from "../src/artifacts.ts";
 import { networkByName, transportFor, type Deployment } from "../src/networks.ts";
+import { TachiTransport } from "../src/tachiTransport.ts";
 import { SettlementClient, encodePermit, signAuthorization, signPermit, toCharge } from "../src/settlement.ts";
 
 const net = networkByName(process.argv[2] ?? "hedera-testnet");
@@ -26,13 +27,16 @@ const bob = privateKeyToAccount(process.env.BOB_PRIVATE_KEY as Hex);
 const nowSec = () => BigInt(Math.floor(Date.now() / 1000));
 
 const pub = net.kind === "viem" ? createPublicClient({ transport: http(net.rpcUrl) }) : undefined;
-const native = async () => (pub ? await pub.getBalance({ address: t.address }) : 0n);
+// Native balance in the chain's display unit: HBAR/ETH (18 decimals) on viem chains, sats on Tachi.
+const unit = t instanceof TachiTransport ? { name: "sats", decimals: 0, digits: 0 } : { name: "native", decimals: 18, digits: 4 };
+const native = async () =>
+  t instanceof TachiTransport ? await t.balanceSats() : pub ? await pub.getBalance({ address: t.address }) : 0n;
 async function step<T>(label: string, fn: () => Promise<T & { hash?: Hex; gasUsed?: bigint }>): Promise<T> {
   const before = await native();
   const r = await fn();
   const spent = before - (await native());
   console.log(
-    `${label.padEnd(22)} gas ${String(r.gasUsed ?? "-").padStart(7)}  cost ${(Number(spent) / 1e18).toFixed(4)} native  ${r.hash ? net.explorerTx(r.hash) : ""}`,
+    `${label.padEnd(22)} gas ${String(r.gasUsed ?? "-").padStart(7)}  cost ${(Number(spent) / 10 ** unit.decimals).toFixed(unit.digits)} ${unit.name}  ${r.hash ? net.explorerTx(r.hash) : ""}`,
   );
   return r;
 }
