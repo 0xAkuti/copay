@@ -148,3 +148,13 @@ describe("default policy", () => {
   });
 });
 
+describe("settlement gas in pools", () => {
+  it("adds an equal gas share to each member, outside the cost share and the fee", () => {
+    const gas = { base: 4_200n, perMember: 4_600n };
+    const q = quoteGroup(P, usd("0.03"), 3, gas);
+    expect(q).toMatchObject({ costPart: 10_000n, fee: 1_500n, gas: 6_000n, total: 17_500n });
+    expect(quoteGroup(P, usd("0.03"), 3)).toMatchObject({ gas: 0n, total: 11_500n });
+    // Bigger groups still cost each member less, so the solver's largest group stays the cheapest.
+    for (let n = 2; n < 20; n++) expect(quoteGroup(P, usd("0.03"), n + 1, gas).total).toBeLessThanOrEqual(quoteGroup(P, usd("0.03"), n, gas).total);
+  });
+});

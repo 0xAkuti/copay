@@ -1,7 +1,7 @@
 import { keccak256, toBytes, type Hex } from "viem";
 import { Ledger } from "./ledger.ts";
 import { Pool, type GroupSolution, type Pledge } from "./pool.ts";
-import { DEFAULT_POLICY, quoteJoin, type PricingPolicy, type Quote } from "./pricing.ts";
+import { DEFAULT_POLICY, quoteGroup, quoteJoin, type PricingPolicy, type Quote, type SettleGas } from "./pricing.ts";
 import { Purchase, type JoinResult, type PurchaseSnapshot, type RailId } from "./purchase.ts";
 import type { LedgerRecord } from "./ledger.ts";
 import { min, type Micros } from "./units.ts";
@@ -37,6 +37,8 @@ export interface EngineOptions {
   /** Fire a pool this long before its earliest member deadline (time to fetch + settle). */
   fireLeadMs?: number;
   maxGroup?: number;
+  /** Gas a pool settlement costs CoPay on a rail (priced into pool quotes); undefined = free. */
+  settleGas?: (rail: RailId) => SettleGas | undefined;
 }
 
 export interface Paid {
@@ -58,6 +60,7 @@ export class CoPayEngine {
   readonly defaultTtlMs: number;
   readonly fireLeadMs: number;
   readonly maxGroup: number;
+  readonly settleGas: (rail: RailId) => SettleGas | undefined;
 
   readonly purchases = new Map<Hex, Purchase>();
   private readonly byKey = new Map<string, Purchase[]>();
@@ -72,6 +75,7 @@ export class CoPayEngine {
     this.defaultTtlMs = opts.defaultTtlMs ?? 10 * 60_000;
     this.fireLeadMs = opts.fireLeadMs ?? 3_000;
     this.maxGroup = opts.maxGroup ?? 32;
+    this.settleGas = opts.settleGas ?? (() => undefined);
   }
 
   // ── Decisions ─────────────────────────────────────────────────────────────
@@ -90,7 +94,9 @@ export class CoPayEngine {
     }
 
     const buyNow = quoteJoin(this.policy, i.cost, 1);
-    if (i.maxWaitMs <= 0) {
+    // Waiting only helps if some pool on this rail could beat buying now (gas can rule that out).
+    const poolCanWin = quoteGroup(this.policy, i.cost, this.maxGroup, this.settleGas(i.rail)).total < buyNow.total;
+    if (i.maxWaitMs <= 0 || !poolCanWin) {
       if (i.maxPrice !== undefined && buyNow.total > i.maxPrice) {
         return { kind: "REJECT", reason: "PRICE_ABOVE_MAX", quote: buyNow };
       }
@@ -152,11 +158,11 @@ export class CoPayEngine {
 
   /** Record a fired pool: upstream bought once, every member charged the group price. */
   commitGroup(
-    args: { pool: Pool; members: Pledge[]; cost?: Micros; ttlMs?: number; fetchedAt?: number; upstreamTx?: string; settleTx?: string },
+    args: { pool: Pool; members: Pledge[]; cost?: Micros; ttlMs?: number; fetchedAt?: number; upstreamTx?: string; settleTx?: string; gas?: SettleGas },
   ): Purchase {
     const { pool, members } = args;
     const p = this.createPurchase(pool.rail, pool.key, args.cost ?? pool.cost, args.ttlMs, args.fetchedAt, args.upstreamTx);
-    const quote = p.joinGroup(members.map((m) => m.agent), this.now());
+    const quote = p.joinGroup(members.map((m) => m.agent), this.now(), args.gas ?? pool.gas());
     for (const m of members) {
       pool.remove(m.id);
       this.ledger.record({ type: "payment", rail: p.rail, agent: m.agent, amount: quote.total, ref: p.id, tx: args.settleTx });
@@ -188,7 +194,7 @@ export class CoPayEngine {
   poolFor(rail: RailId, key: Hex, cost: Micros): Pool {
     const k = poolKey(rail, key);
     let pool = this.pools.get(k);
-    if (!pool) this.pools.set(k, (pool = new Pool(rail, key, cost, this.policy, this.maxGroup)));
+    if (!pool) this.pools.set(k, (pool = new Pool(rail, key, cost, this.policy, this.maxGroup, () => this.settleGas(rail))));
     return pool;
   }
 

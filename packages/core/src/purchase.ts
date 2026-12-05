@@ -1,5 +1,5 @@
 import type { Hex } from "viem";
-import { quoteGroup, quoteJoin, share, type PricingPolicy, type Quote } from "./pricing.ts";
+import { quoteGroup, quoteJoin, share, type PricingPolicy, type Quote, type SettleGas } from "./pricing.ts";
 import type { Micros } from "./units.ts";
 
 export type RailId = string;
@@ -95,11 +95,11 @@ export class Purchase {
     return { quote, rebates };
   }
 
-  /** Add the founding group of a pool in one step (purchase must be new). */
-  joinGroup(agents: string[], now: number): Quote {
+  /** Add the founding group of a pool in one step (purchase must be new); `gas` as the pool priced it. */
+  joinGroup(agents: string[], now: number, gas?: SettleGas): Quote {
     if (this.consumers.length) throw new Error("group can only found a new purchase");
     if (new Set(agents).size !== agents.length) throw new Error("duplicate agents in group");
-    const quote = quoteGroup(this.policy, this.cost, agents.length);
+    const quote = quoteGroup(this.policy, this.cost, agents.length, gas);
     agents.forEach((agent, i) =>
       this.consumers.push({ agent, position: i + 1, net: quote.costPart, fee: quote.fee, joinedAt: now }),
     );

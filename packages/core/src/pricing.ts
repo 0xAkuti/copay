@@ -13,6 +13,9 @@ import { ceilDiv, max, min, type Micros } from "./units.ts";
  * for about the same number of consumers (10 at 1000 bps), cheap ones included.
  *
  * Fee: on top of the cost share, max(feeBps × share, feeMin).
+ *
+ * Gas: where settling a pool costs CoPay real gas, each member also pays an equal share of it
+ * (`SettleGas`); it is passed through, not margin, and never rebated.
  */
 export interface PricingPolicy {
   /** Fee in basis points of the cost share (1500 = 15%). */
@@ -32,6 +35,12 @@ export const DEFAULT_POLICY: PricingPolicy = {
   floorBps: 1000, // 10% of the upstream cost: rebates for up to ~10 consumers
 };
 
+/** Estimated gas cost of settling a pool of n members: base + perMember × n (micro-USD). */
+export interface SettleGas {
+  base: Micros;
+  perMember: Micros;
+}
+
 /**
  * The cost share below which rebates stop, for an upstream of cost `cost`. Never above the cost
  * itself, so being served from a shared purchase never costs more than buying it alone.
@@ -46,7 +55,9 @@ export interface Quote {
   /** Contribution toward the upstream cost. */
   costPart: Micros;
   fee: Micros;
-  /** What the newcomer pays: costPart + fee. */
+  /** Share of the settlement gas (pools on rails where gas costs CoPay money; else 0). */
+  gas: Micros;
+  /** What the newcomer pays: costPart + fee + gas. */
   total: Micros;
   /** Whether this join rebates earlier consumers (false past the price-floor horizon). */
   rebating: boolean;
@@ -69,15 +80,16 @@ export function quoteJoin(policy: PricingPolicy, cost: Micros, k: number): Quote
   const rebating = k === 1 || s >= floor;
   const costPart = k === 1 ? cost : rebating ? s : floor;
   const fee = feeFor(policy, costPart);
-  return { position: k, costPart, fee, total: costPart + fee, rebating: rebating && k > 1 };
+  return { position: k, costPart, fee, gas: 0n, total: costPart + fee, rebating: rebating && k > 1 };
 }
 
-/** Per-member quote when `n` agents buy together (a pool firing). */
-export function quoteGroup(policy: PricingPolicy, cost: Micros, n: number): Quote {
+/** Per-member quote when `n` agents buy together (a pool firing), including their gas share. */
+export function quoteGroup(policy: PricingPolicy, cost: Micros, n: number, gas?: SettleGas): Quote {
   if (!Number.isInteger(n) || n < 1) throw new Error(`invalid group size ${n}`);
   const costPart = n === 1 ? cost : max(share(cost, n), floorFor(policy, cost));
   const fee = feeFor(policy, costPart);
-  return { position: n, costPart, fee, total: costPart + fee, rebating: false };
+  const g = gas ? gas.perMember + ceilDiv(gas.base, BigInt(n)) : 0n;
+  return { position: n, costPart, fee, gas: g, total: costPart + fee + g, rebating: false };
 }
 
 /** Largest k for which joining still rebates earlier consumers (the rebate horizon). */

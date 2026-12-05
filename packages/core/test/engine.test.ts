@@ -125,6 +125,24 @@ describe("engine: pools", () => {
     if (d.kind === "HIT") expect(d.quote.total).toBe(16_667n + 2_500n);
   });
 
+  it("prices the rail's settlement gas into the pool and books it as paid, but never rebates it", () => {
+    const gas = { base: 4_000n, perMember: 5_000n };
+    const engine = new CoPayEngine({ policy: P, now: () => 0, settleGas: (rail) => (rail === "hedera" ? gas : undefined) });
+    for (const agent of ["alice", "bob"]) engine.pledge({ agent, rail: "hedera", key: KEY, maxPrice: usd("0.04"), deadline: 1_000 }, COST);
+    const { ready } = engine.tick();
+    const { pool, solution } = ready[0]!;
+    expect(solution.quote).toMatchObject({ costPart: 25_000n, fee: 3_750n, gas: 7_000n, total: 35_750n });
+    const p = engine.commitGroup({ pool, members: solution.members, settleTx: "0xsettle" });
+    expect(p.consumers.map((c) => c.net)).toEqual([25_000n, 25_000n]);
+    expect(engine.ledger.books("hedera").cashIn).toBe(2n * 35_750n);
+  });
+
+  it("doesn't offer a pool that gas makes dearer than buying now, at any size", () => {
+    const engine = new CoPayEngine({ policy: P, now: () => 0, maxGroup: 32, settleGas: () => ({ base: 4_700n, perMember: 4_500n }) });
+    expect(engine.decide({ agent: "a", rail: "hedera", key: KEY, cost: usd("0.003"), maxAgeMs: 60_000, maxWaitMs: 30_000 }).kind).toBe("BUY_NOW");
+    expect(engine.decide({ agent: "a", rail: "hedera", key: KEY, cost: usd("0.05"), maxAgeMs: 60_000, maxWaitMs: 30_000 }).kind).toBe("JOIN");
+  });
+
   it("expired pledges are never charged", () => {
     const { engine, clock } = setup();
     engine.pledge({ agent: "solo", rail: "hedera", key: KEY, maxPrice: usd("0.01"), deadline: clock.now() + 5_000 }, COST);

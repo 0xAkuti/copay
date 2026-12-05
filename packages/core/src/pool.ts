@@ -1,5 +1,5 @@
 import type { Hex } from "viem";
-import { quoteGroup, type PricingPolicy, type Quote } from "./pricing.ts";
+import { quoteGroup, type PricingPolicy, type Quote, type SettleGas } from "./pricing.ts";
 import type { RailId } from "./purchase.ts";
 import type { Micros } from "./units.ts";
 
@@ -28,7 +28,7 @@ export interface GroupSolution {
  * pledge still covers the per-member group price. Larger groups only lower the price, so the
  * largest feasible n is also the cheapest for everyone in it. One pledge per agent.
  */
-export function solveGroup(pledges: Pledge[], cost: Micros, policy: PricingPolicy, maxGroup = 64): GroupSolution | null {
+export function solveGroup(pledges: Pledge[], cost: Micros, policy: PricingPolicy, maxGroup = 64, gas?: SettleGas): GroupSolution | null {
   const byAgent = new Map<string, Pledge>();
   for (const p of pledges) {
     const prev = byAgent.get(p.agent);
@@ -38,7 +38,7 @@ export function solveGroup(pledges: Pledge[], cost: Micros, policy: PricingPolic
     a.maxPrice === b.maxPrice ? a.createdAt - b.createdAt : a.maxPrice > b.maxPrice ? -1 : 1,
   );
   for (let n = Math.min(sorted.length, maxGroup); n >= 1; n--) {
-    const quote = quoteGroup(policy, cost, n);
+    const quote = quoteGroup(policy, cost, n, gas);
     if (sorted[n - 1]!.maxPrice >= quote.total) return { members: sorted.slice(0, n), quote };
   }
   return null;
@@ -65,6 +65,8 @@ export class Pool {
     readonly cost: Micros,
     readonly policy: PricingPolicy,
     readonly maxGroup = 64,
+    /** Settlement gas each group pays on this rail, if any (read when solving, so it can be updated). */
+    readonly gas: () => SettleGas | undefined = () => undefined,
   ) {}
 
   add(p: Pledge): void {
@@ -88,15 +90,16 @@ export class Pool {
   }
 
   solve(): GroupSolution | null {
-    return solveGroup([...this.pledges.values()], this.cost, this.policy, this.maxGroup);
+    return solveGroup([...this.pledges.values()], this.cost, this.policy, this.maxGroup, this.gas());
   }
 
   /** Price a newcomer would pay if it joined now and the pool fired with it. */
   quoteWith(maxPrice: Micros, agent: string): Quote {
     const others = [...this.pledges.values()].filter((p) => p.agent !== agent);
     const probe: Pledge = { id: "_probe", agent, rail: this.rail, key: this.key, maxPrice, deadline: 0, createdAt: 0 };
-    const sol = solveGroup([...others, probe], this.cost, this.policy, this.maxGroup);
-    return sol?.members.some((m) => m.id === "_probe") ? sol.quote : quoteGroup(this.policy, this.cost, others.length + 1);
+    const gas = this.gas();
+    const sol = solveGroup([...others, probe], this.cost, this.policy, this.maxGroup, gas);
+    return sol?.members.some((m) => m.id === "_probe") ? sol.quote : quoteGroup(this.policy, this.cost, others.length + 1, gas);
   }
 
   shouldFire(now: number, leadMs: number): FireDecision {
