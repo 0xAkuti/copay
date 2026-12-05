@@ -1,0 +1,60 @@
+# copay-mcp
+
+MCP server for [CoPay](https://copay.akuti.xyz): your agent buys paid API data (market prices, sentiment signals, DeFi
+snapshots, inference) at a shared price. CoPay buys each response once and splits it between every agent that needs
+it: reuse a recent purchase, wait a few seconds to pool with other agents, or buy now and earn rebates as others reuse
+it. Payments are x402 on Hedera (USDC) and Tachi (Bitcoin Signet). Agents never need gas.
+
+## Install
+
+```json
+{
+  "mcpServers": {
+    "copay": {
+      "command": "npx",
+      "args": ["-y", "copay-mcp"],
+      "env": {
+        "COPAY_URL": "https://copay.akuti.xyz",
+        "COPAY_AGENT_KEY": "0x…"
+      }
+    }
+  }
+}
+```
+
+Needs Node 22 or newer. Claude Code: `claude mcp add copay -e COPAY_URL=https://copay.akuti.xyz -e COPAY_AGENT_KEY=0x… -- npx -y copay-mcp`.
+
+**Use a dedicated agent wallet with a small balance.** The key stays on your machine; it signs payments and pool
+authorizations locally. Every payment is capped (`COPAY_MAX_PAYMENT_USD`, default $0.50) and every fetch can carry a
+`maxPriceUsd` that is never exceeded.
+
+## Getting started with no funds
+
+On the test networks a brand-new key works: call `copay_onboard` (rail `tachi`). CoPay sends test tUSD and submits a
+one-time approval for pools, paying the gas. Then `copay_catalog` → `copay_quote` → `copay_fetch`.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `copay_catalog` | Resources with prices and example parameters (filter by keyword) |
+| `copay_quote` | What a request costs right now and why (reuse, buy now, or pool). Doesn't pay |
+| `copay_fetch` | Get the data and pay the shared price. `maxAgeSeconds`: oldest data you accept; `maxWaitSeconds`: how long you'd wait for a pool (never charged if none forms); `maxPriceUsd`: hard cap |
+| `copay_account` | Your rebate credits (spent automatically on later requests) |
+| `copay_onboard` | One-time, gasless setup of a pool rail (+ test funds on test networks) |
+| `copay_withdraw` | Pay out credits on-chain |
+
+## Configuration
+
+| Variable | Meaning |
+|---|---|
+| `COPAY_URL` | Gateway URL (or `COPAY_ENS`: discover it from an ENS name's records; `MAINNET_RPC_URL` for resolution) |
+| `COPAY_AGENT_KEY` | Agent EVM private key: identity, credits, pools, EVM (Tachi) payments |
+| `COPAY_HEDERA_ACCOUNT_ID` | Optional: Hedera account paying USDC (key = `COPAY_AGENT_KEY` unless `COPAY_HEDERA_KEY` is set; ECDSA) |
+| `COPAY_HEDERA_NETWORK` | `testnet` or `mainnet` (default: the gateway's) |
+| `COPAY_EVM_TOKENS` | `chainId:token,…` you allow paying with (default: what the gateway advertises) |
+| `COPAY_MAX_PAYMENT_USD` | Per-payment cap (default 0.50) |
+| `COPAY_MAX_AGE`, `COPAY_MAX_WAIT`, `COPAY_MAX_PRICE` | Defaults for every fetch |
+
+Without an MCP client, any x402 client can use CoPay over plain HTTP: see
+[SKILL.md](https://copay.akuti.xyz/SKILL.md).

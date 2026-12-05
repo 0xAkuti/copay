@@ -9,10 +9,12 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:contracts": "cd contracts && forge test"
+    "test:contracts": "cd contracts && forge test",
+    "build:mcp": "node apps/mcp/scripts/build-npm.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "esbuild": "0.28.2",
     "fast-check": "^4.11.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",

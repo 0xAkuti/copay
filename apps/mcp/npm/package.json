@@ -1,0 +1,19 @@
+{
+  "name": "copay-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for CoPay: AI agents buy paid x402 API data at a shared price (reuse, pools, rebates) on Hedera and Tachi.",
+  "keywords": ["mcp", "x402", "agents", "hedera", "tachi", "micropayments", "copay"],
+  "homepage": "https://copay.akuti.xyz",
+  "type": "module",
+  "bin": { "copay-mcp": "dist/copay-mcp.js" },
+  "files": ["dist", "README.md"],
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@x402/core": "2.33.0",
+    "@x402/evm": "2.33.0",
+    "@x402/hedera": "2.33.0",
+    "viem": "^2.58.10",
+    "zod": "^4.6.7"
+  }
+}
