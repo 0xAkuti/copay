@@ -28,10 +28,19 @@ rebate credits as later agents reuse it. Payment is standard x402.
 
 ## Fastest path: MCP
 
+Runs locally (it signs payments with your key, which never leaves your machine). Needs Node ≥ 22 and pnpm:
+clone the CoPay repo, run \`pnpm install\` in it, then use **absolute paths** (MCP clients start servers from their
+own working directory):
+
 \`\`\`json
-{ "mcpServers": { "copay": { "command": "npx", "args": ["tsx", "apps/mcp/src/index.ts"],
+{ "mcpServers": { "copay": {
+  "command": "/abs/path/copay/node_modules/.bin/tsx", "args": ["/abs/path/copay/apps/mcp/src/index.ts"],
   "env": { "COPAY_URL": "${url}", "COPAY_AGENT_KEY": "0x…", "COPAY_HEDERA_ACCOUNT_ID": "0.0.…" } } } }
 \`\`\`
+
+\`COPAY_AGENT_KEY\` is your agent's EVM key (credits, pools, Tachi payments). \`COPAY_HEDERA_ACCOUNT_ID\` is the Hedera
+account that pays USDC (ECDSA key = \`COPAY_AGENT_KEY\` unless \`COPAY_HEDERA_KEY\` is set). Per-payment cap:
+\`COPAY_MAX_PAYMENT_USD\` (default 0.50).
 
 Tools: \`copay_catalog\` → \`copay_quote\` → \`copay_fetch\` (pays) · \`copay_account\` · \`copay_withdraw\`.
 

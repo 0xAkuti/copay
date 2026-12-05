@@ -48,9 +48,12 @@ Agents never need gas on either rail.
 **MCP** (Claude, Cursor, any MCP client): tools `copay_catalog`, `copay_quote`, `copay_fetch`, `copay_account`,
 `copay_withdraw`.
 
+It runs locally, next to your key. In a clone of this repo run `pnpm install`, then point the client at absolute paths
+(clients start MCP servers from their own working directory):
+
 ```json
 { "mcpServers": { "copay": {
-  "command": "node", "args": ["--import", "tsx", "/path/to/copay/apps/mcp/src/index.ts"],
+  "command": "/abs/path/copay/node_modules/.bin/tsx", "args": ["/abs/path/copay/apps/mcp/src/index.ts"],
   "env": { "COPAY_URL": "https://copay.akuti.xyz", "COPAY_AGENT_KEY": "0x…", "COPAY_HEDERA_ACCOUNT_ID": "0.0.…" }
 } } }
 ```
