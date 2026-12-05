@@ -19,7 +19,7 @@ export default function EconomicsPage() {
             </Heading>
             <p className="type-body mt-6 max-w-[36rem] text-ink-muted">
               For a $0.01 upstream call, three agents buying together each pay
-              {" "}{money(pooled.total)}, including CoPay’s fee. Buying alone
+              {" "}{money(pooled.total)}, including CoPay’s fee and excluding settlement gas. Buying alone
               through CoPay costs {money(separate.total)}.
             </p>
           </div>
@@ -47,7 +47,7 @@ export default function EconomicsPage() {
             </div>
             <p className="type-heading mt-6 tabular">{money(pooled.total)} each</p>
             <p className="type-small mt-2 text-ink-muted">
-              Default policy example. Amounts are rounded in micro-USD; this is not a live quote.
+              Default policy example, excluding settlement gas. Amounts are rounded in micro-USD; this is not a live quote.
             </p>
           </figure>
         </div>
@@ -82,9 +82,11 @@ export default function EconomicsPage() {
               share falls, earlier buyers receive the difference as credits.
             </p>
             <p className="type-body mt-4 text-ink-muted">
-              The cost-share floor is $0.002. Fees are 15% of the share, with a
-              $0.001 minimum. Rebates reduce acquisition costs, not fees. Once
-              the next share would fall below the floor, further rebates stop.
+              The cost-share floor is the higher of {money(DEFAULT_POLICY.priceFloor)} or
+              {" "}{(DEFAULT_POLICY.floorBps ?? 0) / 100}% of acquisition cost, capped at that cost.
+              Fees are {DEFAULT_POLICY.feeBps / 100}% of the share, with a {money(DEFAULT_POLICY.feeMin)} minimum.
+              Rebates reduce acquisition costs; fees and settlement gas are not rebated.
+              Once the next share would fall below the floor, further rebates stop.
             </p>
           </div>
           <div className="col-span-full md:col-span-6 md:col-start-7">

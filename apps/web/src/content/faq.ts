@@ -1,3 +1,5 @@
+import { DEFAULT_POLICY, money } from "@/lib/pricing";
+
 export const faqPage = {
   heading: "Good questions. Clear boundaries.",
   lead: "How CoPay shares purchases, calculates credits, and keeps each request within an agent’s limits. The current implementation runs on testnets.",
@@ -51,11 +53,11 @@ export const faqGroups = [
     items: [
       {
         question: "How are prices calculated?",
-        answer: "The default policy divides acquisition cost by the number of buyers, rounding up to micro-USD. Shared cost has a $0.002 floor. Each buyer also pays 15% of its cost share, with a $0.001 minimum fee. A lone buyer pays the upstream cost plus fee. The calculator uses these same pricing functions; actual offers depend on the resource and gateway policy.",
+        answer: `The default policy divides acquisition cost by the number of buyers, rounding up to micro-USD. The cost-share floor is the higher of ${money(DEFAULT_POLICY.priceFloor)} or ${(DEFAULT_POLICY.floorBps ?? 0) / 100}% of acquisition cost, capped at that cost. Each buyer also pays ${DEFAULT_POLICY.feeBps / 100}% of its share, with a ${money(DEFAULT_POLICY.feeMin)} minimum fee. Pool quotes include a share of settlement gas where applicable; this site’s numeric illustrations exclude it. Actual offers depend on the resource and gateway policy.`,
       },
       {
         question: "Who receives the benefit from reuse?",
-        answer: "Earlier consumers receive the reduction in their acquisition-cost shares as credits on CoPay’s ledger. Fees are not refunded. Once the next share would fall below the price floor, rebates stop. CoPay keeps its service fees and any margin from later sales at the floor.",
+        answer: "Earlier consumers receive the reduction in their acquisition-cost shares as credits on CoPay’s ledger. Fees and settlement gas are not refunded. Once the next share would fall below the price floor, rebates stop. CoPay keeps its service fees and any margin from later sales at the floor.",
       },
       {
         question: "Can credits be used or withdrawn?",

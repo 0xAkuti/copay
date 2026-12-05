@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { DEFAULT_POLICY, EXAMPLE_COST, money, quoteGroup, quoteJoin } from "@/lib/pricing";
+import { DEFAULT_POLICY, EXAMPLE_COST, floorFor, money, quoteGroup, quoteJoin, rebateHorizon } from "@/lib/pricing";
 
 export function PoolCalculator() {
   const [agents, setAgents] = useState(3);
@@ -56,8 +56,9 @@ export function PoolCalculator() {
           </div>
         </fieldset>
         <p className="type-body text-ink-muted">
-          For matching requests: a cost share plus a 15% fee, with a $0.001
-          minimum fee. Shared cost has a $0.002 floor. Amounts use six decimal places.
+          For matching requests: a cost share plus a {DEFAULT_POLICY.feeBps / 100}% fee,
+          with a {money(DEFAULT_POLICY.feeMin)} minimum fee. The cost-share floor for
+          this acquisition is {money(floorFor(DEFAULT_POLICY, cost))}. Amounts use six decimal places.
         </p>
       </div>
       <div
@@ -112,7 +113,8 @@ export function PoolCalculator() {
         </figure>
         <p className="type-small mt-6 text-ink-muted">
           Cost share: {money(quote.costPart)}. Fee: {money(quote.fee)}. This models a
-          simultaneous purchase, before existing credits or later rebates. Calculated with
+          simultaneous purchase, before existing credits or later rebates, excluding
+          settlement gas. Real pool quotes include gas where applicable. Calculated with
           CoPay’s default policy; this is not a live quote.
         </p>
       </div>
@@ -122,6 +124,8 @@ export function PoolCalculator() {
 
 /** Successive reuse purchases, calculated using the same policy as the gateway. */
 export function RebateTable() {
+  const horizon = rebateHorizon(DEFAULT_POLICY, EXAMPLE_COST);
+  const floor = floorFor(DEFAULT_POLICY, EXAMPLE_COST);
   return (
     <figure className="border border-line-soft bg-surface p-6">
       <figcaption className="type-ui mb-6">One $0.01 response, bought over time</figcaption>
@@ -151,9 +155,10 @@ export function RebateTable() {
         </table>
       </div>
       <p className="type-small mt-5 text-ink-muted">
-        From buyer 6 in this example, the $0.002 cost-share floor stops further
-        rebates. CoPay keeps service fees; earlier buyers’ fees do not change.
-        Credits are held on CoPay’s ledger until used or withdrawn.
+        Rebates continue through buyer {horizon} in this example. From buyer {horizon + 1},
+        the {money(floor)} cost-share floor stops further rebates. CoPay keeps service
+        fees; earlier buyers’ fees do not change. Credits are held on CoPay’s ledger
+        until used or withdrawn. Figures exclude settlement gas.
       </p>
     </figure>
   );

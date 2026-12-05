@@ -34,7 +34,7 @@ See `../../docs/security-intake.md` for the backend review and unresolved findin
 - `/`: pooling-first welcome page, matching-request comparison, reuse/resale flow, sample video.
 - `/how-it-works`: request journey, routing and permissions.
 - `/economics`: interactive equal-split calculator and separate freshness examples.
-- `/use-cases`: market data, weather and research examples.
+- `/use-cases`: BTC spot-price reuse, a pooled risk-report fixture, and the Hedera x402 demo.
 - `/faq`: accessible expandable answers.
 
 The shared-path logo, Archivo/Newsreader typography, monochrome tokens, halftone artwork, page transitions and sticky header come from the current Vite site. Global CSS is split by purpose in `src/styles`. Unused agency pages/content and old tooling are omitted. The skip link stays above the sticky header when focused.
@@ -64,6 +64,22 @@ The gateway keeps its existing JSON descriptor at `/`, API routes, and `/dashboa
 
 The CoPay wordmark, homepage and explainers now focus on shared acquisition, response reuse and rebate credits. The resale example uses successive buyers of a $0.01 response; fixed freshness-price tiers are replaced with the actual rebate schedule. The FAQ distinguishes implemented testnet features from seller-set resale/subletting, which is not implemented.
 
-The current calculations match `packages/core/src/pricing.ts`: a three-person pool for a $0.01 upstream costs $0.004334 per buyer including fees. With sequential reuse, buyer 6 pays $0.003 and no further rebates apply in that example. Ages affect eligibility, not a fixed discount schedule.
+The current calculations match `packages/core/src/pricing.ts`: a three-person pool for a $0.01 upstream costs $0.004334 per buyer including fees, before settlement gas. The default cost-share floor is the greater of 10% of upstream cost and $0.0005, capped at the upstream cost. With sequential reuse of the $0.01 example, buyer 11 pays $0.002 and no further rebates apply. Ages affect eligibility, not a fixed discount schedule.
 
 The migration baseline above records the previous site’s validation; its calculator descriptions refer to the previous before-fee model. The revised content passed TypeScript, production build, file-size and desktop/mobile browser checks.
+
+## Use-case evidence
+
+The revised examples are static walkthroughs, not live executions or provider offers. Their pricing uses the pure core functions.
+
+| Example | Repository basis | Boundary |
+| --- | --- | --- |
+| BTC spot-price reuse | `apps/gateway/src/feeds.ts` (`spot-price`) and `agents/src/fleet.ts` (trader/portfolio personas) | A worked sequence using the configured $0.01 notional demo cost and 15-second default accepted age. Retention is capped at 24 hours; it does not override a buyer’s age limit. Public feeds are opt-in. |
+| Two-agent risk-report pool | `apps/gateway/test/harness.ts` and `apps/gateway/test/sdk.test.ts` | Synthetic `btc-risk` fixture, `asset=DOGE`, $0.05 upstream cost, 30-second wait, $0.03 caps; asserted JOIN price $0.02875 each. The tests were read, not executed for this content edit. |
+| Hedera paid-feed reuse | `agents/src/hedera-e2e.ts` | Default resource `usevouch-price`, catalog-supplied parameters, 120-second age, sequential Alice/Bob/Carol/Alice requests. Expected decisions require an initially new purchase and eligible follow-ups. Current prices and availability are not asserted. |
+
+The Use Cases page is an interactive, simulated agent theatre: choose a scenario, play/pause, step through chapters, or inspect the request log. The default seven-frame story combines the SDK pool fixture with the core pool-to-HIT and OWNED behaviors (`packages/core/test/engine.test.ts`). It shows the near-deadline wait, one acquisition, settlement, a third buyer’s $0.019167 HIT, $0.008333 credit to each earlier buyer, and a free eligible reread. All amounts derive from core pricing. Timing is compressed; no API or payment runs. Scenario changes reset playback; hidden tabs pause it, and reduced-motion preferences disable moving packets and transitions. Previous illustrations remain on scenario selectors and homepage cards. Components and styles are split into files under 500 lines.
+
+A shared copay-mcp feature on Home and Use Cases links to the npm package and shows the launch command, Node requirement and six tools. These details were checked against the official npm registry README (version 0.1.1) on 2026-12-05; the package was not installed or executed.
+
+The header’s Try Examples menu links directly to each scenario. Playback supports 0.5×, 1×, 1.5× and 2× speeds, numbered chapters, and an expanded browser-viewport view. Expanding preserves the active frame and playback; collapsing or Escape restores focus and the page position. The frontend labels the research agent Chud; source fixtures may call that persona Carol.
