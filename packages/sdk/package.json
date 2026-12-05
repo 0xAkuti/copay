@@ -1,0 +1,30 @@
+{
+  "name": "@copay/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./payers": "./src/payers.ts"
+  },
+  "dependencies": {
+    "@x402/core": "2.33.0",
+    "viem": "^2.58.10"
+  },
+  "peerDependencies": {
+    "@x402/evm": "2.33.0",
+    "@x402/hedera": "2.33.0"
+  },
+  "peerDependenciesMeta": {
+    "@x402/evm": {
+      "optional": true
+    },
+    "@x402/hedera": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@x402/evm": "2.33.0",
+    "@x402/hedera": "2.33.0"
+  }
+}
