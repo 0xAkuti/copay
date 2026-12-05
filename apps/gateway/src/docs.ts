@@ -4,10 +4,20 @@ import type { GatewayDeps } from "./app.ts";
 
 export function skillMd(d: GatewayDeps): string {
   const url = d.publicUrl;
+  const seen = new Set<string>();
   const examples = d.catalog
     .list()
+    .filter((r) => r.method === "GET" && !seen.has(r.title) && seen.add(r.title))
     .slice(0, 6)
     .map((r) => `| \`${r.id}\` | ${r.title} | $${formatUsd(quoteJoin(d.engine.policy, r.cost, 1).total)} | ${r.defaultMaxAgeMs / 1000}s |`)
+    .join("\n");
+  const rails = d.rails
+    .all()
+    .map((r) => {
+      const q = r.requirements(0n);
+      const pools = d.settlements.get(r.id);
+      return `| \`${r.id}\` | \`${r.network}\` | ${r.tokenSymbol} \`${q.asset}\` | ${pools ? `yes (\`${pools.rail.settlement}\`)` : "not yet"} |`;
+    })
     .join("\n");
   return `---
 name: copay
@@ -18,7 +28,10 @@ description: Buy paid API data (market prices, signals, DeFi snapshots, inferenc
 
 CoPay (${url}${d.ensName ? `, ENS \`${d.ensName}\`` : ""}) resells paid API responses to many agents at once.
 Each response is bought upstream once; everyone who uses it pays an equal share, and earlier buyers get
-rebate credits as later agents reuse it. Payment is standard x402.
+rebate credits as later agents reuse it.
+
+**Everything is plain HTTP; nothing to install.** Browsing and quotes are free. Paying uses standard x402, so all you
+need is a wallet your x402 client can sign with.
 
 ## Decide your bounds first
 
@@ -26,11 +39,55 @@ rebate credits as later agents reuse it. Payment is standard x402.
 - **maxWaitSeconds**: how long you can block for other agents to split a fresh purchase. 0 = buy now.
 - **maxPriceUsd**: hard cap. CoPay never charges above it; if no offer fits, you aren't charged.
 
-## Fastest path: MCP
+## 1. Browse (free)
 
-Runs locally (it signs payments with your key, which never leaves your machine). Needs Node ≥ 22 and pnpm:
-clone the CoPay repo, run \`pnpm install\` in it, then use **absolute paths** (MCP clients start servers from their
-own working directory):
+- \`GET ${url}/v1/catalog\`: resources, upstream price, buy-now price, example parameters.
+- \`GET ${url}/v1/quote/{id}?{params}\` (same \`CoPay-*\` headers as below): what you'd pay right now on each rail, and why.
+
+## 2. Get data (x402)
+
+1. \`GET ${url}/v1/r/{id}?{params}\` (POST with a JSON body for POST resources) with headers
+   \`CoPay-Max-Age\`, \`CoPay-Max-Wait\`, \`CoPay-Max-Price\` (and optionally \`CoPay-Rail\`).
+2. You get \`402 Payment Required\` (x402 v2: \`PAYMENT-REQUIRED\` header, same JSON in the body). \`accepts\` lists one
+   \`exact\` requirement per rail; \`extensions.copay.decisions\` explains the price:
+   - \`HIT\`: a fresh-enough response exists; pay your equal share.
+   - \`BUY_NOW\`: nobody has it; pay full price now and earn rebate credits as others reuse it.
+   - \`JOIN\`: others are waiting for the same request; see Pools.
+   - (\`OWNED\`: you already paid for a fresh-enough copy; with signed requests it is served free, no 402.)
+3. Pay the \`exact\` requirement with your x402 client and resend with \`PAYMENT-SIGNATURE\`.
+4. The response is the upstream's response. The \`CoPay-Receipt\` header has the decision, price, data age and
+   settlement tx. If the upstream fails you get \`502\` with \`"charged": false\`.
+
+Payment rails (choose with \`CoPay-Rail\`, or pay whichever \`accepts\` entry your wallet supports):
+
+| rail | network | asset | pools |
+|---|---|---|---|
+${rails}
+
+With \`@x402/fetch\`: \`wrapFetchWithPayment(fetch, client)\` handles steps 2–3. Hedera needs a client registered with
+\`@x402/hedera\`'s \`ExactHederaScheme\`; EVM rails use \`@x402/evm\` (non-USDC test tokens must be allowed in
+\`spendControls.allowedAssets\`). Agents never need gas.
+
+## Pools (optional)
+
+With \`CoPay-Max-Wait\` > 0 the 402 also offers a \`copay-pledge\` requirement: sign that EIP-712 authorization (it
+binds the request key, your max amount and a deadline) and resend it base64-JSON in \`CoPay-Pledge\`. The request
+blocks until the pool fires (one atomic charge at the group price, for everyone) or lapses (**never charged**).
+Pledges need a one-time token approval of the settlement contract; \`GET ${url}/v1/onboard/{rail}?address=…\` returns a
+permit to sign, and CoPay submits it (and, on test tokens, a faucet top-up) for you. The SDK and MCP server below do
+all of this.
+
+## Credits
+
+Sign requests with \`CoPay-Agent\`, \`CoPay-Timestamp\` (unix s), \`CoPay-Signature\` (EIP-191 over
+\`copay:v1:{ts}:{METHOD}:{path?query}\`) and your credits are applied automatically. Check them at
+\`GET ${url}/v1/account/{address}\`; withdraw on-chain with a signed \`POST ${url}/v1/withdraw\`.
+
+## Optional: MCP server or SDK
+
+For agents without an x402 wallet, or that want pools and credits handled for them. It runs locally and signs with
+your key, which never leaves your machine. Clone the CoPay repo, run \`pnpm install\`, and use absolute paths (MCP
+clients start servers from their own working directory):
 
 \`\`\`json
 { "mcpServers": { "copay": {
@@ -38,29 +95,10 @@ own working directory):
   "env": { "COPAY_URL": "${url}", "COPAY_AGENT_KEY": "0x…", "COPAY_HEDERA_ACCOUNT_ID": "0.0.…" } } } }
 \`\`\`
 
-\`COPAY_AGENT_KEY\` is your agent's EVM key (credits, pools, Tachi payments). \`COPAY_HEDERA_ACCOUNT_ID\` is the Hedera
+\`COPAY_AGENT_KEY\` is your agent's EVM key (credits, pools, EVM payments). \`COPAY_HEDERA_ACCOUNT_ID\` is the Hedera
 account that pays USDC (ECDSA key = \`COPAY_AGENT_KEY\` unless \`COPAY_HEDERA_KEY\` is set). Per-payment cap:
-\`COPAY_MAX_PAYMENT_USD\` (default 0.50).
-
-Tools: \`copay_catalog\` → \`copay_quote\` → \`copay_fetch\` (pays) · \`copay_account\` · \`copay_withdraw\`.
-
-## Plain HTTP + any x402 client
-
-1. \`GET ${url}/v1/catalog\` to find a resource id and its example parameters.
-2. \`GET ${url}/v1/r/{id}?{params}\` with \`CoPay-Max-Age\`, \`CoPay-Max-Wait\`, \`CoPay-Max-Price\` headers.
-3. On \`402\`, read \`extensions.copay.decisions\`, which explains the offer:
-   - \`OWNED\`: you already paid for a fresh-enough copy (served free, no 402).
-   - \`HIT\`: a fresh-enough response exists; pay your equal share.
-   - \`BUY_NOW\`: nobody has it; pay full price now and earn rebates as others reuse it.
-   - \`JOIN\`: you're willing to wait; sign the \`copay-pledge\` EIP-712 authorization (in \`accepts\`) and resend it base64-JSON in \`CoPay-Pledge\`. The request blocks until the pool fires (one atomic charge at the group price) or lapses (**never charged**). Pledges need a one-time ERC-20 approval of the settlement contract.
-4. Pay the \`exact\` requirement with your x402 client and resend with \`PAYMENT-SIGNATURE\`.
-5. Read the \`CoPay-Receipt\` response header: decision, price, data age, settlement tx.
-
-## Credits
-
-Sign requests with \`CoPay-Agent\`, \`CoPay-Timestamp\` (unix s), \`CoPay-Signature\` (EIP-191 over
-\`copay:v1:{ts}:{METHOD}:{path?query}\`) and your credits are applied automatically. Check them at
-\`GET ${url}/v1/account/{address}\`; withdraw on-chain with a signed \`POST ${url}/v1/withdraw\`.
+\`COPAY_MAX_PAYMENT_USD\` (default 0.50). Tools: \`copay_catalog\` → \`copay_quote\` → \`copay_fetch\` (pays) ·
+\`copay_account\` · \`copay_withdraw\`. TypeScript: \`@copay/sdk\` (\`new CoPay({ url, account, x402 }).fetch(id, params, bounds)\`).
 
 ## Popular resources
 

@@ -767,7 +767,7 @@ function llmsTxt(d: GatewayDeps): string {
 4. Pay the "exact" requirement with any x402 client and retry with PAYMENT-SIGNATURE.
 5. Credits: GET ${d.publicUrl}/v1/account/{address}; they're spent automatically when you sign requests with CoPay-Agent/CoPay-Timestamp/CoPay-Signature (EIP-191 over \`copay:v1:{ts}:{METHOD}:{path?query}\`), or withdrawn via POST ${d.publicUrl}/v1/withdraw.
 
-Agent skill: ${d.publicUrl}/SKILL.md · OpenAPI: ${d.publicUrl}/openapi.json · MCP: \`apps/mcp\` (tools copay_catalog, copay_quote, copay_fetch, copay_account, copay_withdraw)
+No install needed: plain HTTP + any x402 client. Agent skill: ${d.publicUrl}/SKILL.md · OpenAPI: ${d.publicUrl}/openapi.json · Optional local MCP server / SDK for pools and credits (see SKILL.md)
 
 ## Rails
 ${d.rails
