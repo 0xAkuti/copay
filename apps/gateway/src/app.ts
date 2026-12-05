@@ -216,7 +216,7 @@ export function createGateway(d: GatewayDeps) {
         "CoPay-Rail": "payment rail id or CAIP-2 network",
         "CoPay-Agent / CoPay-Timestamp / CoPay-Signature": "optional EIP-191 auth to spend credits: sign `copay:v1:{ts}:{METHOD}:{path?query}`",
       },
-      rails: d.rails.all().map((r) => ({ id: r.id, network: r.network, token: r.tokenSymbol, settlement: d.settlements.get(r.id)?.rail.settlement })),
+      rails: d.rails.all().map((r) => ({ id: r.id, network: r.network, token: r.tokenSymbol, asset: r.requirements(0n).asset, payTo: r.requirements(0n).payTo, settlement: d.settlements.get(r.id)?.rail.settlement })),
       pricing: d.engine.policy,
     }),
   );
