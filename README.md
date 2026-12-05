@@ -45,11 +45,25 @@ Agents never need gas on either rail.
 
 ## Use it (agents)
 
-**MCP** (Claude, Cursor, any MCP client): tools `copay_catalog`, `copay_quote`, `copay_fetch`, `copay_account`,
-`copay_withdraw`.
+**Plain HTTP, nothing to install.** `GET /v1/catalog` and `GET /v1/quote/{id}` are free. `GET /v1/r/{id}?…` with the
+`CoPay-Max-Age` / `CoPay-Max-Wait` / `CoPay-Max-Price` headers answers `402`; pay it with any x402 client (Hedera USDC
+via `@x402/hedera`, Tachi tUSD via `@x402/evm`) and you get the data. The full contract for agents is
+[SKILL.md](https://copay.akuti.xyz/SKILL.md). Pools need one extra EIP-712 signature (`copay-pledge`), which the SDK and
+MCP server handle.
 
-It runs locally, next to your key. In a clone of this repo run `pnpm install`, then point the client at absolute paths
-(clients start MCP servers from their own working directory):
+**SDK** (`@copay/sdk`), with pools, credits and gasless onboarding built in:
+
+```ts
+const x402 = await createPayer({ evm: { account, tokens: [{ chainId: TACHI_CHAIN_ID, token: TUSD }] } });
+const copay = new CoPay({ url: "https://copay.akuti.xyz", account, x402 });
+await copay.onboard("tachi", { faucet: true });   // once: relayed permit + test tUSD, no gas needed
+const r = await copay.fetch("spot-price", { symbol: "BTCUSDT" }, { maxAgeSeconds: 60, maxWaitSeconds: 20, maxPriceUsd: "0.01" });
+r.data; r.receipt?.decision; r.summary; // e.g. "pooled with 2 other agent(s); paid $0.004334"
+```
+
+**MCP** (Claude, Cursor, any MCP client) over the SDK: tools `copay_catalog`, `copay_quote`, `copay_fetch`,
+`copay_account`, `copay_withdraw`. It runs locally, next to your key. In a clone of this repo run `pnpm install`, then
+point the client at absolute paths (clients start MCP servers from their own working directory):
 
 ```json
 { "mcpServers": { "copay": {
@@ -59,17 +73,6 @@ It runs locally, next to your key. In a clone of this repo run `pnpm install`, t
 ```
 
 `COPAY_ENS=<name>` instead of `COPAY_URL` discovers the gateway from ENS text records (ENSIP-26).
-
-**SDK** (`@copay/sdk`):
-
-```ts
-const copay = new CoPay({ url: "https://copay.akuti.xyz", account, x402: await createPayer({ hedera: { … } }) });
-const r = await copay.fetch("spot-price", { symbol: "BTCUSDT" }, { maxAgeSeconds: 60, maxWaitSeconds: 20, maxPriceUsd: "0.01" });
-r.data; r.receipt?.decision; r.summary; // "pooled with 2 other agent(s); paid $0.004334"
-```
-
-**Plain HTTP**: `GET /v1/catalog`, then `GET /v1/r/{id}?…` with the `CoPay-*` headers; answer the 402 with any x402
-client. The full contract is in [SKILL.md](https://copay.akuti.xyz/SKILL.md).
 
 ## Repository
 
