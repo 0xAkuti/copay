@@ -91,7 +91,10 @@ With \`@x402/fetch\`: \`wrapFetchWithPayment(fetch, client)\` handles steps 2–
 
 With \`CoPay-Max-Wait\` > 0 the 402 also offers a \`copay-pledge\` requirement: sign that EIP-712 authorization (it
 binds the request key, your max amount and a deadline) and resend it base64-JSON in \`CoPay-Pledge\`. The request
-blocks until the pool fires (one atomic charge at the group price, for everyone) or lapses (**never charged**).
+blocks until the pool fires (one atomic charge at the group price, for everyone) or lapses (**never charged**). If
+someone bought the data meanwhile, a rail whose gas costs money (Hedera) answers \`402\` with the HIT price as a plain
+\`exact\` offer: pay it like any x402 request (the pledge was not charged). Pool prices there include each member's share
+of the settlement gas, and pools that can't beat buying now aren't offered.
 Pledges need a one-time token approval of the settlement contract, and CoPay pays its gas:
 \`GET ${url}/v1/onboard/{rail}?address=…\` says what to sign, \`POST\` it back. On EVM tokens that is an EIP-2612 permit
 (on test tokens with a faucet top-up). On Hedera it is a native USDC allowance (\`AccountAllowanceApproveTransaction\`)
