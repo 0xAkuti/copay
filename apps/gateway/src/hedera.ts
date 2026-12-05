@@ -1,8 +1,9 @@
-import { AccountId, TokenId, TransferTransaction, type Client } from "@hiero-ledger/sdk";
+import { AccountAllowanceApproveTransaction, AccountId, Hbar, PublicKey, TokenId, Transaction, TransferTransaction, type Client } from "@hiero-ledger/sdk";
 import { x402Client } from "@x402/core/client";
 import { wrapFetchWithPayment } from "@x402/fetch";
 import { PrivateKey, createClientHederaSigner } from "@x402/hedera";
 import { ExactHederaScheme } from "@x402/hedera/exact/client";
+import { OnboardingError, type NativeOnboarding } from "./onboard.ts";
 import type { Fetcher } from "./upstream.ts";
 
 export type HederaNet = "testnet" | "mainnet";
@@ -85,5 +86,104 @@ export function hederaUsdcPayout(o: { net: HederaNet; client: Client; from: stri
     const receipt = await tx.getReceipt(o.client);
     if (receipt.status.toString() !== "SUCCESS") throw new Error(`transfer ${receipt.status.toString()}`);
     return tx.transactionId.toString();
+  };
+}
+
+/**
+ * Gasless pool onboarding on Hedera. USDC has no permit, so the agent signs a native allowance
+ * (AccountAllowanceApproveTransaction: its USDC, spender = the settlement contract) whose
+ * transaction id names CoPay as fee payer; CoPay checks it, co-signs and submits, paying the HBAR.
+ * The agent needs an ECDSA account whose EVM address is its key's address (the pledge signer).
+ */
+export function hederaOnboarding(o: {
+  net: HederaNet;
+  client: Client;
+  feePayer: string;
+  settlement: string;
+  fetcher?: Fetcher;
+  nodes?: string[];
+  maxFeeHbar?: number;
+  maxPerHour?: number;
+  /** USDC an agent must hold before CoPay pays for its approval (micro-USDC, default 0.10). */
+  minUsdc?: bigint;
+}): NativeOnboarding {
+  const minUsdc = o.minUsdc ?? 100_000n;
+  const fetcher = o.fetcher ?? fetch;
+  const mirror = HEDERA[o.net].mirror;
+  const usdc = HEDERA[o.net].usdc;
+  const nodes = o.nodes ?? ["0.0.3", "0.0.4", "0.0.5"];
+  const maxFee = new Hbar(o.maxFeeHbar ?? 2);
+  const get = async <T>(path: string): Promise<T | undefined> => {
+    const r = await fetcher(`${mirror}${path}`);
+    return r.ok ? ((await r.json()) as T) : undefined;
+  };
+  let spender: string | undefined;
+  const spenderId = async () => {
+    spender ??= (await get<{ contract_id?: string }>(`/api/v1/contracts/${o.settlement}`))?.contract_id;
+    if (!spender) throw new Error(`settlement ${o.settlement} not found on the mirror node`);
+    return spender;
+  };
+  const accountOf = async (evm: string) => {
+    const a = await get<{ account?: string; evm_address?: string; key?: { _type?: string; key?: string }; balance?: { tokens?: Array<{ token_id: string; balance: number }> } }>(`/api/v1/accounts/${evm}`);
+    if (!a?.account) throw new OnboardingError(`no Hedera account has EVM address ${evm}; create one with this ECDSA key (e.g. send it HBAR) first`);
+    if (a.evm_address?.toLowerCase() !== evm.toLowerCase() || a.key?._type !== "ECDSA_SECP256K1" || !a.key.key)
+      throw new OnboardingError(`${a.account} must be an ECDSA account whose EVM address is ${evm} (pools charge the address that signs pledges)`);
+    return { id: a.account, key: a.key.key, usdc: a.balance?.tokens?.find((t) => t.token_id === usdc) };
+  };
+
+  return {
+    kind: "hedera",
+    faucet: false,
+    maxPerHour: o.maxPerHour,
+    explorerTx: (id: string) => `${HEDERA[o.net].explorer}/transaction/${id}`,
+    async prepare(owner: string) {
+      const [acct, sp] = await Promise.all([accountOf(owner), spenderId()]);
+      const al = await get<{ allowances?: Array<{ amount?: number }> }>(`/api/v1/accounts/${acct.id}/allowances/tokens?spender.id=${sp}&token.id=${usdc}`);
+      return {
+        kind: "hedera-allowance",
+        account: acct.id,
+        token: usdc,
+        spender: sp,
+        spenderEvm: o.settlement,
+        amount: "1000000000",
+        feePayer: o.feePayer,
+        nodeAccountIds: nodes,
+        maxTransactionFeeHbar: maxFee.toBigNumber().toNumber(),
+        associated: !!acct.usdc,
+        balance: String(acct.usdc?.balance ?? 0),
+        allowance: String(al?.allowances?.[0]?.amount ?? 0),
+        faucet: false,
+        instructions:
+          `Build an AccountAllowanceApproveTransaction: approveTokenAllowance(${usdc}, ${acct.id}, ${sp}, amount), transaction id generated for fee payer ${o.feePayer}, ` +
+          `node ids ${nodes.join(",")}, max fee ${maxFee.toString()}; freeze, sign with your key, and POST {address, transaction: base64(bytes)} here within 2 minutes. CoPay pays the HBAR fee. ` +
+          `USDC itself comes from your wallet (testnet: faucet.circle.com).`,
+      };
+    },
+    async submit(owner: string, transactionBase64: string): Promise<string> {
+      const [acct, sp] = await Promise.all([accountOf(owner), spenderId()]);
+      let tx: Transaction;
+      try {
+        tx = Transaction.fromBytes(Buffer.from(transactionBase64, "base64"));
+      } catch (e) {
+        throw new OnboardingError(`transaction does not decode: ${(e as Error).message}`);
+      }
+      // Only an allowance of the agent's own USDC to the settlement contract, nothing else, at a bounded fee.
+      if (!(tx instanceof AccountAllowanceApproveTransaction)) throw new OnboardingError("expected an AccountAllowanceApproveTransaction");
+      if (tx.transactionId?.accountId?.toString() !== o.feePayer) throw new OnboardingError(`the transaction id must name fee payer ${o.feePayer}`);
+      if (tx.hbarApprovals.length || tx.tokenNftApprovals.length || tx.tokenApprovals.length !== 1) throw new OnboardingError("exactly one token allowance expected");
+      const a = tx.tokenApprovals[0]!;
+      if (a.tokenId.toString() !== usdc) throw new OnboardingError(`token must be USDC ${usdc}`);
+      if (a.ownerAccountId?.toString() !== acct.id) throw new OnboardingError(`owner must be your account ${acct.id}`);
+      if (a.spenderAccountId?.toString() !== sp) throw new OnboardingError(`spender must be the settlement contract ${sp}`);
+      if (tx.maxTransactionFee && tx.maxTransactionFee.toTinybars().greaterThan(maxFee.toTinybars())) throw new OnboardingError(`max fee above ${maxFee.toString()}`);
+      if (!PublicKey.fromStringECDSA(acct.key).verifyTransaction(tx)) throw new OnboardingError(`not signed by ${acct.id}'s key`);
+      // Each approval costs CoPay about $0.05 in HBAR: only for agents that can actually pay into pools.
+      if (BigInt(acct.usdc?.balance ?? 0) < minUsdc) throw new OnboardingError(`hold at least ${Number(minUsdc) / 1e6} USDC (${usdc}) first`);
+      await tx.signWithOperator(o.client);
+      const res = await tx.execute(o.client);
+      const receipt = await res.getReceipt(o.client);
+      if (receipt.status.toString() !== "SUCCESS") throw new Error(`allowance ${receipt.status.toString()}`);
+      return res.transactionId.toString();
+    },
   };
 }

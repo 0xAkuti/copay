@@ -29,7 +29,7 @@ import type { Hex } from "viem";
 import { createGateway } from "./app.ts";
 import { HcsMirror, hederaClient } from "./hcs.ts";
 import { Store } from "./store.ts";
-import { HEDERA, facilitatorFeePayer, hederaUpstreamFetch, hederaUsdcPayout, mirrorResolver, type HederaNet } from "./hedera.ts";
+import { HEDERA, facilitatorFeePayer, hederaOnboarding, hederaUpstreamFetch, hederaUsdcPayout, mirrorResolver, type HederaNet } from "./hedera.ts";
 import { EvmExactRail, HederaExactRail, Rails, type PaymentRail } from "./payments.ts";
 import { PUBLIC_FEEDS } from "./feeds.ts";
 import type { OnboardingRail } from "./onboard.ts";
@@ -82,6 +82,8 @@ if (hederaDep && !hederaDep.tokenIsTestUSD) {
   // Pools settle through CoPaySettlement over the same USDC (via its ERC-20 facade).
   const t = transportFor(hederaNet, key);
   settlements.set(H.rail, new SettlementClient({ id: H.rail, chainId: hederaDep.chainId, settlement: hederaDep.settlement, token: hederaDep.token, tokenSymbol: "USDC", decimals: 6 }, t));
+  // Agents approve it gaslessly: they sign a native allowance, CoPay pays the HBAR fee.
+  onboarding.set(H.rail, hederaOnboarding({ net, client: hedera, feePayer: hederaAccount, settlement: hederaDep.settlement, maxPerHour: Number(env("ONBOARD_MAX_PER_HOUR", "30")) }));
 }
 
 // Tachi: EIP-3009 exact, CoPay facilitates; pools via the same settlement contract.
