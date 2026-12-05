@@ -8,8 +8,8 @@
  *   MAINNET_RPC_URL           Ethereum RPC for ENS resolution (default: public node)
  *   COPAY_AGENT_KEY           agent EVM private key (credits, pledges, EVM payments)
  *   COPAY_HEDERA_ACCOUNT_ID   Hedera account paying USDC (key defaults to COPAY_AGENT_KEY; set COPAY_HEDERA_KEY to override)
- *   COPAY_HEDERA_NETWORK      testnet | mainnet (default testnet)
- *   COPAY_EVM_TOKENS          comma list of chainId:token to allow paying with (e.g. Tachi tUSD)
+ *   COPAY_HEDERA_NETWORK      testnet | mainnet (default: the gateway's)
+ *   COPAY_EVM_TOKENS          comma list of chainId:token to allow paying with (default: the EVM tokens the gateway advertises)
  *   COPAY_MAX_PAYMENT_USD     per-payment cap (default 0.50)
  *   COPAY_MAX_AGE / COPAY_MAX_WAIT / COPAY_MAX_PRICE   defaults for every fetch
  */
@@ -30,19 +30,23 @@ const url =
   (await discoverCoPay(createPublicClient({ chain: mainnet, transport: http(env.MAINNET_RPC_URL ?? "https://ethereum-rpc.publicnode.com") }), env.COPAY_ENS!)).gatewayUrl;
 const key = env.COPAY_AGENT_KEY as Hex | undefined;
 const account = key ? privateKeyToAccount(key) : undefined;
-const tokens = (env.COPAY_EVM_TOKENS ?? "")
-  .split(",")
-  .filter(Boolean)
-  .map((s) => {
-    const [chainId, token] = s.split(":");
-    return { chainId: Number(chainId), token: token! };
-  });
+// What the gateway accepts: pay any EVM token it advertises (unless COPAY_EVM_TOKENS narrows it) and use its Hedera network.
+const advertised = ((await fetch(url.replace(/\/$/, "") + "/").then((r) => (r.ok ? r.json() : {}), () => ({}))) as { rails?: Array<{ network: string; asset?: string }> }).rails ?? [];
+const tokens = env.COPAY_EVM_TOKENS
+  ? env.COPAY_EVM_TOKENS.split(",")
+      .filter(Boolean)
+      .map((s) => {
+        const [chainId, token] = s.split(":");
+        return { chainId: Number(chainId), token: token! };
+      })
+  : advertised.filter((r) => r.network.startsWith("eip155:") && r.asset).map((r) => ({ chainId: Number(r.network.slice(7)), token: r.asset! }));
+const hederaNetwork = env.COPAY_HEDERA_NETWORK ?? advertised.find((r) => r.network.startsWith("hedera:"))?.network.slice(7) ?? "testnet";
 
 const x402 =
   env.COPAY_HEDERA_ACCOUNT_ID || (account && tokens.length)
     ? await createPayer({
         hedera: env.COPAY_HEDERA_ACCOUNT_ID
-          ? { accountId: env.COPAY_HEDERA_ACCOUNT_ID, privateKeyHex: env.COPAY_HEDERA_KEY ?? key!, network: (env.COPAY_HEDERA_NETWORK as "mainnet") ?? "testnet" }
+          ? { accountId: env.COPAY_HEDERA_ACCOUNT_ID, privateKeyHex: env.COPAY_HEDERA_KEY ?? key!, network: hederaNetwork as "testnet" | "mainnet" }
           : undefined,
         evm: account && tokens.length ? { account, tokens } : undefined,
         maxPerPaymentAtomic: toMicros(env.COPAY_MAX_PAYMENT_USD ?? "0.50").toString(),
