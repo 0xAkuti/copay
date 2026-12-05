@@ -34,4 +34,4 @@ forge test --match-path 'test/fork/*' --fork-url hedera_mainnet   # Hedera mainn
 
 ## Tachi Signet funding
 
-Tachi gas is paid in sats held on Tachi's ledger. There is no faucet: signet BTC goes into a Taurus vault and comes out on the ledger. `packages/rails/scripts/tachi-fund.ts` runs this in resumable stages (`address` → `l1` → `deposit` → `register` → `transfer` → `status`), using `TACHI_FUNDER_MNEMONIC` from `../.secrets/keys.env`. Deployed on Signet: settlement `0xddD68dE0cedc18587B25a05520F1D501693Ac6cC`, tUSD `0x9aa1ec39D756152A014b7bD3187fd2AfE84b3dFB` ([`deployments/tachi-signet.json`](deployments/tachi-signet.json)). A settle costs ~110 sats.
+Tachi gas is paid in sats held on Tachi's ledger. There is no faucet: signet BTC goes into a Taurus vault and comes out on the ledger. `packages/rails/scripts/tachi-fund.ts` runs this in resumable stages (`address` → `l1` → `deposit` → `register` → `transfer` → `status`), using `TACHI_FUNDER_MNEMONIC` from `../.secrets/keys.env`. The active Signet deployment is in [`deployments/tachi-signet.json`](deployments/tachi-signet.json). A settle costs ~110 sats.
