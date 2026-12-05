@@ -6,6 +6,7 @@ import { Section } from "@/components/ui/Section";
 import { ButtonLink } from "@/components/ui/Button";
 import { RequestFlow } from "@/components/product/RequestFlow";
 import { UseCaseCards } from "@/components/product/UseCaseCards";
+import { McpFeature } from "@/components/product/McpFeature";
 import { ResponseReuse } from "@/components/product/ResponseReuse";
 import { sharingModes, sharedJourney } from "@/content/home";
 import { ctaBands } from "@/content/site";
@@ -48,7 +49,7 @@ export default function HomePage() {
           ))}
         </div>
         <p className="type-small mt-6 text-ink-muted">
-          Example using CoPay’s default fee and price floor. Pooling requires
+          Example using CoPay’s default fee and price floor, before settlement gas. Pooling requires
           compatible requests, sufficient budgets, and a supported settlement rail.
         </p>
       </Section>
@@ -136,13 +137,14 @@ export default function HomePage() {
             Common ground.
           </Heading>
           <p className="type-lead col-span-full text-ink-muted md:col-span-5">
-            Market snapshots, forecasts, and research results can serve more
-            than one task. Start where agents need the same data and providers
-            permit it to be shared.
+            Follow a BTC spot-price request, a shared risk-report test, and a
+            paid Hedera feed. Each example shows the request, the CoPay
+            decision, and what another agent can reuse.
           </p>
         </div>
         <UseCaseCards />
       </Section>
+      <McpFeature />
       <Section aria-labelledby="boundaries-heading" space="tight">
         <div className="grid-page gap-y-6">
           <Heading
