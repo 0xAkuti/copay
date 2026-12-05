@@ -29,7 +29,7 @@ afterAll(() => h?.stop());
 describe("CoPay MCP server", () => {
   it("exposes the agent tools", async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["copay_account", "copay_catalog", "copay_fetch", "copay_quote", "copay_withdraw"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["copay_account", "copay_catalog", "copay_fetch", "copay_onboard", "copay_quote", "copay_withdraw"]);
     expect(client.getInstructions()).toMatch(/maxAgeSeconds/);
   });
 
@@ -44,6 +44,12 @@ describe("CoPay MCP server", () => {
     const again = await call("copay_fetch", { resource: "btc-risk", params: { asset: "BTC" }, maxAgeSeconds: 60 });
     expect(again.content[0]!.text).toMatch(/^already yours/);
     expect((await call("copay_account")).content[0]!.text).toContain('"tachi":"0"');
+  });
+
+  it("onboards gaslessly on a pool rail", async () => {
+    const r = await call("copay_onboard", { rail: "tachi" });
+    expect(r.isError).toBeFalsy();
+    expect(r.content[0]!.text).toMatch(/^Onboarded on tachi\.\n(faucet: 0x[0-9a-f]+\n)?permit: 0x[0-9a-f]{64}$/);
   });
 
   it("reports a price cap it cannot meet as a tool error, without paying", async () => {

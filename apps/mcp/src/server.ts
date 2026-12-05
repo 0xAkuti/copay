@@ -109,6 +109,26 @@ export function createCoPayMcp(copay: CoPay, info = { name: "copay", version: "0
   );
 
   server.registerTool(
+    "copay_onboard",
+    {
+      title: "Set up a CoPay payment rail",
+      description:
+        "One-time and gasless: approve CoPay's pool settlement contract on a rail (needed to join pools) and, on test networks, receive test funds. " +
+        "CoPay submits the transactions and pays the gas; you only sign. Use it first on 'tachi' if you have no funds there.",
+      inputSchema: {
+        rail: z.string().default("tachi").describe("Rail id with pools, e.g. tachi"),
+        faucet: z.boolean().default(true).describe("Also request test tokens (test networks only)"),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async ({ rail, faucet }) => {
+      const r = await copay.onboard(rail, { faucet });
+      const links = Object.entries(r.explorer ?? r.txs).map(([k, v]) => `${k}: ${v}`);
+      return text(`Onboarded on ${rail}.${links.length ? `\n${links.join("\n")}` : " Nothing to do."}`, r as unknown as Record<string, unknown>);
+    },
+  );
+
+  server.registerTool(
     "copay_withdraw",
     {
       title: "Withdraw CoPay credits",
