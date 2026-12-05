@@ -11,6 +11,7 @@ limitations. Status: hackathon build on testnets.
 | BUY_NOW / HIT on Tachi | an x402 `exact` EIP-3009 `transferWithAuthorization` | the exact amount it signed, once (nonce), before `validBefore` |
 | JOIN (pool) | an EIP-712 `Authorization(key, maxAmount, deadline, nonce)` for `CoPaySettlement` | `maxAmount`, only for that request key, only before `deadline`, once |
 | Onboarding (Tachi) | an EIP-2612 permit for `CoPaySettlement` | nothing by itself: the contract can only move funds with a matching `Authorization` |
+| Onboarding (Hedera) | a USDC allowance for `CoPaySettlement` (HAPI, CoPay as fee payer) | the same. CoPay only co-signs an allowance of the agent's own USDC to the settlement contract, with a bounded fee |
 
 On top of that:
 
@@ -49,7 +50,7 @@ network, with loopback-only local ports.
 **Spending limits on CoPay's side:** upstream purchases are capped per payment (`BAZAAR_MAX_COST_USD`, default
 $0.25) and every upstream must be in the catalog (Blocky402 bazaar on the same network, or the built-in feeds).
 Gasless onboarding is limited to one per address per 10 minutes and 30 per hour in total (`ONBOARD_MAX_PER_HOUR`), so
-nobody can drain the relayer's gas.
+nobody can drain the relayer's gas. On Hedera (≈ $0.05 per approval) the agent must also hold at least 0.10 USDC.
 
 **For mainnet** the single COPAY key should be split: a relayer key with only gas, a treasury that is not the hot
 key (`setTreasury`), and an owner key kept offline (`setOwner`), so a server compromise exposes at most the gas balance

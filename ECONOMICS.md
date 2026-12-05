@@ -60,6 +60,7 @@ paid $0.0102 for one $0.0032 purchase: **$0.007 profit**, and agents 2 and 3 sav
 |---|---|
 | Demo fleet (`agents/src/fleet.ts`, 4 personas, local) | agents save **34–72%** vs buying alone; CoPay profit ≈ **25% of upstream spend** |
 | Live Hedera testnet (`agents/src/hedera-e2e.ts`) | $0.0032 upstream → $0.0102 collected from 3 agents, $0.007 profit |
+| Live Hedera pool (`agents/src/hedera-pool.ts`) | 3 agents onboard gaslessly, then a pool of 3 settles in one transaction over testnet USDC: $0.007667 each for a $0.02 purchase (buy-now: $0.023) |
 | Live Tachi Signet (`agents/src/tachi-e2e.ts`) | buy-now $0.0115, HIT $0.006, pool of 2 settled in one transaction, lapsed pool not charged |
 
 The live P&L is at [`/v1/stats`](https://copay.akuti.xyz/v1/stats) and the [dashboard](https://copay.akuti.xyz/dashboard).
@@ -75,6 +76,8 @@ topic, so the P&L below can be recomputed by anyone from the mirror node.
 | Hedera transaction fees (agent payments, upstream payments) | the Blocky402 facilitator | $0 to CoPay |
 | HCS audit messages | CoPay | ≈ $0.0001 per message, batched up to 40 entries every 10 s |
 | Tachi gas (EIP-3009 payments, pool settlements, gasless onboarding) | CoPay's relayer, in sats | ≈ 1 sat per 1k gas; a pool settlement ≈ 110 sats |
+| Hedera pool settlements (`CoPaySettlement` via JSON-RPC) | CoPay, in HBAR | ≈ 215k gas for 3 members ≈ 0.41 HBAR ≈ $0.018 |
+| Hedera gasless onboarding (USDC allowance, CoPay as fee payer) | CoPay, in HBAR | ≈ $0.05 per agent, once |
 
 `profit = cash in − costs − payouts − outstanding credits`. Credits CoPay owes count against profit until spent or
 withdrawn, so the number is never flattered by unpaid rebates.

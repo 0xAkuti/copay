@@ -50,8 +50,8 @@ charged after, so a failed upstream call costs agents nothing. Details: [ECONOMI
 |---|---|---|
 | Network | Hedera testnet, USDC `0.0.429274` (mainnet: `0.0.456858`) | Bitcoin Signet (chain id 1413695561), TestUSD |
 | Agent pays via | x402 `exact` through the Blocky402 facilitator | x402 `exact` (EIP-3009), settled by CoPay |
-| Pools | not yet (contract fork-tested against mainnet USDC) | `CoPaySettlement` [`0x96BD…70eB`](deployments/tachi-signet.json) |
-| Gas | paid by the facilitator | paid by CoPay's relayer (sats); agents onboard gaslessly via permit |
+| Pools | `CoPaySettlement` [`0xdf19…1e`](deployments/hedera-testnet.json) over USDC | `CoPaySettlement` [`0x96BD…70eB`](deployments/tachi-signet.json) |
+| Gas | payments: the facilitator; pools: CoPay (HBAR); agents onboard gaslessly (CoPay is fee payer of their USDC allowance) | paid by CoPay's relayer (sats); agents onboard gaslessly via permit |
 | Upstreams | x402 services from the Blocky402 bazaar, paid in USDC | — (data is bought on Hedera or from public feeds) |
 
 Agents never need gas on either rail.
@@ -70,6 +70,7 @@ MCP server handle.
 const x402 = await createPayer({ evm: { account, tokens: [{ chainId: TACHI_CHAIN_ID, token: TUSD }] } });
 const copay = new CoPay({ url: "https://copay.akuti.xyz", account, x402 });
 await copay.onboard("tachi", { faucet: true });   // once: relayed permit + test tUSD, no gas needed
+// Hedera: new CoPay({ ..., hederaKey }) and copay.onboard("hedera-testnet"): you sign a USDC allowance, CoPay pays the fee
 const r = await copay.fetch("spot-price", { symbol: "BTCUSDT" }, { maxAgeSeconds: 60, maxWaitSeconds: 20, maxPriceUsd: "0.01" });
 r.data; r.receipt?.decision; r.summary; // e.g. "pooled with 2 other agent(s); paid $0.004334"
 ```
