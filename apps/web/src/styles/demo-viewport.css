@@ -1,0 +1,52 @@
+.demo-view-control { padding-left: 24px; border-left: 1px solid var(--nf-line-soft); }
+.demo-expand-button {
+  align-items: center;
+  background: var(--nf-paper);
+  border: 1px solid var(--nf-line-soft);
+  border-radius: 50%;
+  color: var(--nf-ink);
+  cursor: pointer;
+  display: grid;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  width: 44px;
+}
+.demo-expand-button:hover { border-color: var(--nf-ink); }
+.demo-expand-button:focus-visible { outline: 2px solid var(--nf-ink); outline-offset: 3px; }
+.demo-expand-button svg { display: block; }
+.demo-viewport-dialog {
+  --demo-topbar-height: 64px;
+  background: var(--nf-paper);
+  border: 0;
+  color: var(--nf-ink);
+  height: 100dvh;
+  inset: 0;
+  margin: 0;
+  max-height: none;
+  max-width: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  width: 100%;
+}
+.demo-viewport-dialog::backdrop { background: var(--nf-paper); }
+.demo-viewport-dialog .agent-demo { border: 0; }
+.demo-viewport-dialog .demo-topline { position: sticky; top: 0; height: var(--demo-topbar-height); min-height: var(--demo-topbar-height); padding: 9px 24px; }
+.demo-viewport-dialog .demo-transport { position: relative; top: auto; }
+.demo-viewport-dialog .demo-player { min-height: calc(100dvh - var(--demo-topbar-height)); }
+@media (min-width: 761px) {
+  .demo-viewport-dialog .demo-player { display: flex; flex-direction: column; }
+  .demo-viewport-dialog .demo-topline,
+  .demo-viewport-dialog .demo-transport,
+  .demo-viewport-dialog .demo-scoreboard { flex-shrink: 0; }
+  .demo-viewport-dialog .agent-stage { display: flex; flex: 1; flex-direction: column; }
+  .demo-viewport-dialog .agent-stage-topline,
+  .demo-viewport-dialog .agent-stage-request { flex-shrink: 0; }
+  .demo-viewport-dialog .agent-stage-arena { flex: 1; height: auto; min-height: 420px; }
+}
+@media (max-width: 639px) {
+  .demo-view-control { padding-left: 12px; }
+  .demo-viewport-dialog { --demo-topbar-height: 100px; }
+  .demo-viewport-dialog .demo-topline { padding: 12px; }
+}
