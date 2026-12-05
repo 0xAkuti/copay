@@ -26,8 +26,8 @@ export interface NativeOnboarding {
   maxPerHour?: number;
   /** What the agent must sign, with its current allowance. Throws OnboardingError for bad input. */
   prepare(owner: Address): Promise<Record<string, unknown> & { allowance: string }>;
-  /** Check, co-sign and submit the agent's signed transaction; returns its transaction id. */
-  submit(owner: Address, transactionBase64: string): Promise<string>;
+  /** Check, co-sign and submit the agent's signed transaction; returns its id and what it cost CoPay (micro-USD). */
+  submit(owner: Address, transactionBase64: string): Promise<{ id: string; cost?: bigint }>;
   explorerTx(id: string): string;
 }
 
@@ -40,7 +40,14 @@ const COOLDOWN_MS = 10 * 60_000;
 
 export function mountOnboarding(
   app: Hono,
-  o: { settlements: Map<string, SettlementClient>; rails: Map<string, OnboardingRail>; now: () => number; log: (m: string, e?: Record<string, unknown>) => void },
+  o: {
+    settlements: Map<string, SettlementClient>;
+    rails: Map<string, OnboardingRail>;
+    now: () => number;
+    log: (m: string, e?: Record<string, unknown>) => void;
+    /** Book gas CoPay paid (micro-USD). */
+    bookCost?: (rail: string, amount: bigint, ref: string, tx: string) => void;
+  },
 ) {
   const recent = new Map<string, number>();
   const window = new Map<string, number[]>();
@@ -118,7 +125,8 @@ export function mountOnboarding(
       recent.set(`${railId}:${owner}`, o.now());
       used.push(o.now());
       try {
-        const id = await r.submit(owner, body.transaction!);
+        const { id, cost } = await r.submit(owner, body.transaction!);
+        if (cost) o.bookCost?.(railId, cost, `onboard:${owner}`, id);
         o.log("onboarded", { rail: railId, agent: owner, allowance: id });
         return c.json({ ok: true, txs: { allowance: id }, explorer: { allowance: r.explorerTx(id) } });
       } catch (e) {

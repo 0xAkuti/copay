@@ -106,6 +106,8 @@ export function hederaOnboarding(o: {
   maxPerHour?: number;
   /** USDC an agent must hold before CoPay pays for its approval (micro-USDC, default 0.10). */
   minUsdc?: bigint;
+  /** Converts the fee CoPay paid (tinybar) to micro-USD, to book it. */
+  tinybarCost?: (tinybar: bigint) => bigint | undefined;
 }): NativeOnboarding {
   const minUsdc = o.minUsdc ?? 100_000n;
   const fetcher = o.fetcher ?? fetch;
@@ -159,7 +161,7 @@ export function hederaOnboarding(o: {
           `USDC itself comes from your wallet (testnet: faucet.circle.com).`,
       };
     },
-    async submit(owner: string, transactionBase64: string): Promise<string> {
+    async submit(owner: string, transactionBase64: string) {
       const [acct, sp] = await Promise.all([accountOf(owner), spenderId()]);
       let tx: Transaction;
       try {
@@ -183,7 +185,65 @@ export function hederaOnboarding(o: {
       const res = await tx.execute(o.client);
       const receipt = await res.getReceipt(o.client);
       if (receipt.status.toString() !== "SUCCESS") throw new Error(`allowance ${receipt.status.toString()}`);
-      return res.transactionId.toString();
+      const id = res.transactionId.toString();
+      const fee = await res
+        .getRecord(o.client)
+        .then((r) => o.tinybarCost?.(BigInt(r.transactionFee.toTinybars().toString())))
+        .catch(() => undefined);
+      return { id, cost: fee };
+    },
+  };
+}
+
+/**
+ * What Hedera gas costs CoPay in USD, for booking settlements and pricing pools. HBAR fees are
+ * fixed in USD by the fee schedule and converted at the network's exchange rate, which the mirror
+ * node publishes; the gas price comes from JSON-RPC. Both are refreshed hourly.
+ *
+ * Settlement gas, measured on testnet: ~55k per transaction + ~53.5k per member (HTS transferFrom,
+ * nonce and daily-spend writes); a pool of 3 used 215,640 gas = 0.412 HBAR.
+ */
+export function hederaGas(o: { net: HederaNet; rpcUrl: string; fetcher?: Fetcher; now?: () => number; units?: { base: bigint; perMember: bigint } }) {
+  const fetcher = o.fetcher ?? fetch;
+  const now = o.now ?? Date.now;
+  const units = o.units ?? { base: 55_000n, perMember: 53_500n };
+  let usdPerHbarE8: bigint | undefined; // USD per HBAR × 1e8
+  let gasPrice: bigint | undefined; // weibar per gas
+  let at = 0;
+  const refresh = async () => {
+    const [rate, price] = await Promise.all([
+      fetcher(`${HEDERA[o.net].mirror}/api/v1/network/exchangerate`).then((r) => r.json() as Promise<{ current_rate: { cent_equivalent: number; hbar_equivalent: number } }>),
+      fetcher(o.rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_gasPrice", params: [] }) }).then(
+        (r) => r.json() as Promise<{ result: string }>,
+      ),
+    ]);
+    usdPerHbarE8 = (BigInt(rate.current_rate.cent_equivalent) * 1_000_000n) / BigInt(rate.current_rate.hbar_equivalent);
+    gasPrice = BigInt(price.result);
+    at = now();
+  };
+  const fresh = () => {
+    if (now() - at > 3_600_000) refresh().catch(() => undefined);
+  };
+  /** micro-USD for `gas` units at `price` weibar (1 HBAR = 1e18 weibar). */
+  const usd = (gas: bigint, price: bigint) => (gas * price * usdPerHbarE8!) / 10n ** 20n;
+  return {
+    refresh,
+    /** Gas a pool settlement costs, for pricing (undefined until the first refresh). */
+    settleGas(): { base: bigint; perMember: bigint } | undefined {
+      fresh();
+      if (!usdPerHbarE8 || !gasPrice) return undefined;
+      return { base: usd(units.base, gasPrice), perMember: usd(units.perMember, gasPrice) };
+    },
+    /** What a mined transaction cost, in micro-USD. */
+    receiptCost(r: { gasUsed: bigint; effectiveGasPrice?: bigint }): bigint | undefined {
+      fresh();
+      const price = r.effectiveGasPrice ?? gasPrice;
+      return usdPerHbarE8 && price ? usd(r.gasUsed, price) : undefined;
+    },
+    /** Tinybar amount in micro-USD (HAPI fees). */
+    tinybarCost(tinybar: bigint): bigint | undefined {
+      fresh();
+      return usdPerHbarE8 ? (tinybar * usdPerHbarE8) / 10n ** 10n : undefined;
     },
   };
 }

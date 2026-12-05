@@ -29,7 +29,7 @@ import type { Hex } from "viem";
 import { createGateway } from "./app.ts";
 import { HcsMirror, hederaClient } from "./hcs.ts";
 import { Store } from "./store.ts";
-import { HEDERA, facilitatorFeePayer, hederaOnboarding, hederaUpstreamFetch, hederaUsdcPayout, mirrorResolver, type HederaNet } from "./hedera.ts";
+import { HEDERA, facilitatorFeePayer, hederaGas, hederaOnboarding, hederaUpstreamFetch, hederaUsdcPayout, mirrorResolver, type HederaNet } from "./hedera.ts";
 import { EvmExactRail, HederaExactRail, Rails, type PaymentRail } from "./payments.ts";
 import { PUBLIC_FEEDS } from "./feeds.ts";
 import type { OnboardingRail } from "./onboard.ts";
@@ -78,12 +78,18 @@ rails.push(
 );
 const hederaNet = networkByName(net === "mainnet" ? "hedera-mainnet" : "hedera-testnet");
 const hederaDep = deployment(hederaNet.name);
+// Hedera gas costs real money (USD-pegged): book it, and price pool settlements into pool quotes.
+const hgas = hederaGas({ net, rpcUrl: hederaNet.rpcUrl });
+await hgas.refresh().catch((e) => log("hedera_gas_price_unavailable", { error: (e as Error).message }));
 if (hederaDep && !hederaDep.tokenIsTestUSD) {
   // Pools settle through CoPaySettlement over the same USDC (via its ERC-20 facade).
   const t = transportFor(hederaNet, key);
   settlements.set(H.rail, new SettlementClient({ id: H.rail, chainId: hederaDep.chainId, settlement: hederaDep.settlement, token: hederaDep.token, tokenSymbol: "USDC", decimals: 6 }, t));
   // Agents approve it gaslessly: they sign a native allowance, CoPay pays the HBAR fee.
-  onboarding.set(H.rail, hederaOnboarding({ net, client: hedera, feePayer: hederaAccount, settlement: hederaDep.settlement, maxPerHour: Number(env("ONBOARD_MAX_PER_HOUR", "30")) }));
+  onboarding.set(
+    H.rail,
+    hederaOnboarding({ net, client: hedera, feePayer: hederaAccount, settlement: hederaDep.settlement, maxPerHour: Number(env("ONBOARD_MAX_PER_HOUR", "30")), tinybarCost: hgas.tinybarCost }),
+  );
 }
 
 // Tachi: EIP-3009 exact, CoPay facilitates; pools via the same settlement contract.
@@ -112,7 +118,7 @@ setInterval(refreshCatalog, 15 * 60_000).unref();
 
 // Upstream URLs come from listings and submissions: only ever connect to public addresses.
 const upstream = new Upstream(hederaUpstreamFetch({ net, accountId: hederaAccount, privateKeyHex: key, maxPerPaymentAtomic: maxCost.toString(), baseFetch: publicFetch }), publicFetch);
-const engine = new CoPayEngine();
+const engine = new CoPayEngine({ settleGas: (rail) => (rail === H.rail ? hgas.settleGas() : undefined) });
 
 const store = new Store(env("COPAY_DB", join(process.cwd(), "data", "copay.sqlite"))!);
 const hcsFile = join(root, "deployments", `hcs-${net}.json`);
@@ -122,7 +128,7 @@ const hcsTopic =
 const audit = hcsTopic ? { hcsTopic, explorer: `${H.explorer}/topic/${hcsTopic}`, mirror: `${H.mirror}/api/v1/topics/${hcsTopic}/messages` } : undefined;
 
 // Restores persisted state into the engine before anything else listens to the ledger.
-const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, store, publicUrl, ensName: env("COPAY_ENS"), audit, maxWaitSeconds: Number(env("MAX_WAIT_SECONDS", "600")), mcpRegistryAuth: env("MCP_REGISTRY_AUTH"),
+const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, gasCost: (rail, r) => (rail === H.rail ? hgas.receiptCost(r) : undefined), store, publicUrl, ensName: env("COPAY_ENS"), audit, maxWaitSeconds: Number(env("MAX_WAIT_SECONDS", "600")), mcpRegistryAuth: env("MCP_REGISTRY_AUTH"),
   submissions: { network: H.caip2, usdcAsset: H.usdc, maxCost, probe: publicFetch, maxPerHour: Number(env("SUBMISSIONS_PER_HOUR", "30")) },
   log,
 });

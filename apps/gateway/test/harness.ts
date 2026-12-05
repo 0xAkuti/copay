@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { encodeFunctionData, type Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
-import { CoPayEngine, usd } from "@copay/core";
+import { CoPayEngine, usd, type SettleGas } from "@copay/core";
 import {
   SettlementClient,
   TACHI_CHAIN_ID,
@@ -51,7 +51,7 @@ async function waitForRpc(url: string) {
  * Anvil with Tachi's chain id + TestUSD + CoPaySettlement + a gateway with one EVM exact rail
  * ("tachi") and a fake upstream. Agents are funded and have approved the settlement contract.
  */
-export async function startHarness(agentNames: string[], opts: { store?: Store } = {}) {
+export async function startHarness(agentNames: string[], opts: { store?: Store; settleGas?: SettleGas; gasCostPerSettle?: bigint } = {}) {
   const port = 19_545 + Math.floor(Math.random() * 20_000);
   const rpc = `http://127.0.0.1:${port}`;
   const anvil = spawn("anvil", ["--port", String(port), "--chain-id", String(TACHI_CHAIN_ID), "--hardfork", "cancun", "--silent"], { stdio: "ignore" });
@@ -81,7 +81,7 @@ export async function startHarness(agentNames: string[], opts: { store?: Store }
 
   /** A gateway process over the same chain, clock and upstream (call again to simulate a restart). */
   const build = (store?: Store) => {
-    const engine = new CoPayEngine({ now: () => clock.t, fireLeadMs: 2_000 });
+    const engine = new CoPayEngine({ now: () => clock.t, fireLeadMs: 2_000, settleGas: () => opts.settleGas });
     const gw = createGateway({
       engine,
       rails: new Rails([new EvmExactRail({ id: "tachi", chainId: TACHI_CHAIN_ID, token: rail.token, tokenName: "CoPay Test USD", tokenSymbol: "tUSD", transport: relayer, now: () => clock.t })]),
@@ -89,6 +89,7 @@ export async function startHarness(agentNames: string[], opts: { store?: Store }
       upstream: new Upstream(fakeUpstream, fakeUpstream),
       settlements: new Map([["tachi", settlement]]),
       onboarding: new Map([["tachi", { tokenName: "CoPay Test USD", faucet: true, maxPerHour: 2 }]]),
+      gasCost: () => opts.gasCostPerSettle,
       store,
       publicUrl: BASE,
       now: () => clock.t,

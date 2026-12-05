@@ -22,6 +22,7 @@ import {
   toCharge,
   verifyAuthorization,
   type SignedAuthorization,
+  type TxReceipt,
 } from "@copay/rails";
 import type { PaymentRail, Rails } from "./payments.ts";
 import { dashboardHtml } from "./dashboard.ts";
@@ -43,6 +44,8 @@ export interface GatewayDeps {
   ensName?: string;
   /** Rails whose token supports gasless permit onboarding (and test faucets). */
   onboarding?: Map<string, OnboardingRail>;
+  /** What a settlement transaction cost CoPay in micro-USD, per rail (booked as `gas`); undefined = not booked. */
+  gasCost?: (rail: string, receipt: TxReceipt) => bigint | undefined;
   /** SQLite persistence: ledger, purchases, responses and counters survive restarts. */
   store?: Store;
   /** Public audit trail of the ledger (HCS topic). */
@@ -279,7 +282,11 @@ export function createGateway(d: GatewayDeps) {
       },
       audit: d.audit,
       rails: d.rails.all().map((r) => ({ id: r.id, network: r.network, token: r.tokenSymbol, asset: r.requirements(0n).asset, payTo: r.requirements(0n).payTo, settlement: d.settlements.get(r.id)?.rail.settlement })),
-      pricing: d.engine.policy,
+      pricing: {
+        ...d.engine.policy,
+        rule: "k-th consumer of a purchase pays max(ceil(C/k), max(floorBps×C, priceFloor)) + max(feeBps×share, feeMin); earlier consumers are rebated to the same share. Pool members also split the settlement gas where it costs money.",
+        poolSettlementGas: Object.fromEntries(d.rails.all().map((r) => [r.id, d.settlements.get(r.id) ? (d.engine.settleGas(r.id) ?? null) : undefined])),
+      },
     }),
   );
 
@@ -541,7 +548,7 @@ export function createGateway(d: GatewayDeps) {
     if (dec.kind === "OWNED") return serve(c, dec.purchase, { decision: "OWNED", rail: rail.id });
     if (dec.kind === "HIT") {
       try {
-        const rcpt = await s.settle(keccakId(`hit|${dec.purchase.id}|${agent}`), prep.key, dec.quote.total, [toCharge(auth, dec.quote.total)]);
+        const rcpt = await settle(s, keccakId(`hit|${dec.purchase.id}|${agent}`), prep.key, dec.quote.total, [toCharge(auth, dec.quote.total)]);
         const res = d.engine.commitHit(agent, dec.purchase.id, { cash: dec.quote.total, credit: 0n, tx: rcpt.hash });
         addSavings(rail.id, dec.purchase.cost + feeOf(d.engine, dec.purchase.cost), res.quote.total);
         return serve(c, dec.purchase, { decision: "HIT", via: "pledge", rail: rail.id, position: res.quote.position, paidUsd: formatUsd(res.quote.total), tx: rcpt.hash });
@@ -595,7 +602,7 @@ export function createGateway(d: GatewayDeps) {
       if (q.total > pl.maxPrice) continue;
       d.engine.poolFor(pl.rail, pl.key, m.resource.cost).remove(pl.id);
       try {
-        const rcpt = await s.settle(keccakId(`hit|${fresh.id}|${pl.agent}`), pl.key, q.total, [toCharge(pl.auth as SignedAuthorization, q.total)]);
+        const rcpt = await settle(s, keccakId(`hit|${fresh.id}|${pl.agent}`), pl.key, q.total, [toCharge(pl.auth as SignedAuthorization, q.total)]);
         const res = d.engine.commitHit(pl.agent, fresh.id, { cash: q.total, credit: 0n, tx: rcpt.hash });
         addSavings(pl.rail, fresh.cost + feeOf(d.engine, fresh.cost), res.quote.total);
         resolvePledge(pl.id, { status: "filled", via: "hit", purchaseId: fresh.id, quote: res.quote, tx: rcpt.hash });
@@ -615,6 +622,14 @@ export function createGateway(d: GatewayDeps) {
       }),
     );
     return checks.filter((m): m is Pledge => !!m);
+  }
+
+  /** Settle on-chain and book the gas it cost CoPay. */
+  async function settle(s: SettlementClient, ...args: Parameters<SettlementClient["settle"]>): Promise<TxReceipt> {
+    const rcpt = await s.settle(...args);
+    const cost = d.gasCost?.(s.rail.id, rcpt);
+    if (cost) d.engine.recordCost(s.rail.id, "gas", cost, `settle:${args[0]}`, rcpt.hash);
+    return rcpt;
   }
 
   async function runPools(): Promise<void> {
@@ -651,8 +666,10 @@ export function createGateway(d: GatewayDeps) {
           const purchaseIdSeed = `${pool.rail}|${pool.key}|${now()}|${attempt}`;
           const charges = members.map((m) => toCharge(m.auth as SignedAuthorization, quote.total));
           try {
-            const rcpt = await s.settle(keccakId(purchaseIdSeed), pool.key, quote.total * BigInt(members.length), charges);
-            const p = d.engine.commitGroup({ pool, members, cost: up.cost, ttlMs: first.resource.ttlMs, fetchedAt: now(), upstreamTx: up.tx, settleTx: rcpt.hash });
+            const rcpt = await settle(s, keccakId(purchaseIdSeed), pool.key, quote.total * BigInt(members.length), charges);
+            // Book exactly the gas share that was charged ({base: 0, perMember: share} reproduces it).
+            const gas = { base: 0n, perMember: quote.gas };
+            const p = d.engine.commitGroup({ pool, members, cost: up.cost, ttlMs: first.resource.ttlMs, fetchedAt: now(), upstreamTx: up.tx, settleTx: rcpt.hash, gas });
             remember(p, { resource: first.resource.id, status: up.status, contentType: up.contentType, body: up.body });
             const buyNow = p.cost + feeOf(d.engine, p.cost);
             for (const m of members) {
@@ -781,7 +798,8 @@ export function createGateway(d: GatewayDeps) {
   app.get("/SKILL.md", (c) => c.body(skillMd(d), 200, { "content-type": "text/markdown; charset=utf-8" }));
   app.get("/openapi.json", (c) => c.json(openapi(d)));
   app.get("/dashboard", (c) => c.html(dashboardHtml(d.name ?? "CoPay")));
-  if (d.onboarding?.size) mountOnboarding(app, { settlements: d.settlements, rails: d.onboarding, now, log });
+  if (d.onboarding?.size)
+    mountOnboarding(app, { settlements: d.settlements, rails: d.onboarding, now, log, bookCost: (rail, amount, ref, tx) => d.engine.recordCost(rail, "gas", amount, ref, tx) });
   if (d.submissions) mountSubmissions(app, { catalog: d.catalog, store: d.store, publicUrl: d.publicUrl, policy: () => d.engine.policy, now, log }, d.submissions);
 
   return {
