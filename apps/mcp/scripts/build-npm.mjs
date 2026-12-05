@@ -40,6 +40,7 @@ await build({
   format: "esm",
   target: "node22",
   banner: { js: "#!/usr/bin/env node" },
+  define: { __COPAY_MCP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [externalize],
   legalComments: "none",
   logLevel: "warning",

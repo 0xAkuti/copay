@@ -1,0 +1,46 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "xyz.akuti.copay/copay-mcp",
+  "title": "CoPay",
+  "description": "Buy paid x402 API data at a shared price: reuse, pools and rebates on Hedera and Tachi.",
+  "version": "0.1.1",
+  "websiteUrl": "https://copay.akuti.xyz",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "copay-mcp",
+      "version": "0.1.1",
+      "runtimeHint": "npx",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "COPAY_URL",
+          "description": "CoPay gateway URL",
+          "default": "https://copay.akuti.xyz",
+          "isRequired": true,
+          "format": "string"
+        },
+        {
+          "name": "COPAY_AGENT_KEY",
+          "description": "Agent EVM private key (0x…): signs payments locally. Use a dedicated wallet; a new key can start with copay_onboard on test networks.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "COPAY_HEDERA_ACCOUNT_ID",
+          "description": "Optional Hedera account (0.0.x) to pay USDC on Hedera; its ECDSA key defaults to COPAY_AGENT_KEY",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "COPAY_MAX_PAYMENT_USD",
+          "description": "Per-payment cap in USD",
+          "default": "0.50",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

@@ -61,4 +61,6 @@ const copay = new CoPay({
   defaults: { maxAgeSeconds: num(env.COPAY_MAX_AGE), maxWaitSeconds: num(env.COPAY_MAX_WAIT), maxPriceUsd: env.COPAY_MAX_PRICE },
 });
 
-await createCoPayMcp(copay).connect(new StdioServerTransport());
+declare const __COPAY_MCP_VERSION__: string | undefined;
+const version = typeof __COPAY_MCP_VERSION__ === "string" ? __COPAY_MCP_VERSION__ : "dev";
+await createCoPayMcp(copay, { name: "copay", version }).connect(new StdioServerTransport());
