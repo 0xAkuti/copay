@@ -100,7 +100,7 @@ export function AgentDemo({ scenario, speed, onSpeedChange }: {
           "--demo-packet-duration": `${2000 / speed}ms`,
         } as CSSProperties}>
           <div className="demo-topline type-small">
-            <span><span className="demo-status-dot" aria-hidden="true" /> Simulated walkthrough</span>
+            <span><span className="demo-status-dot" aria-hidden="true" /> Example walkthrough</span>
             <div className="demo-playback-settings">
               <PlaybackSpeed speed={speed} onSpeedChange={onSpeedChange} />
               <div className="demo-view-control">

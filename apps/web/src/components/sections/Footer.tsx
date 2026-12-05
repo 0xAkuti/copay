@@ -28,13 +28,13 @@ export function Footer() {
           </ul>
         </nav>
         <div className="col-span-2 md:col-span-4">
-          <h2 className="type-small mb-4 text-ink-faint">The idea</h2>
+          <h2 className="type-small mb-4 text-ink-faint">Data carpooling</h2>
           <p className="type-body max-w-[26ch]">
-            One request.
+            Buy data together.
             <br />
-            Shared by many.
+            Let others join later.
             <br />
-            More from every call.
+            Get credits back.
           </p>
         </div>
         <div className="col-span-full sm:col-span-2 md:col-span-4 md:col-start-9">

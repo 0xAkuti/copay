@@ -17,8 +17,8 @@
 .demo-scenario[aria-pressed="true"] { border-color: var(--nf-ink); background: var(--nf-surface); position: relative; z-index: 1; }
 .demo-scenario:hover { background: var(--nf-surface); }
 .demo-scenario .use-case-art { width: 76px; flex: 0 0 76px; border: 0; background: transparent; }
-.demo-scenario-title { display: block; margin-bottom: 6px; }
-.demo-scenario small { display: block; color: var(--nf-ink-muted); font-size: 12px; }
+.demo-scenario-title { display: block; margin-bottom: 3px; }
+.demo-scenario small { display: block; color: var(--nf-ink-muted); font-size: 14px; line-height: 1.4; }
 .agent-demo { border: 1px solid var(--nf-ink); }
 .demo-topline { position: relative; z-index: 6; display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--nf-line-soft); background: var(--nf-paper); }
 .demo-topline > span:first-child { display: flex; align-items: center; gap: 10px; }

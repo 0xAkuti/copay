@@ -4,6 +4,7 @@ import { CtaBand } from "@/components/sections/CtaBand";
 import { Heading } from "@/components/ui/Heading";
 import { Section } from "@/components/ui/Section";
 import { ButtonLink } from "@/components/ui/Button";
+import { Icon } from "@/components/icons/Icon";
 import { RequestFlow } from "@/components/product/RequestFlow";
 import { UseCaseCards } from "@/components/product/UseCaseCards";
 import { McpFeature } from "@/components/product/McpFeature";
@@ -81,8 +82,9 @@ export default function HomePage() {
           ))}
         </div>
         <div className="mt-10">
-          <ButtonLink href="/how-it-works" variant="secondary">
-            Follow a request
+          <ButtonLink href="/use-cases#risk-pool" variant="secondary">
+            <Icon name="arrow-right" size={20} className="shrink-0" />
+            Explore this example
           </ButtonLink>
         </div>
       </Section>

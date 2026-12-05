@@ -1,4 +1,5 @@
 import { TransitionLink } from "@/components/motion/TransitionLink";
+import { Icon } from "@/components/icons/Icon";
 import { useCases } from "@/content/use-cases";
 import { UseCaseArt } from "./UseCaseArt";
 
@@ -15,8 +16,9 @@ export function UseCaseCards() {
             </div>
             <h3 className="type-heading mt-6">{item.name}</h3>
             <p className="type-body mt-4 text-ink-muted">{item.outcome}</p>
-            <span className="case-card-action type-ui mt-6 block border-y border-line py-4">
-              Follow the request
+            <span className="case-card-action type-ui mt-6 flex items-center gap-3 border-y border-line px-4 py-4">
+              <Icon name="arrow-right" size={20} className="shrink-0" />
+              <span>Explore this usecase</span>
             </span>
           </TransitionLink>
         </li>
