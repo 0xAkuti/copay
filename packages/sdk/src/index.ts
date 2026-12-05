@@ -30,7 +30,9 @@ export interface Receipt {
   purchaseId: string;
   ageSeconds: number;
   consumers: number;
+  /** Price of this request, including any part covered by credits. */
   paidUsd?: string;
+  /** Part of `paidUsd` covered by rebate credits instead of a new payment. */
   creditUsedUsd?: string;
   position?: number;
   groupSize?: number;
@@ -260,12 +262,13 @@ function summarize(status: number, r: Receipt | undefined, data: unknown): strin
     const e = (data as { error?: string })?.error;
     return status === 408 ? "pool did not form in time; not charged" : `status ${status}${e ? `: ${e}` : ""}`;
   }
-  const paid = r.paidUsd ? `$${r.paidUsd}` : "$0";
+  const credit = r.creditUsedUsd && r.creditUsedUsd !== "0" ? ` ($${r.creditUsedUsd} of it from credits)` : "";
+  const paid = `${r.paidUsd ? `$${r.paidUsd}` : "$0"}${credit}`;
   switch (r.decision) {
     case "OWNED":
       return `already yours (${r.ageSeconds}s old); no charge`;
     case "HIT":
-      return `shared a ${r.ageSeconds}s-old purchase as consumer #${r.position}; paid ${paid}${r.creditUsedUsd && r.creditUsedUsd !== "0" ? ` (+$${r.creditUsedUsd} credit)` : ""}`;
+      return `shared a ${r.ageSeconds}s-old purchase as consumer #${r.position}; paid ${paid}`;
     case "JOIN":
       return `pooled with ${(r.groupSize ?? 1) - 1} other agent(s); paid ${paid}`;
     case "BUY_NOW":
