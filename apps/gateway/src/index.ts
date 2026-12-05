@@ -33,6 +33,7 @@ import { EvmExactRail, HederaExactRail, Rails, type PaymentRail } from "./paymen
 import { PUBLIC_FEEDS } from "./feeds.ts";
 import type { OnboardingRail } from "./onboard.ts";
 import { Catalog, Upstream } from "./upstream.ts";
+import { publicFetch } from "./netguard.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const env = (k: string, d?: string) => process.env[k] ?? d;
@@ -106,7 +107,8 @@ const refreshCatalog = async () => {
 await refreshCatalog();
 setInterval(refreshCatalog, 15 * 60_000).unref();
 
-const upstream = new Upstream(hederaUpstreamFetch({ net, accountId: hederaAccount, privateKeyHex: key, maxPerPaymentAtomic: maxCost.toString() }));
+// Upstream URLs come from listings and submissions: only ever connect to public addresses.
+const upstream = new Upstream(hederaUpstreamFetch({ net, accountId: hederaAccount, privateKeyHex: key, maxPerPaymentAtomic: maxCost.toString(), baseFetch: publicFetch }), publicFetch);
 const engine = new CoPayEngine();
 
 const store = new Store(env("COPAY_DB", join(process.cwd(), "data", "copay.sqlite"))!);

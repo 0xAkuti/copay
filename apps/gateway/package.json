@@ -17,10 +17,11 @@
     "@x402/fetch": "2.33.0",
     "@x402/hedera": "2.33.0",
     "hono": "^4.13.23",
+    "undici": "7.29.0",
     "viem": "^2.58.10"
   },
   "devDependencies": {
-    "@x402/evm": "2.33.0",
-    "@copay/sdk": "workspace:*"
+    "@copay/sdk": "workspace:*",
+    "@x402/evm": "2.33.0"
   }
 }

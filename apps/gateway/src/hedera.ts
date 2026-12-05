@@ -55,14 +55,14 @@ export async function facilitatorFeePayer(facilitatorUrl: string, caip2: string,
  * CoPay's own x402 wallet for paying upstream Hedera services (the reselling side).
  * Capped per payment so a mispriced upstream can never drain the treasury.
  */
-export function hederaUpstreamFetch(o: { net: HederaNet; accountId: string; privateKeyHex: string; maxPerPaymentAtomic: string }): Fetcher {
+export function hederaUpstreamFetch(o: { net: HederaNet; accountId: string; privateKeyHex: string; maxPerPaymentAtomic: string; baseFetch?: Fetcher }): Fetcher {
   const key = PrivateKey.fromStringECDSA(o.privateKeyHex.replace(/^0x/, ""));
   const signer = createClientHederaSigner(o.accountId, key, { network: HEDERA[o.net].caip2 });
   const client = x402Client.fromConfig({
     schemes: [{ network: HEDERA[o.net].caip2, client: new ExactHederaScheme(signer) }],
     spendControls: { allowedAssets: [{ network: HEDERA[o.net].caip2, asset: HEDERA[o.net].usdc, maxAmountPerPayment: o.maxPerPaymentAtomic }] },
   });
-  return wrapFetchWithPayment(fetch, client) as Fetcher;
+  return wrapFetchWithPayment((o.baseFetch ?? fetch) as typeof fetch, client) as Fetcher;
 }
 
 /**
