@@ -9,7 +9,10 @@
  *   COPAY_HEDERA_ACCOUNT     CoPay's Hedera account id     (payTo + upstream payer)
  *   PUBLIC_URL, PORT         public base URL, listen port  (default http://localhost:8402, 8402)
  *   COPAY_ENS                ENS name advertised in the descriptor
- *   BAZAAR_MAX_COST_USD      skip upstreams above this cost (default 0.25)
+ *   MAX_COST_USD             most CoPay pays per upstream call: curated and provider-submitted endpoints (default 2)
+ *   BAZAAR_MAX_COST_USD      lower cap for listings imported automatically from bazaars (default 0.25)
+ *   BASE_UPSTREAMS           mainnet | sepolia: also buy upstreams on Base in USDC (real money on mainnet); unset = off
+ *   UPSTREAM_EVM_KEY         key paying Base upstreams (default COPAY_PRIVATE_KEY)
  *   ENABLE_TACHI             1 to add the Tachi rail when deployments/tachi-signet.json exists
  *   COPAY_DB                 SQLite file (default ./data/copay.sqlite): ledger, purchases, responses survive restarts
  *   INCLUDE_PUBLIC_FEEDS     1 to also resell free public market feeds (test networks / demo)
@@ -26,14 +29,16 @@ import { serve } from "@hono/node-server";
 import { CoPayEngine, usd } from "@copay/core";
 import { SettlementClient, networkByName, transportFor, type Deployment, type NetworkName } from "@copay/rails";
 import type { Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
 import { createGateway } from "./app.ts";
 import { HcsMirror, hederaClient } from "./hcs.ts";
 import { Store } from "./store.ts";
-import { HEDERA, facilitatorFeePayer, hederaGas, hederaOnboarding, hederaPayOptions, hederaUpstreamFetch, hederaUsdcPayout, mirrorResolver, type HederaNet } from "./hedera.ts";
+import { HEDERA, facilitatorFeePayer, hederaGas, hederaOnboarding, hederaPayOptions, hederaUpstreamScheme, hederaUsdcPayout, mirrorResolver, type HederaNet } from "./hedera.ts";
 import { EvmExactRail, HederaExactRail, Rails, type PaymentRail } from "./payments.ts";
 import { PUBLIC_FEEDS } from "./feeds.ts";
 import type { OnboardingRail } from "./onboard.ts";
-import { Catalog, Upstream, UpstreamPayments } from "./upstream.ts";
+import { Catalog, Upstream, UpstreamPayments, type CuratedListing } from "./upstream.ts";
+import { BASE, baseUpstreamScheme, basePayOptions, paidUpstreamFetch, type BaseNet } from "./upstreamPay.ts";
 import { publicFetch } from "./netguard.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -102,11 +107,21 @@ if (env("ENABLE_TACHI") === "1" && tachiDep) {
   if (tachiDep.tokenIsTestUSD) onboarding.set(tachi.rail, { tokenName: "CoPay Test USD", faucet: true, maxPerHour: Number(env("ONBOARD_MAX_PER_HOUR", "30")) });
 }
 
-// Catalog: resell paid x402 services from the Blocky402 bazaar on the same network.
+// Catalog: resell paid x402 services from the Blocky402 bazaar on the same network, plus curated
+// x402 services on Base when Base upstreams are on.
 const catalog = new Catalog(env("INCLUDE_PUBLIC_FEEDS") === "1" ? PUBLIC_FEEDS : []);
-const maxCost = usd(env("BAZAAR_MAX_COST_USD", "0.25")!);
-// Upstreams are paid in USDC, or in HBAR at the network exchange rate (repriced on every refresh).
-const pay = new UpstreamPayments(hederaPayOptions(net, maxCost, hgas), maxCost);
+const maxCost = usd(env("MAX_COST_USD", "2")!);
+const autoMaxCost = usd(env("BAZAAR_MAX_COST_USD", "0.25")!);
+const baseNet = env("BASE_UPSTREAMS") as BaseNet | undefined;
+if (baseNet && !BASE[baseNet]) throw new Error(`BASE_UPSTREAMS must be one of ${Object.keys(BASE).join(", ")}`);
+// Upstreams are paid in Hedera USDC, HBAR at the network exchange rate (repriced on every refresh),
+// or Base USDC, in that order of preference.
+const pay = new UpstreamPayments([...hederaPayOptions(net, maxCost, hgas), ...(baseNet ? basePayOptions(baseNet, maxCost) : [])], maxCost, autoMaxCost);
+const curatedFile = baseNet && join(root, "apps/gateway/catalogs", `base-${baseNet}.json`);
+if (curatedFile && existsSync(curatedFile)) {
+  const n = catalog.addListings(JSON.parse(readFileSync(curatedFile, "utf8")) as CuratedListing[], { pay, source: `curated:${BASE[baseNet!].name}` });
+  log("catalog_curated", { file: curatedFile, added: n });
+}
 const refreshCatalog = async () => {
   try {
     await hgas.refresh().catch(() => undefined);
@@ -121,7 +136,9 @@ await refreshCatalog();
 setInterval(refreshCatalog, 15 * 60_000).unref();
 
 // Upstream URLs come from listings and submissions: only ever connect to public addresses.
-const upstream = new Upstream(hederaUpstreamFetch({ net, accountId: hederaAccount, privateKeyHex: key, pay, baseFetch: publicFetch }), publicFetch, pay);
+const schemes = [hederaUpstreamScheme({ net, accountId: hederaAccount, privateKeyHex: key })];
+if (baseNet) schemes.push(await baseUpstreamScheme(baseNet, privateKeyToAccount((env("UPSTREAM_EVM_KEY") ?? key) as Hex)));
+const upstream = new Upstream(paidUpstreamFetch({ schemes, pay, baseFetch: publicFetch }), publicFetch, pay);
 const engine = new CoPayEngine({ settleGas: (rail) => (rail === H.rail ? hgas.settleGas() : undefined) });
 
 const store = new Store(env("COPAY_DB", join(process.cwd(), "data", "copay.sqlite"))!);

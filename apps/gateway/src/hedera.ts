@@ -1,10 +1,9 @@
 import { AccountAllowanceApproveTransaction, AccountId, Hbar, PublicKey, TokenId, Transaction, TransferTransaction, type Client } from "@hiero-ledger/sdk";
-import { x402Client, type PaymentPolicy } from "@x402/core/client";
-import { wrapFetchWithPayment } from "@x402/fetch";
 import { PrivateKey, createClientHederaSigner } from "@x402/hedera";
 import { ExactHederaScheme } from "@x402/hedera/exact/client";
 import { OnboardingError, type NativeOnboarding } from "./onboard.ts";
-import type { Fetcher, UpstreamPayOption, UpstreamPayments } from "./upstream.ts";
+import type { Fetcher, UpstreamPayOption } from "./upstream.ts";
+import type { UpstreamScheme } from "./upstreamPay.ts";
 
 export type HederaNet = "testnet" | "mainnet";
 
@@ -52,24 +51,11 @@ export async function facilitatorFeePayer(facilitatorUrl: string, caip2: string,
   return k.extra.feePayer;
 }
 
-/**
- * CoPay's own x402 wallet for paying upstream Hedera services (the reselling side), in the assets
- * `pay` lists for this network (USDC, HBAR), preferred one first. Every payment is capped twice:
- * in USD at the current rate (policy) and in atomic units (spend controls), so a mispriced or
- * repriced upstream can never drain the treasury.
- */
-export function hederaUpstreamFetch(o: { net: HederaNet; accountId: string; privateKeyHex: string; pay: UpstreamPayments; baseFetch?: Fetcher }): Fetcher {
+/** How CoPay signs x402 payments to Hedera upstreams (combined with other networks in `paidUpstreamFetch`). */
+export function hederaUpstreamScheme(o: { net: HederaNet; accountId: string; privateKeyHex: string }): UpstreamScheme {
   const key = PrivateKey.fromStringECDSA(o.privateKeyHex.replace(/^0x/, ""));
   const network = HEDERA[o.net].caip2;
-  const signer = createClientHederaSigner(o.accountId, key, { network });
-  const client = x402Client.fromConfig({
-    schemes: [{ network, client: new ExactHederaScheme(signer) }],
-    policies: [o.pay.policy as PaymentPolicy],
-    spendControls: {
-      allowedAssets: o.pay.options.filter((p) => p.network === network).map((p) => ({ network, asset: p.asset, maxAmountPerPayment: p.maxAtomic.toString() })),
-    },
-  });
-  return wrapFetchWithPayment((o.baseFetch ?? fetch) as typeof fetch, client) as Fetcher;
+  return { network, client: new ExactHederaScheme(createClientHederaSigner(o.accountId, key, { network })) };
 }
 
 /** How CoPay pays Hedera upstreams: USDC first, then HBAR valued at the network's exchange rate. */
