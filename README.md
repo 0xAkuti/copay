@@ -139,6 +139,20 @@ forge test --match-path 'test/fork/*' --fork-url hedera_mainnet   # Hedera mainn
 `CoPaySettlement` deploys in ~895k gas. It fits under Tachi's 1M per-transaction cap, which is why the contracts are
 built on Solady with `via_ir` and `optimizer_runs = 1`.
 
+**Why pools don't use x402's `auth-capture` or `batch-settlement` schemes.** They would be the standard fit:
+`auth-capture` for "authorize now, capture only if the pool forms", `batch-settlement` for many small charges in one
+transaction. On Tachi they can't run today (`packages/rails/scripts/tachi-probe.ts`, read-only):
+
+- Their contracts aren't there: no `AuthCaptureEscrow`, `x402 BatchSettlement` or Permit2. Nor is a deterministic
+  deployer (Arachnid CREATE2, CreateX) that could put them at their canonical addresses, and `@x402/evm` only accepts
+  those addresses (the batch-settlement EIP-712 domain hard-codes its `verifyingContract`).
+- They don't fit the gas cap. On Tachi, deploying N bytes of code costs ≈ 32k + 200·N gas, so 1M allows about 4.7 KB.
+  `AuthCaptureEscrow` is 10,978 bytes and `BatchSettlement` 11,175 (sizes on Base), more than double that.
+
+So `copay-pledge` keeps the same guarantees in 3.6 KB: a signed authorization bound to one request key, a max amount
+and a deadline, captured all-or-nothing for the whole group in one transaction. If Tachi raises the cap or ships the
+canonical deployments, pools can move to `auth-capture` with the same flow.
+
 ## Tachi Signet funding
 
 Tachi gas is paid in sats held on Tachi's ledger. There is no faucet: signet BTC goes into a Taurus vault and comes out
