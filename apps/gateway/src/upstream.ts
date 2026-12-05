@@ -126,12 +126,18 @@ export class Catalog {
     discoveryUrl: string,
     o: { network: string; usdcAsset: string; maxCost: Micros; fetcher?: Fetcher; exclude?: (url: string) => boolean },
   ): Promise<number> {
-    const res = await (o.fetcher ?? fetch)(`${discoveryUrl.replace(/\/$/, "")}/discovery/resources?limit=200`);
-    if (!res.ok) throw new Error(`bazaar ${res.status}`);
-    const data = (await res.json()) as { items?: BazaarItem[] };
+    const items: BazaarItem[] = [];
+    for (let offset = 0; offset < 1000; ) {
+      const res = await (o.fetcher ?? fetch)(`${discoveryUrl.replace(/\/$/, "")}/discovery/resources?limit=100&offset=${offset}`);
+      if (!res.ok) throw new Error(`bazaar ${res.status}`);
+      const page = (await res.json()) as { items?: BazaarItem[]; pagination?: { total?: number } };
+      items.push(...(page.items ?? []));
+      offset += 100;
+      if (!page.items?.length || offset >= (page.pagination?.total ?? 0)) break;
+    }
     let n = 0;
     const seen = new Set<string>();
-    for (const it of data.items ?? []) {
+    for (const it of items) {
       const acc = it.accepts?.find((a) => a.network === o.network && a.asset === o.usdcAsset && a.scheme === "exact");
       if (!acc) continue;
       const url = it.resource;
