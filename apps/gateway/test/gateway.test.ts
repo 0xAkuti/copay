@@ -189,4 +189,21 @@ describe("gateway over x402 (Tachi stand-in, standard x402 EVM client)", () => {
     expect(spec.openapi).toBe("3.1.0");
     expect(Object.keys(spec.paths)).toContain("/v1/r/{id}");
   });
+  it("suspends an upstream after repeated failures and retries it after the cooldown", async () => {
+    h.up.fail = true;
+    const calls = h.up.calls;
+    try {
+      for (const a of ["F1", "F2", "F3"]) expect((await payer(h.A.erin!)(`${BASE}/v1/r/btc-risk?asset=${a}`)).status).toBe(502);
+      const r = await h.gw.app.request(`${BASE}/v1/r/btc-risk?asset=F4`);
+      expect(r.status).toBe(503);
+      expect(await r.json()).toMatchObject({ error: "upstream_unavailable", charged: false });
+      expect(h.up.calls).toBe(calls + 3);
+      const cat = (await (await h.gw.app.request(`${BASE}/v1/catalog`)).json()) as { resources: unknown[] };
+      expect(cat.resources).toHaveLength(0);
+    } finally {
+      h.up.fail = false;
+    }
+    h.clock.t += 31 * 60_000;
+    expect((await h.gw.app.request(`${BASE}/v1/r/btc-risk?asset=F4`)).status).toBe(402);
+  });
 });

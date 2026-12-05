@@ -101,11 +101,40 @@ export class Upstream {
   }
 }
 
+/** Consecutive upstream failures before a resource is suspended, and for how long. */
+export const SUSPEND_AFTER_FAILURES = 3;
+export const SUSPEND_MS = 30 * 60_000;
+
 export class Catalog {
   private readonly items = new Map<string, Resource>();
+  private readonly health = new Map<string, { fails: number; until: number }>();
 
-  constructor(resources: Resource[] = []) {
+  constructor(
+    resources: Resource[] = [],
+    private readonly now: () => number = Date.now,
+  ) {
     for (const r of resources) this.add(r);
+  }
+
+  /**
+   * An upstream that keeps failing (down, DNS gone, 5xx) is hidden from the catalog and not bought
+   * for SUSPEND_MS; afterwards one request may try it again (and a success clears it).
+   */
+  reportFailure(id: string): void {
+    const h = this.health.get(id) ?? { fails: 0, until: 0 };
+    h.fails++;
+    if (h.fails >= SUSPEND_AFTER_FAILURES) h.until = this.now() + SUSPEND_MS;
+    this.health.set(id, h);
+  }
+
+  reportSuccess(id: string): void {
+    this.health.delete(id);
+  }
+
+  /** Unix ms until which the resource is suspended, or 0. */
+  suspendedUntil(id: string): number {
+    const until = this.health.get(id)?.until ?? 0;
+    return until > this.now() ? until : 0;
   }
 
   add(r: Resource): void {
@@ -116,8 +145,9 @@ export class Catalog {
     return this.items.get(id);
   }
 
+  /** Resources agents can buy now (suspended upstreams excluded). */
   list(): Resource[] {
-    return [...this.items.values()];
+    return [...this.items.values()].filter((r) => !this.suspendedUntil(r.id));
   }
 
   /**

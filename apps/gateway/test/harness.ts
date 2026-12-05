@@ -85,7 +85,7 @@ export async function startHarness(agentNames: string[], opts: { store?: Store }
     const gw = createGateway({
       engine,
       rails: new Rails([new EvmExactRail({ id: "tachi", chainId: TACHI_CHAIN_ID, token: rail.token, tokenName: "CoPay Test USD", tokenSymbol: "tUSD", transport: relayer, now: () => clock.t })]),
-      catalog: new Catalog([riskResource]),
+      catalog: new Catalog([riskResource], () => clock.t),
       upstream: new Upstream(fakeUpstream, fakeUpstream),
       settlements: new Map([["tachi", settlement]]),
       onboarding: new Map([["tachi", { tokenName: "CoPay Test USD", faucet: true, maxPerHour: 2 }]]),

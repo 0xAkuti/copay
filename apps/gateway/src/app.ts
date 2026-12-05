@@ -176,9 +176,24 @@ export function createGateway(d: GatewayDeps) {
   }
 
   async function buyUpstream(r: Resource, spec: ReturnType<typeof buildRequest>) {
-    const res = await d.upstream.fetch(r, spec);
-    return { res, fetchedAt: now() };
+    try {
+      const res = await d.upstream.fetch(r, spec);
+      d.catalog.reportSuccess(r.id);
+      return { res, fetchedAt: now() };
+    } catch (e) {
+      // Our side or the caller's input (4xx) says nothing about the upstream's health.
+      const upstreamFault = !(e instanceof UpstreamInputError) && (!(e instanceof UpstreamError) || e.status >= 500 || e.status === 402);
+      if (upstreamFault) d.catalog.reportFailure(r.id);
+      throw e;
+    }
   }
+
+  const unavailable = (c: Context, r: Resource) => {
+    const until = d.catalog.suspendedUntil(r.id);
+    return until
+      ? json(c, 503, { error: "upstream_unavailable", resource: r.id, charged: false, retryAfterSeconds: Math.ceil((until - now()) / 1000) })
+      : undefined;
+  };
 
   function railsFor(pref?: string): PaymentRail[] {
     if (!pref) return [...d.rails.all()];
@@ -343,6 +358,8 @@ export function createGateway(d: GatewayDeps) {
     const r = d.catalog.get(c.req.param("id")!);
     if (!r) return json(c, 404, { error: "unknown_resource", catalog: `${d.publicUrl}/v1/catalog` });
     if (c.req.method !== r.method) return json(c, 405, { error: `use ${r.method}` });
+    const down = unavailable(c, r);
+    if (down) return down;
     let body: unknown;
     if (r.method === "POST") {
       try {
