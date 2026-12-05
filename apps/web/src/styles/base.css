@@ -1,0 +1,34 @@
+/* ---------- Base ---------- */
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    /* Keep anchor destinations visible below the sticky navigation. */
+    scroll-padding-top: calc(var(--header-height) + 1rem);
+  }
+  body {
+    font-family: var(--font-newsreader), serif;
+    font-optical-sizing: auto;
+    /* Its own background, so the preloader can paint the root (the scrollbar gutter) ink. */
+    background: var(--color-paper);
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  :focus-visible {
+    outline: var(--focus-width) solid var(--color-ink);
+    outline-offset: var(--focus-offset);
+  }
+  [data-inverted] :focus-visible,
+  [data-inverted]:focus-visible {
+    outline-color: var(--color-paper);
+  }
+  button {
+    cursor: pointer;
+  }
+}
+

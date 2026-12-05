@@ -1,0 +1,84 @@
+/* ---------- Preloader (src/lib/motion/preloader.ts) ---------- */
+
+/* The head script sets data-preloader="on" before the first paint; JavaScript switches it
+   to "js" when it takes over and removes it when the panel has left. While it is set, the
+   curtain covers the page and scroll is locked without the scrollbar jumping. */
+html[data-preloader] {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  /* The reserved gutter shows the root background: ink, so the panel reads edge to edge. */
+  background: var(--color-ink);
+}
+html[data-preloader] .page-curtain {
+  display: flex;
+  visibility: visible;
+  pointer-events: auto;
+}
+/* CSS-only failsafe: if JavaScript never takes over, uncover and unlock after
+   --preloader-failsafe (set by the head script from PRELOADER_CSS_FAILSAFE_MS). */
+html[data-preloader="on"] {
+  animation: preloader-unlock 0s var(--preloader-failsafe, 6s) forwards;
+}
+html[data-preloader="on"] .page-curtain {
+  animation: preloader-uncover 0s var(--preloader-failsafe, 6s) forwards;
+}
+@keyframes preloader-unlock {
+  to {
+    overflow: auto;
+  }
+}
+@keyframes preloader-uncover {
+  to {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.preloader {
+  display: none;
+  position: absolute;
+  inset: 0;
+}
+html[data-preloader] .preloader {
+  display: block;
+}
+.preloader-frame {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  height: 100%;
+  padding-bottom: calc(var(--spacing) * 8);
+}
+.preloader-brand {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.45em;
+}
+/* Sized like the logo lockup: the mark is the wordmark's cap height. */
+.preloader-mark {
+  width: 0.72em;
+  height: 0.72em;
+  flex-shrink: 0;
+}
+/* Hidden until the script builds them, so the first frame shows only the panel. */
+html[data-preloader] .preloader-mark,
+html[data-preloader] .preloader-word {
+  opacity: 0;
+}
+.preloader-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 6);
+  padding-bottom: calc(var(--spacing) * 6);
+}
+.preloader-track {
+  height: var(--border-hairline);
+  background: var(--color-ink-muted);
+}
+.preloader-fill {
+  height: 100%;
+  background: var(--color-paper);
+  transform: scaleX(0);
+  transform-origin: left;
+}

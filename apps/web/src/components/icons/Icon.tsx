@@ -1,0 +1,83 @@
+// Northfold icon set: 24-unit grid, square caps, miter joins, stroke only.
+// Rules: 1.5px stroke, orthogonal and 45° lines only. Add icons in the same geometry.
+import type { ReactElement } from "react";
+
+const PATHS = {
+  alert: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v6M12 16.5v.5" />
+    </>
+  ),
+  check: <path d="M5 12l4.5 4.5L19 7" />,
+  "chevron-down": <path d="M6 9l6 6 6-6" />,
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  external: <path d="M10 5H5v14h14v-5M13 5h6v6M19 5l-8 8" />,
+  menu: <path d="M4 9h16M4 15h16" />,
+  minus: <path d="M5 12h14" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  play: <path d="m8 5 7 7-7 7Z" fill="currentColor" stroke="none" />,
+  "service-cloud-migration": (
+    <>
+      <rect x="4" y="15" width="16" height="5" />
+      <path d="M12 15V4M8 8l4-4 4 4" />
+    </>
+  ),
+  "service-custom-software": (
+    <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14.5 9.5l-5 5" />
+  ),
+  "service-cybersecurity": (
+    <>
+      <rect x="5" y="11" width="14" height="10" />
+      <path d="M8 11V7a4 4 0 0 1 4-4a4 4 0 0 1 4 4v4M12 15v2" />
+    </>
+  ),
+  "service-data-analytics": <path d="M3 20h18M7 16v-5M12 16V4M17 16V8" />,
+  "service-devops": <path d="M7 7a5 5 0 0 0 0 10l10-10a5 5 0 0 1 0 10z" />,
+  "service-ui-ux-design": (
+    <>
+      <rect x="3" y="4" width="18" height="16" />
+      <path d="M3 9h18M9 9v11" />
+    </>
+  ),
+} satisfies Record<string, ReactElement>;
+
+export type IconName = keyof typeof PATHS;
+
+type Props = {
+  name: IconName;
+  /** Rendered size in px. 20 in UI, 32 in service blocks. */
+  size?: 20 | 24 | 32;
+  className?: string;
+  /** Leave empty for decorative icons; set it when the icon is the only label. */
+  label?: string;
+};
+
+// Rendered stroke is 1.5px up to 24px and 2px at 32px. The viewBox stays 24 units,
+// so the attribute is scaled: strokeWidth = renderedStroke * 24 / size.
+function strokeFor(size: number) {
+  const rendered = size >= 32 ? 2 : 1.5;
+  return (rendered * 24) / size;
+}
+
+export function Icon({ name, size = 20, className, label }: Props) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      className={className}
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      focusable="false"
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}
