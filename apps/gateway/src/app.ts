@@ -52,6 +52,8 @@ export interface GatewayDeps {
   audit?: { hcsTopic: string; explorer: string; mirror: string };
   /** Longest an agent may wait for a pool (default 600). Keep it under any proxy's response timeout. */
   maxWaitSeconds?: number;
+  /** Most CoPay spends of its own money (upstreams + gas) in any 24 h, in micro-USD; past it, new purchases pause. */
+  dailySpendCap?: bigint;
   /** "Add your endpoint": providers submit x402 URLs at POST /v1/upstreams. */
   submissions?: SubmissionOptions;
   /** Public MCP registry proof (`v=MCPv1; k=ed25519; p=…`), served at /.well-known/mcp-registry-auth. */
@@ -185,7 +187,18 @@ export function createGateway(d: GatewayDeps) {
     d.store?.setMeta("savings", JSON.stringify({ total: savings.total.toString(), byRail: Object.fromEntries([...savings.byRail].map(([k, v]) => [k, v.toString()])) }));
   }
 
+  /** Refuse a new upstream purchase that would take CoPay's own 24 h spending past its cap. */
+  function overBudget(r: Resource): string | undefined {
+    if (d.dailySpendCap === undefined) return undefined;
+    const spent = d.engine.ledger.costsSince(now() - 86_400_000);
+    return spent + r.cost > d.dailySpendCap
+      ? `CoPay's daily spending cap ($${formatUsd(d.dailySpendCap)}) is reached; new purchases resume as older ones age out of the 24 h window. Shared responses are still served.`
+      : undefined;
+  }
+
   async function buyUpstream(r: Resource, spec: ReturnType<typeof buildRequest>) {
+    const budget = overBudget(r);
+    if (budget) throw new BudgetExceeded(budget);
     try {
       const res = await d.upstream.fetch(r, spec);
       d.catalog.reportSuccess(r.id);
@@ -507,6 +520,7 @@ export function createGateway(d: GatewayDeps) {
       try {
         up = await buyUpstream(r, prep.spec);
       } catch (e) {
+        if (e instanceof BudgetExceeded) return json(c, 503, { error: "daily_budget_reached", reason: e.message, charged: false, retryAfterSeconds: 3600 });
         log("upstream_failed", { resource: r.id, error: (e as Error).message });
         return json(c, 502, { error: "upstream_failed", reason: (e as Error).message, upstreamStatus: e instanceof UpstreamError ? e.status : undefined, charged: false });
       }
@@ -689,7 +703,7 @@ export function createGateway(d: GatewayDeps) {
           quote = again.quote;
         }
         if (!members.length) continue;
-        const up = await d.upstream.fetch(first.resource, first.spec);
+        const up = (await buyUpstream(first.resource, first.spec)).res;
         for (let attempt = 0; attempt < 3 && members.length; attempt++) {
           const purchaseIdSeed = `${pool.rail}|${pool.key}|${now()}|${attempt}`;
           const charges = members.map((m) => toCharge(m.auth as SignedAuthorization, quote.total));
@@ -906,3 +920,6 @@ ${d.rails
 ${items}
 `;
 }
+
+/** A new purchase would exceed CoPay's daily spending cap (nobody is charged). */
+class BudgetExceeded extends Error {}

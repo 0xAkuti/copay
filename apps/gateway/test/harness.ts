@@ -51,7 +51,7 @@ async function waitForRpc(url: string) {
  * Anvil with Tachi's chain id + TestUSD + CoPaySettlement + a gateway with one EVM exact rail
  * ("tachi") and a fake upstream. Agents are funded and have approved the settlement contract.
  */
-export async function startHarness(agentNames: string[], opts: { store?: Store; settleGas?: SettleGas; gasCostPerSettle?: bigint } = {}) {
+export async function startHarness(agentNames: string[], opts: { store?: Store; settleGas?: SettleGas; gasCostPerSettle?: bigint; dailySpendCap?: bigint } = {}) {
   const port = 19_545 + Math.floor(Math.random() * 20_000);
   const rpc = `http://127.0.0.1:${port}`;
   const anvil = spawn("anvil", ["--port", String(port), "--chain-id", String(TACHI_CHAIN_ID), "--hardfork", "cancun", "--silent"], { stdio: "ignore" });
@@ -90,6 +90,7 @@ export async function startHarness(agentNames: string[], opts: { store?: Store; 
       settlements: new Map([["tachi", settlement]]),
       onboarding: new Map([["tachi", { tokenName: "CoPay Test USD", faucet: true, maxPerHour: 2 }]]),
       gasCost: () => opts.gasCostPerSettle,
+      dailySpendCap: opts.dailySpendCap,
       store,
       publicUrl: BASE,
       now: () => clock.t,
