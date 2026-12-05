@@ -703,18 +703,32 @@ export function createGateway(d: GatewayDeps) {
     return json(c, 200, { agent: who, creditsUsd: credits, history });
   });
 
+  const withdrawing = new Set<string>();
   app.post("/v1/withdraw", async (c) => {
     const agent = await agentFromHeaders(c);
     if (!agent) return json(c, 401, { error: "agent_auth_required" });
     const { rail: railId } = (await c.req.json().catch(() => ({}))) as { rail?: string };
     const rail = railsFor(railId)[0];
-    const s = rail && d.settlements.get(rail.id);
-    if (!rail || !s) return json(c, 400, { error: "unknown_rail" });
-    const amount = d.engine.ledger.creditOf(agent, rail.id);
-    if (amount === 0n) return json(c, 400, { error: "no_credit" });
-    const rcpt = await s.payout(getAddress(agent), amount);
-    d.engine.ledger.record({ type: "payout", rail: rail.id, agent, amount, ref: "withdraw", tx: rcpt.hash });
-    return json(c, 200, { paidUsd: formatUsd(amount), tx: rcpt.hash, explorer: rail.explorerTx(rcpt.hash) });
+    if (!rail) return json(c, 400, { error: "unknown_rail", rails: d.rails.all().map((x) => x.id) });
+    const s = d.settlements.get(rail.id);
+    if (!s && !rail.payout) return json(c, 400, { error: "withdraw_not_supported_on_rail" });
+    // One withdrawal per agent and rail at a time: the credit is only debited once the transfer lands.
+    const lock = `${rail.id}:${agent}`;
+    if (withdrawing.has(lock)) return json(c, 409, { error: "withdrawal_in_progress" });
+    withdrawing.add(lock);
+    try {
+      const amount = d.engine.ledger.creditOf(agent, rail.id);
+      if (amount === 0n) return json(c, 400, { error: "no_credit" });
+      const tx = s ? (await s.payout(getAddress(agent), amount)).hash : await rail.payout!(agent, amount);
+      d.engine.ledger.record({ type: "payout", rail: rail.id, agent, amount, ref: "withdraw", tx });
+      log("withdraw", { rail: rail.id, agent, amount: formatUsd(amount), tx });
+      return json(c, 200, { paidUsd: formatUsd(amount), tx, explorer: rail.explorerTx(tx) });
+    } catch (e) {
+      log("withdraw_failed", { rail: rail.id, agent, error: (e as Error).message });
+      return json(c, 502, { error: "withdraw_failed", reason: (e as Error).message, credited: true });
+    } finally {
+      withdrawing.delete(lock);
+    }
   });
 
   // ── Stats (dashboard) ─────────────────────────────────────────────────────

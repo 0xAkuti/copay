@@ -28,7 +28,7 @@ import type { Hex } from "viem";
 import { createGateway } from "./app.ts";
 import { HcsMirror, hederaClient } from "./hcs.ts";
 import { Store } from "./store.ts";
-import { HEDERA, facilitatorFeePayer, hederaUpstreamFetch, mirrorResolver, type HederaNet } from "./hedera.ts";
+import { HEDERA, facilitatorFeePayer, hederaUpstreamFetch, hederaUsdcPayout, mirrorResolver, type HederaNet } from "./hedera.ts";
 import { EvmExactRail, HederaExactRail, Rails, type PaymentRail } from "./payments.ts";
 import { PUBLIC_FEEDS } from "./feeds.ts";
 import type { OnboardingRail } from "./onboard.ts";
@@ -60,6 +60,7 @@ const settlements = new Map<string, SettlementClient>();
 const onboarding = new Map<string, OnboardingRail>();
 
 // Hedera: agents pay USDC natively through Blocky402 (no HBAR needed on their side).
+const hedera = hederaClient(net, hederaAccount, key);
 rails.push(
   new HederaExactRail({
     id: H.rail,
@@ -70,6 +71,7 @@ rails.push(
     feePayer: await facilitatorFeePayer(H.facilitator, H.caip2),
     resolvePayer: mirrorResolver(net),
     explorerTx: (tx) => `${H.explorer}/transaction/${tx}`,
+    payout: hederaUsdcPayout({ net, client: hedera, from: hederaAccount }),
   }),
 );
 const hederaNet = networkByName(net === "mainnet" ? "hedera-mainnet" : "hedera-testnet");
@@ -120,7 +122,7 @@ const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, s
 // Public audit trail: every ledger entry is mirrored to CoPay's HCS topic, resuming where it left off.
 let mirror: HcsMirror | undefined;
 if (hcsTopic) {
-  mirror = new HcsMirror({ client: hederaClient(net, hederaAccount, key), topicId: hcsTopic, log, onFlushed: (seq) => store.setMeta(`hcs_seq:${hcsTopic}`, String(seq)) });
+  mirror = new HcsMirror({ client: hedera, topicId: hcsTopic, log, onFlushed: (seq) => store.setMeta(`hcs_seq:${hcsTopic}`, String(seq)) });
   mirror.attach(engine.ledger, Number(store.getMeta(`hcs_seq:${hcsTopic}`) ?? 0));
 }
 setInterval(() => store.pruneResponses(Date.now()), 10 * 60_000).unref();

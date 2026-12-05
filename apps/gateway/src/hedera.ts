@@ -1,3 +1,4 @@
+import { AccountId, TokenId, TransferTransaction, type Client } from "@hiero-ledger/sdk";
 import { x402Client } from "@x402/core/client";
 import { wrapFetchWithPayment } from "@x402/fetch";
 import { PrivateKey, createClientHederaSigner } from "@x402/hedera";
@@ -62,4 +63,27 @@ export function hederaUpstreamFetch(o: { net: HederaNet; accountId: string; priv
     spendControls: { allowedAssets: [{ network: HEDERA[o.net].caip2, asset: HEDERA[o.net].usdc, maxAmountPerPayment: o.maxPerPaymentAtomic }] },
   });
   return wrapFetchWithPayment(fetch, client) as Fetcher;
+}
+
+/**
+ * Withdrawals on Hedera: a plain HTS USDC transfer from CoPay's account. Agents are identified by
+ * their EVM address; the mirror node maps it back to the account id (alias or long-zero address).
+ */
+export function hederaUsdcPayout(o: { net: HederaNet; client: Client; from: string; fetcher?: Fetcher }) {
+  const fetcher = o.fetcher ?? fetch;
+  return async (agent: string, amount: bigint): Promise<string> => {
+    const r = await fetcher(`${HEDERA[o.net].mirror}/api/v1/accounts/${agent}`);
+    if (!r.ok) throw new Error(`no Hedera account for ${agent} (mirror ${r.status})`);
+    const to = ((await r.json()) as { account?: string }).account;
+    if (!to) throw new Error(`no Hedera account for ${agent}`);
+    const usdc = TokenId.fromString(HEDERA[o.net].usdc);
+    const tx = await new TransferTransaction()
+      .addTokenTransfer(usdc, AccountId.fromString(o.from), -Number(amount))
+      .addTokenTransfer(usdc, AccountId.fromString(to), Number(amount))
+      .setTransactionMemo("CoPay credit withdrawal")
+      .execute(o.client);
+    const receipt = await tx.getReceipt(o.client);
+    if (receipt.status.toString() !== "SUCCESS") throw new Error(`transfer ${receipt.status.toString()}`);
+    return tx.transactionId.toString();
+  };
 }

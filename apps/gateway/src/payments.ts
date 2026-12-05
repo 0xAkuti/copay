@@ -30,6 +30,8 @@ export interface PaymentRail {
   verify(payload: PaymentPayload, req: PaymentRequirements): Promise<VerifyResult>;
   settle(payload: PaymentPayload, req: PaymentRequirements): Promise<SettleResult>;
   explorerTx(tx: string): string;
+  /** Pay credits out to an agent (rails without a settlement contract); returns the transaction id. */
+  payout?(agent: string, amount: Micros): Promise<string>;
 }
 
 // ── Hedera: native HTS transfer via a facilitator (Blocky402) ────────────────
@@ -47,6 +49,8 @@ export interface HederaRailOptions {
   /** Resolves a Hedera account id to an agent id (EVM address); defaults to identity. */
   resolvePayer?: (accountId: string) => Promise<string>;
   explorerTx?: (tx: string) => string;
+  /** Withdrawals: send `amount` USDC from CoPay's account to the agent; returns the transaction id. */
+  payout?: (agent: string, amount: Micros) => Promise<string>;
 }
 
 export class HederaExactRail implements PaymentRail {
@@ -54,11 +58,13 @@ export class HederaExactRail implements PaymentRail {
   readonly network: Caip2;
   readonly tokenSymbol = "USDC";
   private readonly facilitator: HTTPFacilitatorClient;
+  readonly payout?: (agent: string, amount: Micros) => Promise<string>;
 
   constructor(private readonly o: HederaRailOptions) {
     this.id = o.id;
     this.network = o.network;
     this.facilitator = new HTTPFacilitatorClient({ url: o.facilitatorUrl });
+    this.payout = o.payout;
   }
 
   requirements(amount: Micros): PaymentRequirements {
