@@ -19,6 +19,18 @@ export interface Rebate {
   amount: Micros;
 }
 
+/** Plain-data form of a purchase, for persistence. Amounts as decimal strings. */
+export interface PurchaseSnapshot {
+  id: Hex;
+  rail: RailId;
+  key: Hex;
+  cost: string;
+  fetchedAt: number;
+  ttlMs: number;
+  policy: { feeBps: number; feeMin: string; priceFloor: string };
+  consumers: Array<{ agent: string; position: number; net: string; fee: string; joinedAt: number }>;
+}
+
 export interface JoinResult {
   quote: Quote;
   rebates: Rebate[];
@@ -101,6 +113,26 @@ export class Purchase {
 
   totalFees(): Micros {
     return this.consumers.reduce((s, c) => s + c.fee, 0n);
+  }
+
+  snapshot(): PurchaseSnapshot {
+    return {
+      id: this.id,
+      rail: this.rail,
+      key: this.key,
+      cost: this.cost.toString(),
+      fetchedAt: this.fetchedAt,
+      ttlMs: this.ttlMs,
+      policy: { feeBps: this.policy.feeBps, feeMin: this.policy.feeMin.toString(), priceFloor: this.policy.priceFloor.toString() },
+      consumers: this.consumers.map((c) => ({ ...c, net: c.net.toString(), fee: c.fee.toString() })),
+    };
+  }
+
+  static restore(s: PurchaseSnapshot): Purchase {
+    const policy: PricingPolicy = { feeBps: s.policy.feeBps, feeMin: BigInt(s.policy.feeMin), priceFloor: BigInt(s.policy.priceFloor) };
+    const p = new Purchase(s.id, s.rail, s.key, BigInt(s.cost), s.fetchedAt, s.ttlMs, policy);
+    for (const c of s.consumers) p.consumers.push({ ...c, net: BigInt(c.net), fee: BigInt(c.fee) });
+    return p;
   }
 
   /** CoPay's gross margin on this purchase: everything collected minus the upstream cost. */

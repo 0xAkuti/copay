@@ -2,7 +2,8 @@ import { keccak256, toBytes, type Hex } from "viem";
 import { Ledger } from "./ledger.ts";
 import { Pool, type GroupSolution, type Pledge } from "./pool.ts";
 import { DEFAULT_POLICY, quoteJoin, type PricingPolicy, type Quote } from "./pricing.ts";
-import { Purchase, type JoinResult, type RailId } from "./purchase.ts";
+import { Purchase, type JoinResult, type PurchaseSnapshot, type RailId } from "./purchase.ts";
+import type { LedgerRecord } from "./ledger.ts";
 import { min, type Micros } from "./units.ts";
 
 /** What an agent asks for. */
@@ -62,6 +63,7 @@ export class CoPayEngine {
   private readonly byKey = new Map<string, Purchase[]>();
   readonly pools = new Map<string, Pool>();
   private seq = 0;
+  private readonly purchaseListeners: Array<(p: Purchase) => void> = [];
 
   constructor(opts: EngineOptions = {}) {
     this.policy = opts.policy ?? DEFAULT_POLICY;
@@ -114,6 +116,7 @@ export class CoPayEngine {
   ): Purchase {
     const p = this.createPurchase(args.rail, args.key, args.cost, args.ttlMs, args.fetchedAt, args.upstreamTx);
     this.applyJoin(p, args.agent, paid);
+    this.changed(p);
     return p;
   }
 
@@ -121,7 +124,9 @@ export class CoPayEngine {
   commitHit(agent: string, purchaseId: Hex, paid: Paid): JoinResult {
     const p = this.purchases.get(purchaseId);
     if (!p) throw new Error(`unknown purchase ${purchaseId}`);
-    return this.applyJoin(p, agent, paid);
+    const r = this.applyJoin(p, agent, paid);
+    this.changed(p);
+    return r;
   }
 
   /** Add or replace an agent's pledge in the pool for its key. */
@@ -157,6 +162,7 @@ export class CoPayEngine {
       this.ledger.record({ type: "payment", rail: p.rail, agent: m.agent, amount: quote.total, ref: p.id, tx: args.settleTx });
     }
     if (pool.size === 0) this.pools.delete(poolKey(pool.rail, pool.key));
+    this.changed(p);
     return p;
   }
 
@@ -197,6 +203,34 @@ export class CoPayEngine {
       else this.byKey.delete(k);
     }
     return n;
+  }
+
+  // ── Persistence ───────────────────────────────────────────────────────────
+
+  /** Called after every purchase is created or gains consumers (persist it). */
+  onPurchase(fn: (p: Purchase) => void): void {
+    this.purchaseListeners.push(fn);
+  }
+
+  /** Rebuild state from persisted ledger records and purchase snapshots (expired purchases skipped). */
+  restore(state: { ledger: readonly LedgerRecord[]; purchases: readonly PurchaseSnapshot[] }): { purchases: number; ledger: number } {
+    this.ledger.restore(state.ledger);
+    const now = this.now();
+    let n = 0;
+    for (const s of state.purchases) {
+      const p = Purchase.restore(s);
+      if (p.isExpired(now)) continue;
+      this.purchases.set(p.id, p);
+      const k = poolKey(p.rail, p.key);
+      this.byKey.set(k, [...(this.byKey.get(k) ?? []), p]);
+      n++;
+    }
+    this.seq = Math.max(this.seq, state.purchases.length);
+    return { purchases: n, ledger: state.ledger.length };
+  }
+
+  private changed(p: Purchase): void {
+    for (const l of this.purchaseListeners) l(p);
   }
 
   // ── Internals ─────────────────────────────────────────────────────────────

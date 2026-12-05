@@ -149,3 +149,40 @@ describe("engine: pools", () => {
     expect(s?.quote.total).toBe(19_167n);
   });
 });
+
+describe("persistence", () => {
+  it("restores credits, purchases and decisions from the ledger log and purchase snapshots", () => {
+    let t = 1_000_000;
+    const a = new CoPayEngine({ policy: P, now: () => t });
+    const log: Parameters<CoPayEngine["restore"]>[0]["ledger"][number][] = [];
+    const snaps = new Map<string, ReturnType<import("../src/index.ts").Purchase["snapshot"]>>();
+    a.ledger.onRecord((r) => log.push(r));
+    a.onPurchase((p) => snaps.set(p.id, JSON.parse(JSON.stringify(p.snapshot()))));
+
+    const d1 = a.decide({ agent: "alice", rail: "r", key: KEY, cost: COST, maxAgeMs: 60_000, maxWaitMs: 0 });
+    if (d1.kind !== "BUY_NOW") throw new Error(d1.kind);
+    const p = a.commitBuyNow({ agent: "alice", rail: "r", key: KEY, cost: COST }, { cash: d1.due, credit: 0n });
+    t += 5_000;
+    a.commitHit("bob", p.id, { cash: p.quoteNext().total, credit: 0n });
+
+    const b = new CoPayEngine({ policy: P, now: () => t });
+    expect(b.restore({ ledger: JSON.parse(JSON.stringify(log, (_k, v) => (typeof v === "bigint" ? `${v}n` : v)), (_k, v) => (typeof v === "string" && /^\d+n$/.test(v) ? BigInt(v.slice(0, -1)) : v)), purchases: [...snaps.values()] })).toEqual({ purchases: 1, ledger: log.length });
+    expect(b.ledger.creditOf("alice", "r")).toBe(a.ledger.creditOf("alice", "r"));
+    expect(b.ledger.books("r")).toEqual(a.ledger.books("r"));
+    expect(b.decide({ agent: "alice", rail: "r", key: KEY, cost: COST, maxAgeMs: 60_000, maxWaitMs: 0 }).kind).toBe("OWNED");
+    const d3 = b.decide({ agent: "carol", rail: "r", key: KEY, cost: COST, maxAgeMs: 60_000, maxWaitMs: 0 });
+    expect(d3.kind === "HIT" && d3.quote.position).toBe(3);
+    expect(() => b.restore({ ledger: [], purchases: [] })).toThrow(/non-empty/);
+  });
+
+  it("skips expired purchases on restore", () => {
+    let t = 0;
+    const a = new CoPayEngine({ policy: P, now: () => t, defaultTtlMs: 1_000 });
+    const snaps: ReturnType<import("../src/index.ts").Purchase["snapshot"]>[] = [];
+    a.onPurchase((p) => snaps.push(p.snapshot()));
+    a.commitBuyNow({ agent: "alice", rail: "r", key: KEY, cost: COST }, { cash: 57_500n, credit: 0n });
+    t = 5_000;
+    const b = new CoPayEngine({ policy: P, now: () => t });
+    expect(b.restore({ ledger: a.ledger.entries(), purchases: snaps }).purchases).toBe(0);
+  });
+});

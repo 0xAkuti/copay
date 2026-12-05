@@ -42,6 +42,31 @@ export class Ledger {
 
   record(entry: LedgerEntry): LedgerRecord {
     if (entry.amount < 0n) throw new Error("negative ledger amount");
+    this.apply(entry);
+    const rec = { ...entry, seq: this.records.length + 1, ts: this.now() } as LedgerRecord;
+    this.records.push(rec);
+    for (const l of this.listeners) l(rec);
+    return rec;
+  }
+
+  /**
+   * Rebuild from persisted records (in seq order) without notifying listeners. Must be called on an
+   * empty ledger; credit balances are recomputed by replay, so they can't drift from the log.
+   */
+  restore(records: readonly LedgerRecord[]): void {
+    if (this.records.length) throw new Error("restore into a non-empty ledger");
+    for (const r of records) {
+      if (r.seq !== this.records.length + 1) throw new Error(`ledger gap at seq ${r.seq}`);
+      this.apply(r);
+      this.records.push(r);
+    }
+  }
+
+  creditOf(agent: string, rail: RailId): Micros {
+    return this.credits.get(creditKey(rail, agent)) ?? 0n;
+  }
+
+  private apply(entry: LedgerEntry): void {
     const k = creditKey(entry.rail, "agent" in entry ? entry.agent : "");
     switch (entry.type) {
       case "rebate":
@@ -56,14 +81,6 @@ export class Ledger {
         break;
       }
     }
-    const rec = { ...entry, seq: this.records.length + 1, ts: this.now() } as LedgerRecord;
-    this.records.push(rec);
-    for (const l of this.listeners) l(rec);
-    return rec;
-  }
-
-  creditOf(agent: string, rail: RailId): Micros {
-    return this.credits.get(creditKey(rail, agent)) ?? 0n;
   }
 
   entries(): readonly LedgerRecord[] {
