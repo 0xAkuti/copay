@@ -1,0 +1,28 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.28"
+# Runs on both Tachi (Cancun) and Hedera.
+evm_version = "cancun"
+optimizer = true
+# Size-optimized: Tachi caps every tx (deploys included) at 1M gas; CoPaySettlement deploy ≈ 895k.
+optimizer_runs = 1
+via_ir = true
+# hedera-forking fetches HTS token state from the Hedera Mirror Node via curl.
+ffi = true
+extra_output = ["storageLayout"]
+remappings = [
+  "forge-std/=lib/forge-std/src/",
+  "hedera-forking/=lib/hedera-forking/contracts/",
+  "solady/=lib/solady/src/",
+]
+
+[profile.default.fuzz]
+runs = 512
+
+[rpc_endpoints]
+hedera_mainnet = "https://mainnet.hashio.io/api"
+hedera_testnet = "https://testnet.hashio.io/api"
+local = "http://127.0.0.1:8545"
+
