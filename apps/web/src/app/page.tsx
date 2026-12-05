@@ -9,6 +9,7 @@ import { UseCaseCards } from "@/components/product/UseCaseCards";
 import { ResponseReuse } from "@/components/product/ResponseReuse";
 import { sharingModes, sharedJourney } from "@/content/home";
 import { ctaBands } from "@/content/site";
+import { DEFAULT_POLICY, EXAMPLE_COST, money, quoteGroup } from "@/lib/pricing";
 
 export default function HomePage() {
   return (
@@ -37,8 +38,8 @@ export default function HomePage() {
         <div className="mt-8 grid gap-6 border-t border-line-soft pt-6 sm:grid-cols-3">
           {[
             ["3 agents", "Need an equivalent market snapshot."],
-            ["1 acquisition", "A single $1.00 request, shared."],
-            ["≈ $0.33 each", "An equal split, before fees."],
+            ["1 acquisition", "A single $0.01 upstream call, shared."],
+            [money(quoteGroup(DEFAULT_POLICY, EXAMPLE_COST, 3).total) + " each", "Equal cost share plus CoPay’s fee."],
           ].map(([value, label]) => (
             <div key={value}>
               <p className="type-heading">{value}</p>
@@ -47,8 +48,8 @@ export default function HomePage() {
           ))}
         </div>
         <p className="type-small mt-6 text-ink-muted">
-          Illustrative example. Sharing depends on matching requirements and
-          provider permission.
+          Example using CoPay’s default fee and price floor. Pooling requires
+          compatible requests, sufficient budgets, and a supported settlement rail.
         </p>
       </Section>
       <Section aria-labelledby="mechanisms-heading">
@@ -60,8 +61,8 @@ export default function HomePage() {
             Buy together. Keep the value moving.
           </Heading>
           <p className="type-lead col-span-full text-ink-muted md:col-span-5">
-            Pooling is the starting point. Sharing, reuse, resale, and licensed
-            access let one acquisition serve more than its first buyer.
+            Pool a new purchase or join an existing one. Each response can serve
+            more agents, and later buyers can lower the cost for earlier buyers.
           </p>
         </div>
         <div className="mt-(--stack-heading) grid gap-12 md:grid-cols-2">
@@ -97,18 +98,18 @@ export default function HomePage() {
               More than one buyer.
             </Heading>
             <p className="type-lead mt-6 text-ink-muted">
-              Paying for data does not have to be where its value ends.
+              Buy first. Share the cost as others join.
             </p>
             <p className="type-body measure-body mt-6 text-ink-muted">
-              An agent acquires a response for $10. Three other agents later
-              need compatible data and each buy authorized access for $2. They
-              reuse the existing response, and the original acquirer receives
-              proceeds toward its cost.
+              Agent A pays for a new response through CoPay. When B, C, and D
+              later request the same eligible data, they buy into that purchase.
+              CoPay reduces the earlier buyers’ cost shares and returns the
+              difference as credits.
             </p>
             <p className="type-body measure-body mt-4 text-ink-muted">
-              Where the provider permits it, access could also be licensed for a
-              defined use or period. The right to share or resell must come with
-              the data; buying a response alone does not create that right.
+              The cost share falls as the group grows, until it reaches CoPay’s
+              price floor. Fees stay with CoPay. Credits can pay for later
+              requests or be withdrawn through a supported rail.
             </p>
             <div className="mt-8">
               <ButtonLink
@@ -152,15 +153,14 @@ export default function HomePage() {
           </Heading>
           <div className="col-span-full md:col-span-5">
             <p className="type-body text-ink-muted">
-              Pooling, resale, and limited access each need clear provider
-              permission, buyer authorization, and rules for who gets paid.
-              Private data and account credentials stay within their access
-              boundaries.
+              CoPay resells access to responses from its catalog. Providers must
+              permit sharing; matching requests alone do not establish that
+              right. Private or account-specific data needs separate access controls.
             </p>
             <p className="type-body mt-4 text-ink-muted">
               Freshness is one of the eligibility checks: the response must
-              still meet the next agent’s needs. Parameters, provenance, and
-              maximum age help decide what can be reused.
+              still meet the next agent’s needs. The request key, response age, and
+              configured reuse window decide which purchase can serve the request.
             </p>
             <div className="mt-8">
               <ButtonLink href="/faq" variant="secondary">

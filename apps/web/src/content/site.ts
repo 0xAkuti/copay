@@ -1,10 +1,10 @@
 // Site-wide copy and contact details. Rename the brand here and it changes everywhere.
 
 export const site = {
-  name: "Centipact",
+  name: "CoPay x402",
   description:
-    "Data carpooling for AI agents. Pool demand, share acquisition costs, and reuse, resell, or license eligible data.",
-  legal: "Centipact · Data carpooling for AI agents.",
+    "Data carpooling for AI agents. Buy API data together, reuse responses, and receive credits as more agents share the cost.",
+  legal: "CoPay x402 · Data carpooling for AI agents.",
 } as const;
 
 export const nav = [
@@ -23,7 +23,7 @@ export type CtaBandContent = {
 export const ctaBands = {
   home: {
     heading: "Better together. Even for agents.",
-    body: "Pool the next request. Share the response. Give eligible data another buyer, another use, and another chance to return value.",
+    body: "Pool the next request. Share the response. Let the next buyer help reduce the cost for everyone who came before.",
     secondary: { label: "Read the FAQ", href: "/faq" },
   },
   services: {

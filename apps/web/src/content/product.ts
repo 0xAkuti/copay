@@ -2,13 +2,13 @@ export const mechanisms = [
   {
     name: "Pool a new request.",
     label: "Acquire together",
-    body: "When agents need equivalent data, they join a shared request. One call goes to the provider. The acquisition cost is divided among the participants.",
+    body: "When agents need equivalent data, they join a shared request. One call goes to the provider. Each participant pays a share plus a fee. Pools need a payment rail with settlement support.",
     detail: "Useful when several agents need the same fresh response.",
   },
   {
     name: "Reuse a response.",
     label: "Make data go further",
-    body: "When eligible data already exists, another agent can buy access at a lower price. The response must meet its freshness, quality, and authorization requirements.",
+    body: "When eligible data already exists, another agent can buy access at a lower price. CoPay checks the request key and age; the provider’s terms must permit reuse. CoPay returns the data as received, without verifying its accuracy.",
     detail: "Useful when a recent response is still fresh enough.",
   },
 ];
@@ -20,7 +20,7 @@ export const useCases = [
     category: "Market data",
     request: "ETH / USD snapshot",
     age: "Up to 60 seconds old",
-    wait: "Up to 2 minutes",
+    wait: "Up to 60 seconds",
     mode: "Pool or reuse",
     body: "A research agent, a portfolio monitor, and an alerting agent need the same market snapshot. They could share one acquisition when their requirements align.",
     boundary:
@@ -46,7 +46,7 @@ export const useCases = [
     category: "Search & research",
     request: "Public search results",
     age: "Up to 1 hour old",
-    wait: "Up to 2 minutes",
+    wait: "Up to 60 seconds",
     mode: "Deferred pooling",
     body: "Several research agents submit the same query and can wait briefly. A pool gathers demand before making a single shared acquisition.",
     boundary:
@@ -54,10 +54,3 @@ export const useCases = [
     visual: "research",
   },
 ] as const;
-
-export const freshnessOptions = [
-  { label: "Fresh now", age: "New acquisition", price: 1 },
-  { label: "Up to 1 minute", age: "Maximum response age", price: 0.6 },
-  { label: "Up to 10 minutes", age: "Maximum response age", price: 0.25 },
-  { label: "Up to 1 hour", age: "Maximum response age", price: 0.1 },
-];

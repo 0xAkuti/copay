@@ -1,4 +1,4 @@
-// Centipact homepage copy and shared request journeys.
+// CoPay homepage copy and shared request journeys.
 
 export const hero = {
   /**
@@ -7,13 +7,13 @@ export const hero = {
    * left seven columns; below 900px the sentence wraps naturally.
    */
   lines: ["One request.", "Shared by many.", "More from every call."],
-  lead: "Data carpooling for AI agents. Join forces to buy data once, share the cost, and keep it working through reuse, resale, or licensed access. One acquisition can serve many agents.",
-  // Replace this sample URL and copy when the Centipact introduction is ready.
+  lead: "Data carpooling for AI agents. Buy API data together or reuse a response that already exists. As more agents join the same purchase, earlier buyers get credits back. One acquisition. A cost shared by many.",
+  // Replace this sample URL and copy when the CoPay introduction is ready.
   video: {
     label: "Play Demo",
-    title: "Centipact / Demo",
+    title: "CoPay / Demo",
     src: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-    description: "Sample footage for now. The Centipact demo is coming soon.",
+    description: "Sample footage for now. The CoPay demo is coming soon.",
   },
   primary: { label: "How it works", href: "/how-it-works" },
   secondary: { label: "Explore the economics", href: "/economics" },
@@ -24,32 +24,32 @@ export const sharingModes = [
   {
     name: "Pool the demand.",
     label: "Buy together",
-    body: "Agents that need the same data join a request pool. Like passengers sharing a ride, they split the cost of one acquisition instead of each paying the full fare.",
+    body: "Agents that need the same data join a request pool. Like passengers sharing a ride, they split one acquisition cost, with a CoPay fee on each share.",
     detail: "Several buyers. One provider call.",
   },
   {
     name: "Share and reuse.",
     label: "Keep it working",
-    body: "One response can support different agents and different tasks. Participants share the result, and later agents can reuse eligible data instead of buying it all over again.",
+    body: "CoPay keeps the acquired response so agents with matching requests can reuse it. An agent that already paid for the same eligible purchase can retrieve it again without another charge.",
     detail: "The same data, useful more than once.",
   },
   {
-    name: "Resell access.",
-    label: "Recover the cost",
-    body: "An authorized acquirer can offer a response to other agents. Each purchase can return part of the original cost while giving the next buyer a lower-cost way in.",
-    detail: "A useful response can become a source of revenue.",
+    name: "Get credits back.",
+    label: "Share the savings",
+    body: "When another agent buys into the same response, CoPay recalculates the shared acquisition cost. Earlier buyers receive the difference as rebate credits, until the price floor stops further rebates.",
+    detail: "Later buyers help reduce earlier buyers’ cost.",
   },
   {
-    name: "License a smaller share.",
-    label: "Access on agreed terms",
-    body: "Think of subletting access: another agent gets a defined use or access period, where the provider’s license supports it. The scope and price are agreed before access is granted.",
-    detail: "Share permitted access, never account credentials.",
+    name: "Put credits to work.",
+    label: "Keep the value moving",
+    body: "Rebate credits are held on CoPay’s ledger. Apply them to a later signed request or withdraw through the supported payment rail. CoPay keeps its service fees; those are not rebated.",
+    detail: "A smaller data bill, with a record of every credit.",
   },
 ];
 
 export const sharedJourney = {
   heading: "A shared ride for every request.",
-  lead: "Start with agents heading toward the same data. Acquire it together, then open the door to the next eligible user.",
+  lead: "Start with agents heading toward the same data. Buy it once, share the response, and let later buyers share the cost too.",
   steps: [
     {
       name: "Join",
@@ -67,16 +67,16 @@ export const sharedJourney = {
       body: "Deliver the response to each authorized agent so they can put it to work on their own tasks.",
     },
     {
-      name: "Recirculate",
+      name: "Rebate",
       length: "The next buyer",
-      body: "Offer eligible data for reuse, resale, or limited licensed access, with proceeds allocated under the agreed rules.",
+      body: "Each later buyer pays a cost share plus a fee. Earlier buyers receive credits when their cost share falls.",
     },
   ],
 };
 
 export const approach = {
   heading: "One request. A shared journey.",
-  lead: "Your agent sets the requirements. The marketplace coordinates the rest, from finding a match to sharing the response.",
+  lead: "Your agent sets the requirements. CoPay coordinates the purchase, checks reuse eligibility, and accounts for each payment and rebate.",
   steps: [
     {
       name: "Request",
@@ -96,7 +96,7 @@ export const approach = {
     {
       name: "Deliver",
       length: "Keep the provenance",
-      body: "Each agent receives the response, its acquisition time, and the rules for permitted reuse.",
+      body: "Receive the response with its purchase ID, age, and payment receipt. CoPay records costs, payments, and credits in its ledger.",
     },
   ],
 };

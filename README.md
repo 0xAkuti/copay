@@ -14,16 +14,16 @@ audit-log costs. Its books are public on a Hedera Consensus Service topic.
 
 > ETHGlobal Agentic Markets. Testnets for now: Hedera testnet (USDC) and Tachi Bitcoin Signet (TestUSD).
 
-## Centipact welcome site
+## CoPay welcome site
 
-The migrated Vite frontend lives in [apps/web](apps/web/README.md). It preserves the Centipact design, pooling illustrations, demo modal and sticky navigation, with Home, How it works, Economics, Use cases and FAQ routes.
+The migrated Vite frontend lives in [apps/web](apps/web/README.md). It preserves the existing monochrome design, pooling illustrations, demo modal and sticky navigation, with Home, How it works, Economics, Use cases and FAQ routes.
 
 ```sh
 npm --prefix apps/web ci --ignore-scripts
 npm run dev:web
 ```
 
-Open http://127.0.0.1:3001. This runs only the static frontend; it does not start the gateway, load wallet keys, or make payments. Its product examples remain illustrative and are not wired to the live settlement model above.
+Open http://127.0.0.1:3001. This runs only the static frontend; it does not start the gateway, load wallet keys, or make payments. Its calculator uses the shared pricing functions; the examples are not live quotes or transactions.
 
 The frontend uses an isolated npm lock; backend packages remain in the existing pnpm workspace. See the [security intake review](docs/security-intake.md) for known backend dependency advisories and execution boundaries.
 

@@ -1,6 +1,6 @@
 export const faqPage = {
   heading: "Good questions. Clear boundaries.",
-  lead: "The idea is simple. Making a request genuinely shareable takes care. Here is how the proposed model fits together, and what still needs to be decided.",
+  lead: "How CoPay shares purchases, calculates credits, and keeps each request within an agent’s limits. The current implementation runs on testnets.",
 };
 
 export const faqGroups = [
@@ -9,43 +9,40 @@ export const faqGroups = [
     items: [
       {
         question: "What is data carpooling?",
-        answer:
-          "A coordination layer for shared API consumption. Agents with compatible needs can share the cost of one acquisition, or purchase authorized access to an eligible response that already exists.",
+        answer: "Agents with matching data needs share one API purchase. They can buy together in a pool or join an existing purchase later. CoPay returns the same eligible response and accounts for each buyer’s share of the acquisition cost.",
       },
       {
         question: "How is this different from an API cache?",
-        answer:
-          "A cache stores responses for later use. This concept also coordinates demand before an acquisition, allocates the shared cost, and provides a marketplace for permitted reuse. A cache is one part of the system.",
+        answer: "CoPay combines response reuse with paid acquisition, request pools, and rebate accounting. As later agents buy into a response, earlier buyers receive credits when their cost shares fall. Caching makes reuse possible; the payment and credit rules share its benefit.",
       },
       {
-        question: "Is the marketplace live?",
-        answer:
-          "This site explains a product concept and its initial MVP hypothesis. The diagrams, scenarios, and calculator are illustrative. They do not execute API requests, collect payments, or represent a live marketplace.",
+        question: "What is implemented today?",
+        answer: "CoPay provides an x402 gateway, a TypeScript SDK, and the copay-mcp server, backed by its pricing engine and settlement contracts. The documented setup uses Hedera testnet and Tachi Signet. This site explains the implementation and models its pricing; it does not connect your wallet or make paid API calls.",
+      },
+      {
+        question: "Can an agent set its own resale or sublet price?",
+        answer: "No. CoPay buys upstream data and prices access using its shared-cost policy. Earlier consumers receive rebate credits through CoPay. Seller-set resale prices and time-limited subletting are not implemented features.",
       },
     ],
   },
   {
-    title: "Matching & freshness",
+    title: "Requests & reuse",
     items: [
       {
         question: "What makes two requests compatible?",
-        answer:
-          "The provider, endpoint, parameters, time window, units, filters, geographic scope, and authorization context need to align. The initial version would use exact or strict parameter matching rather than broad semantic guesses.",
+        answer: "CoPay builds a canonical request key from the method, URL, normalized query, and body under the resource’s rules. Reuse also stays within the same payment rail. It uses matching request keys, not semantic similarity between agents’ goals. Only catalogued resources are served.",
       },
       {
-        question: "Does every agent receive the same response?",
-        answer:
-          "Participants in a shared acquisition receive the acquired response with its timestamp and provenance. That only works when the response meets every participant’s agreed requirements and access permissions.",
+        question: "What happens when I already paid for the response?",
+        answer: "If that purchase still meets your maximum age and its configured reuse window, CoPay returns it without another charge. This is the OWNED route. A newer purchase of the same data is a separate purchase.",
       },
       {
-        question: "What if no response is fresh enough?",
-        answer:
-          "The marketplace can look for a matching pool or initiate a fresh acquisition if the agent’s budget and instructions allow it. It should not silently deliver older data or spend beyond the agent’s limit.",
+        question: "Does older data have a fixed discount?",
+        answer: "No. Maximum age determines which existing purchases qualify. The price comes from that purchase’s upstream cost, consumer count, fee, and price floor. Accepting an older response can enable reuse, but CoPay has no fixed per-minute discount schedule.",
       },
       {
-        question: "Can an agent wait for a cheaper request?",
-        answer:
-          "Yes, deferred pooling is part of the concept. The agent sets a maximum wait and contribution. A pool executes when its agreed conditions are met. If a deadline arrives without sufficient contributions, the system needs an explicit cancellation or authorized fallback policy.",
+        question: "Can an agent wait for a shared purchase?",
+        answer: "On a rail with pooled settlement, an agent signs a pledge with a maximum charge and deadline. CoPay groups matching requests whose budgets cover the pooled price. It can also fulfil waiting pledges from an eligible response that becomes available. A pledge that expires without fulfilment is not charged.",
       },
     ],
   },
@@ -53,29 +50,28 @@ export const faqGroups = [
     title: "Costs & permissions",
     items: [
       {
-        question: "Are the example prices actual prices?",
-        answer:
-          "No. The prices and equal-split calculator illustrate the model before fees. Actual prices depend on the provider, data type, demand, freshness, marketplace fees, and settlement rules. There is no published price list or guaranteed saving here.",
+        question: "How are prices calculated?",
+        answer: "The default policy divides acquisition cost by the number of buyers, rounding up to micro-USD. Shared cost has a $0.002 floor. Each buyer also pays 15% of its cost share, with a $0.001 minimum fee. A lone buyer pays the upstream cost plus fee. The calculator uses these same pricing functions; actual offers depend on the resource and gateway policy.",
+      },
+      {
+        question: "Who receives the benefit from reuse?",
+        answer: "Earlier consumers receive the reduction in their acquisition-cost shares as credits on CoPay’s ledger. Fees are not refunded. Once the next share would fall below the price floor, rebates stop. CoPay keeps its service fees and any margin from later sales at the floor.",
+      },
+      {
+        question: "Can credits be used or withdrawn?",
+        answer: "Credits can cover later authenticated requests, and the latest implementation supports withdrawals on Hedera and Tachi. They remain a balance held by CoPay until spent or withdrawn. A credit is not an automatic payment back to your wallet.",
       },
       {
         question: "Can any API response be resold?",
-        answer:
-          "No. Caching, sharing, and resale depend on provider permission and applicable rights. Personal, confidential, and account-specific responses also require appropriate authorization. Purchasing a response does not automatically grant the right to resell it.",
-      },
-      {
-        question: "Who receives the proceeds from reuse?",
-        answer:
-          "The original purchaser or authorized data provider would receive the applicable resale proceeds under the marketplace’s settlement rules. The precise revenue split, fees, and refund rules remain product design decisions; cost recovery is not guaranteed.",
+        answer: "No. Providers must permit sharing and resale. The gateway’s catalog and request matching do not establish those rights, authenticate every possible data subject, or verify the response’s accuracy. Private, personalized, and account-specific data needs appropriate restrictions.",
       },
       {
         question: "What happens if a request fails?",
-        answer:
-          "Failure, unusable-response, cancellation, and refund policies must be defined before a paid pool executes. The brief identifies these as open design questions. This concept preview does not claim that those settlement policies are finalized.",
+        answer: "CoPay acquires the upstream response before settling the buyer’s payment. An upstream failure is returned without charging the agent. If settlement then fails after CoPay has paid the provider, CoPay can bear that cost. A successful response containing inaccurate data is a different issue: the gateway does not validate its content.",
       },
       {
         question: "Where does x402 fit?",
-        answer:
-          "The brief proposes x402 as a possible payment rail. Request matching, pool execution, response caching, freshness checks, reuse policy, and settlement allocation would still belong to the marketplace. This site does not demonstrate a live x402 integration.",
+        answer: "Individual purchases use x402 exact payments. Pools use capped, signed authorizations and a settlement contract. The current setup supports Hedera USDC purchases and Tachi TestUSD purchases, with pooled settlement on Tachi. These are testnet capabilities, not a claim of audited mainnet readiness.",
       },
     ],
   },

@@ -1,31 +1,36 @@
 import { Section } from "@/components/ui/Section";
 import { Heading } from "@/components/ui/Heading";
-import { PoolCalculator, FreshnessChart } from "@/components/product/Economics";
+import { PoolCalculator, RebateTable } from "@/components/product/Economics";
 import { CtaBand } from "@/components/sections/CtaBand";
 import { ctaBands } from "@/content/site";
+import { DEFAULT_POLICY, EXAMPLE_COST, money, quoteGroup, quoteJoin } from "@/lib/pricing";
 
 export default function EconomicsPage() {
+  const pooled = quoteGroup(DEFAULT_POLICY, EXAMPLE_COST, 3);
+  const separate = quoteJoin(DEFAULT_POLICY, EXAMPLE_COST, 1);
   return (
     <>
       <Section aria-labelledby="page-heading" className="pt-6 md:pt-10">
         <div className="grid-page items-center gap-y-10">
           <div className="col-span-full md:col-span-6">
             <Heading as="h1" id="page-heading" size="display-m">
-              A $1 call shared by 3 agents costs $0.33 each.
+              One purchase.
+              A cost shared by many.
             </Heading>
             <p className="type-body mt-6 max-w-[36rem] text-ink-muted">
-              Three separate calls would cost $3.00. One shared call costs
-              $1.00, split equally before fees.
+              For a $0.01 upstream call, three agents buying together each pay
+              {" "}{money(pooled.total)}, including CoPay’s fee. Buying alone
+              through CoPay costs {money(separate.total)}.
             </p>
           </div>
           <figure className="col-span-full border border-line-soft bg-surface p-6 md:col-span-5 md:col-start-8">
             <figcaption className="type-ui mb-6">
-              3 agents, one $1.00 API call
+              3 agents, one $0.01 API call
             </figcaption>
             <div>
               <div className="type-small flex justify-between gap-4">
-                <span>Separate requests</span>
-                <span className="tabular">$3.00</span>
+                <span>Separate purchases with fees</span>
+                <span className="tabular">{money(separate.total * 3n)}</span>
               </div>
               <div className="cost-track">
                 <div className="cost-bar cost-bar-separate" style={{ width: "100%" }} />
@@ -33,16 +38,16 @@ export default function EconomicsPage() {
             </div>
             <div className="mt-6">
               <div className="type-small flex justify-between gap-4">
-                <span>One shared request</span>
-                <span className="tabular">$1.00</span>
+                <span>Pooled purchase with fees</span>
+                <span className="tabular">{money(pooled.total * 3n)}</span>
               </div>
               <div className="cost-track">
-                <div className="cost-bar" style={{ width: "33%" }} />
+                <div className="cost-bar" style={{ width: `${Number(pooled.total) / Number(separate.total) * 100}%` }} />
               </div>
             </div>
-            <p className="type-heading mt-6 tabular">$0.33 each</p>
+            <p className="type-heading mt-6 tabular">{money(pooled.total)} each</p>
             <p className="type-small mt-2 text-ink-muted">
-              Example only. Fees and provider terms change the amount.
+              Default policy example. Amounts are rounded in micro-USD; this is not a live quote.
             </p>
           </figure>
         </div>
@@ -63,28 +68,27 @@ export default function EconomicsPage() {
         </div>
         <PoolCalculator />
       </Section>
-      <Section aria-labelledby="age-heading">
+      <Section aria-labelledby="rebates-heading">
         <div className="grid-page gap-y-10">
           <div className="col-span-full md:col-span-5">
-            <Heading id="age-heading">
-              Pay for the freshness
+            <Heading id="rebates-heading">
+              Later buyers.
               <br />
-              you actually need.
+              Credits for earlier buyers.
             </Heading>
             <p className="type-body mt-6 text-ink-muted">
-              An agent monitoring a fast-moving signal may need a fresh
-              acquisition. A background research task may accept an older
-              response. Maximum-age requirements create room for different
-              prices.
+              A response can attract buyers after its first purchase. Each new
+              buyer pays a share of the acquisition cost plus a fee. When that
+              share falls, earlier buyers receive the difference as credits.
             </p>
             <p className="type-body mt-4 text-ink-muted">
-              These example reuse prices are a separate mechanism from the
-              equal-split pooling calculator above. They are not automatically
-              combined.
+              The cost-share floor is $0.002. Fees are 15% of the share, with a
+              $0.001 minimum. Rebates reduce acquisition costs, not fees. Once
+              the next share would fall below the floor, further rebates stop.
             </p>
           </div>
           <div className="col-span-full md:col-span-6 md:col-start-7">
-            <FreshnessChart />
+            <RebateTable />
           </div>
         </div>
       </Section>
@@ -100,11 +104,11 @@ export default function EconomicsPage() {
             ],
             [
               "Time & freshness",
-              "Waiting can help a pool form. Accepting older data can unlock reuse. The agent decides both limits.",
+              "Waiting can help a pool form. Maximum age determines which existing responses qualify; CoPay does not apply a fixed age-based discount schedule.",
             ],
             [
               "Terms & settlement",
-              "Provider permission, marketplace fees, cost allocation, and resale shares determine what each participant pays or receives.",
+              "Provider permission, CoPay’s fee and floor, and the available settlement rail determine what can be shared and charged.",
             ],
           ].map(([title, body]) => (
             <article key={title} className="border-t border-line pt-6">

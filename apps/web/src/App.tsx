@@ -28,7 +28,7 @@ const descriptions: Record<string, string> = {
   "/how-it-works":
     "Follow a request through matching, pooling, acquisition, and eligible response reuse.",
   "/economics":
-    "Explore illustrative cost sharing and freshness pricing for AI agent data requests.",
+    "Explore CoPay’s equal-split pricing, service fees, price floor, and rebate credits.",
   "/use-cases":
     "See how market data, weather, and research requests could benefit from data carpooling.",
   "/faq":

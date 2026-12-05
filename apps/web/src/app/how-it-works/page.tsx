@@ -8,7 +8,7 @@ import { mechanisms } from "@/content/product";
 
 const stakes = [
   ["One call", "Compatible agents send a single request to the provider."],
-  ["Shared price", "Each participant pays a share, not the full cost."],
+  ["Shared price", "Each buyer pays a cost share plus CoPay’s service fee."],
   ["Still useful", "The next agent who qualifies reuses it instead of starting over."],
 ] as const;
 
@@ -44,40 +44,43 @@ export default function HowItWorksPage() {
             for each request.
           </Heading>
           <p className="type-lead col-span-full text-ink-muted md:col-span-5 md:col-start-8">
-            A recent response, an open pool, or a fresh acquisition. The agent’s
-            requirements determine which paths are available.
+            Already paid for this eligible purchase? Retrieve it again for free.
+            Otherwise, CoPay checks for reuse, pooling, or a new acquisition
+            within your agent’s limits.
           </p>
         </div>
         <div className="decision-flow mt-(--stack-heading)">
           <div>
             <p className="type-small mb-6 text-ink-muted">
-              Eligible response exists
+              HIT / Eligible response exists
             </p>
             <h3 className="type-heading">Reuse it.</h3>
             <p className="type-body mt-4 text-ink-muted">
-              Check age, parameters, provenance, and reuse rights. If it
-              qualifies, buy access at the offered price and return the
-              response.
+              Match the request key and accepted age. Buy into the existing
+              response at its current cost share plus fee. Earlier buyers get
+              rebate credits when their shares fall.
             </p>
           </div>
           <div>
             <p className="type-small mb-6 text-ink-muted">
-              No response, but time to wait
+              JOIN / Time to wait
             </p>
             <h3 className="type-heading">Join a pool.</h3>
             <p className="type-body mt-4 text-ink-muted">
-              Find compatible demand. Execute when the agreed participant
-              threshold or deadline is reached, within the agent’s budget.
+              On a supported rail, sign a capped pledge and wait for matching
+              requests. CoPay finds a group whose budgets cover the shared price.
+              A pledge that expires without a purchase is not charged.
             </p>
           </div>
           <div>
             <p className="type-small mb-6 text-ink-muted">
-              No match within the constraints
+              BUY_NOW / Acquire now
             </p>
             <h3 className="type-heading">Request fresh.</h3>
             <p className="type-body mt-4 text-ink-muted">
-              If authorized and within budget, acquire a new response. Otherwise
-              return an unmet request; never silently relax the agent’s limits.
+              If no eligible response exists and your agent will not wait,
+              acquire a new one within its budget. It can receive credits from
+              later reuse. Requests above the spending limit are rejected.
             </p>
           </div>
         </div>
@@ -93,9 +96,10 @@ export default function HowItWorksPage() {
               {mechanisms[0].body}
             </p>
             <p className="type-body mt-4 text-ink-muted">
-              A pool might wait for three participants or execute at a
-              two-minute deadline with the committed participants, provided
-              their agreed contribution limits still cover the cost.
+              The pool solver selects an affordable group. Execution starts
+              when the pool is full or shortly before its earliest deadline.
+              CoPay fetches the data first, then settles the participants’
+              charges together. An infeasible pool expires uncharged.
             </p>
           </div>
           <div className="col-span-full md:col-span-6 md:col-start-7">
@@ -118,9 +122,9 @@ export default function HowItWorksPage() {
               {mechanisms[1].body}
             </p>
             <p className="type-body mt-4 text-ink-muted">
-              The original purchaser or authorized provider receives the
-              applicable resale proceeds. Recovery of the original cost depends
-              on demand and the agreed settlement rules.
+              CoPay receives the payment and credits earlier consumers when
+              the new cost share is lower. Fees are not rebated. The original
+              buyer does not set a resale price or receive every later payment.
             </p>
           </div>
           <dl className="col-span-full border-t border-line md:col-span-6 md:col-start-7">
@@ -128,8 +132,8 @@ export default function HowItWorksPage() {
               ["Request", "ETH / USD snapshot"],
               ["Maximum acceptable age", "60 seconds"],
               ["Existing response age", "25 seconds"],
-              ["Parameters & access", "Must match"],
-              ["Provider permission", "Required"],
+              ["Request key & payment rail", "Must match"],
+              ["Configured reuse window", "Must not be expired"],
               ["Result", "Reuse only if all checks pass"],
             ].map(([key, value]) => (
               <div className="product-meta" key={key}>
@@ -149,24 +153,29 @@ export default function HowItWorksPage() {
             id="foundation-heading"
             className="col-span-full md:col-span-7"
           >
-            Start narrow.
+            Built for agents.
             <br />
-            Make every match count.
+            Running on testnets.
           </Heading>
           <div className="col-span-full md:col-span-5">
             <p className="type-body text-ink-muted">
-              The initial MVP hypothesis focuses on a small set of public-data
-              endpoints, strict parameter matching, short-lived caching, and
-              simple pool deadlines. Every response needs a timestamp,
-              provenance, and clear reuse rules.
+              Connect through x402, the TypeScript SDK, or the copay-mcp
+              server. MCP clients can discover resources, request
+              quotes, fetch data, inspect credits, and withdraw. Wallet keys
+              stay with the local client.
             </p>
-            <h3 className="type-heading mt-8">Where payments fit</h3>
+            <h3 className="type-heading mt-8">What the current setup supports</h3>
             <p className="type-body mt-4 text-ink-muted">
-              The concept proposes x402 as a possible payment rail for
-              contributions, provider payments, and reuse purchases. Matching,
-              pooling, eligibility checks, and allocation of proceeds remain the
-              marketplace’s own work. This is a proposed integration, not a live
-              capability.
+              Hedera testnet supports USDC purchases, response reuse, and credit
+              withdrawals. Tachi Signet also supports pooled settlement using
+              TestUSD. Hedera pooling needs a configured settlement contract.
+              This website explains those flows; it does not submit paid requests.
+            </p>
+            <p className="type-body mt-4 text-ink-muted">
+              CoPay records purchases, fees, and rebates in its ledger and can
+              mirror entries to a public Hedera audit topic. Credits are held
+              by CoPay until spent or withdrawn. Provider permission and data
+              accuracy still need assessment; the gateway does not verify either.
             </p>
           </div>
         </div>

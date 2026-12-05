@@ -1,6 +1,6 @@
-# Centipact welcome frontend
+# CoPay welcome frontend
 
-The existing Centipact Vite site, migrated into Copay. This static app runs independently of the gateway, wallets, MCP server, contracts and agent fleet.
+The existing Vite design, migrated into CoPay and aligned with its implemented pooling and rebate model. This static app runs independently of the gateway, wallets, MCP server, contracts and agent fleet.
 
 ## Local development
 
@@ -37,9 +37,9 @@ See `../../docs/security-intake.md` for the backend review and unresolved findin
 - `/use-cases`: market data, weather and research examples.
 - `/faq`: accessible expandable answers.
 
-The Centipact logo, Archivo/Newsreader typography, monochrome tokens, halftone artwork, page transitions and sticky header come from the current Vite site. Global CSS is split by purpose in `src/styles`. Unused agency pages/content and old tooling are omitted. The skip link stays above the sticky header when focused.
+The shared-path logo, Archivo/Newsreader typography, monochrome tokens, halftone artwork, page transitions and sticky header come from the current Vite site. Global CSS is split by purpose in `src/styles`. Unused agency pages/content and old tooling are omitted. The skip link stays above the sticky header when focused.
 
-The browser only needs Google Fonts and the sample video URL in `src/content/home.ts`. Replace the sample there when the actual demo is available. No gateway URL, wallet connection or secret is required. Resale/licensed-access copy and prices describe the product concept; the app does not implement transactions or substitute for Copay's existing settlement documentation.
+The browser only needs Google Fonts and the sample video URL in `src/content/home.ts`. Replace the sample there when the actual demo is available. No gateway URL, wallet connection or secret is required. The calculator imports only the pure pricing and amount-formatting modules from `packages/core/src`; it uses the gateway’s default fee, floor and rounding. No wallet or gateway runtime is imported. The site explains CoPay’s testnet implementation and does not submit transactions.
 
 ## Hosting boundary
 
@@ -47,7 +47,7 @@ The browser only needs Google Fonts and the sample video URL in `src/content/hom
 
 The gateway keeps its existing JSON descriptor at `/`, API routes, and `/dashboard`. Do not point the gateway's descriptor URL at this HTML app: existing agents depend on its JSON response. Deploy the frontend on a separate origin, or design explicit HTML/JSON routing when backend integration is requested. No hosting or deployment configuration is changed here.
 
-## Verification — 2026-12-05
+## Migration baseline verification — 2026-12-05
 
 - Before installation: `npm install --package-lock-only --ignore-scripts --no-fund` audited the isolated 91-package lock with zero known vulnerabilities.
 - `npm ci --ignore-scripts --no-fund`: installed only the frontend; audit returned zero known vulnerabilities. All resolved packages use the npm HTTPS registry. No backend `node_modules` was created.
@@ -59,3 +59,11 @@ The gateway keeps its existing JSON descriptor at `/`, API routes, and `/dashboa
 - Calculator: four agents sharing $10 gives $2.50 per agent and 75% less than separate acquisitions.
 - Mobile menu closes on navigation; FAQ expands correctly. Direct How it works and Use cases routes render. No errors/warnings were recorded in the inspected browser console.
 - Gateway, wallet scripts, submodules, contract tests and backend tests were deliberately not run. Their unresolved findings remain in the intake report.
+
+## CoPay content revision
+
+The CoPay wordmark, homepage and explainers now focus on shared acquisition, response reuse and rebate credits. The resale example uses successive buyers of a $0.01 response; fixed freshness-price tiers are replaced with the actual rebate schedule. The FAQ distinguishes implemented testnet features from seller-set resale/subletting, which is not implemented.
+
+The current calculations match `packages/core/src/pricing.ts`: a three-person pool for a $0.01 upstream costs $0.004334 per buyer including fees. With sequential reuse, buyer 6 pays $0.003 and no further rebates apply in that example. Ages affect eligibility, not a fixed discount schedule.
+
+The migration baseline above records the previous site’s validation; its calculator descriptions refer to the previous before-fee model. The revised content passed TypeScript, production build, file-size and desktop/mobile browser checks.

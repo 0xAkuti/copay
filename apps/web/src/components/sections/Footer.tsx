@@ -39,11 +39,11 @@ export function Footer() {
         </div>
         <div className="col-span-full sm:col-span-2 md:col-span-4 md:col-start-9">
           <h2 className="type-small mb-4 text-ink-faint">
-            A model worth exploring
+            Built for agent payments
           </h2>
           <p className="type-body">
-            A collaborative API marketplace for AI agents. Built around
-            compatible demand, clear permissions, and useful data.
+            An x402 gateway for shared API purchases. Agents set their limits;
+            CoPay coordinates purchases, reuse, and rebate credits.
           </p>
         </div>
         <p
@@ -53,7 +53,7 @@ export function Footer() {
           <Logo name={site.name} />
         </p>
         <p className="type-small col-span-full flex flex-col justify-between gap-2 text-ink-faint sm:flex-row">
-          <span>Product concept · Examples are illustrative</span>
+          <span>Testnet build · Examples use the default pricing policy</span>
           <span>
             © {new Date().getFullYear()} {site.name}
           </span>

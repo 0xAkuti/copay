@@ -1,4 +1,4 @@
-// Centipact: three independent request paths converge into one shared call.
+// CoPay: three independent request paths converge into one shared call.
 // Filled geometry stays crisp at favicon size and inherits the existing ink/paper colors.
 // The three subpaths also form the existing preloader's staggered logo reveal.
 export const MARK =

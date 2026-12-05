@@ -1,19 +1,20 @@
 import { useId, useState } from "react";
-import { freshnessOptions } from "@/content/product";
-
-const money = (value: number) => `$${value.toFixed(2)}`;
+import { DEFAULT_POLICY, EXAMPLE_COST, money, quoteGroup, quoteJoin } from "@/lib/pricing";
 
 export function PoolCalculator() {
   const [agents, setAgents] = useState(3);
-  const [cost, setCost] = useState(1);
+  const [cost, setCost] = useState(EXAMPLE_COST);
   const id = useId();
-  const individual = cost / agents;
-  const saved = (1 - 1 / agents) * 100;
+  const quote = quoteGroup(DEFAULT_POLICY, cost, agents);
+  const alone = quoteJoin(DEFAULT_POLICY, cost, 1);
+  const saved = (1 - Number(quote.total) / Number(alone.total)) * 100;
+  const separateTotal = alone.total * BigInt(agents);
+  const pooledTotal = quote.total * BigInt(agents);
   return (
     <div className="grid-page gap-y-10 border-t border-line pt-8">
       <div className="col-span-full grid content-start gap-8 md:col-span-4">
         <p className="type-small text-ink-muted">
-          Try the model · equal cost split
+          Try the model · CoPay’s default pricing
         </p>
         <div>
           <label
@@ -41,9 +42,9 @@ export function PoolCalculator() {
         <fieldset>
           <legend className="type-ui mb-4">Cost of one API acquisition</legend>
           <div className="flex flex-wrap gap-3">
-            {[1, 5, 10].map((value) => (
+            {[3_200n, 10_000n, 50_000n].map((value) => (
               <button
-                key={value}
+                key={value.toString()}
                 type="button"
                 className="chip type-ui"
                 aria-pressed={cost === value}
@@ -55,8 +56,8 @@ export function PoolCalculator() {
           </div>
         </fieldset>
         <p className="type-body text-ink-muted">
-          Assumes every agent needs the same eligible response. The acquisition
-          cost is shared equally, before fees.
+          For matching requests: a cost share plus a 15% fee, with a $0.001
+          minimum fee. Shared cost has a $0.002 floor. Amounts use six decimal places.
         </p>
       </div>
       <div
@@ -66,31 +67,31 @@ export function PoolCalculator() {
       >
         <div className="grid grid-cols-2 gap-6 border-b border-line-soft pb-8">
           <div>
-            <p className="type-small mb-3 text-ink-muted">Cost per agent</p>
-            <p className="type-display-m tabular">{money(individual)}</p>
+            <p className="type-small mb-3 text-ink-muted">Each agent pays</p>
+            <p className="type-heading tabular">{money(quote.total)}</p>
             <p className="type-small mt-2 text-ink-muted">
               {agents === 1
-                ? "No split with one agent"
-                : "Approximate equal share"}
+                ? "One buyer, including fee"
+                : "Cost share + service fee"}
             </p>
           </div>
           <div>
             <p className="type-small mb-3 text-ink-muted">Less per agent</p>
             <p className="type-display-m tabular">{saved.toFixed(0)}%</p>
             <p className="type-small mt-2 text-ink-muted">
-              Compared with a separate call
+              Versus buying alone through CoPay
             </p>
           </div>
         </div>
         <figure className="mt-8">
           <figcaption className="type-ui mb-6">
-            Total acquisition cost for {agents}{" "}
+            Total charged to {agents}{" "}
             {agents === 1 ? "agent" : "agents"}
           </figcaption>
           <div className="cost-row">
             <div className="type-small flex justify-between gap-4">
               <span>Separate requests</span>
-              <span>{money(cost * agents)}</span>
+              <span>{money(separateTotal)}</span>
             </div>
             <div className="cost-track">
               <div
@@ -102,60 +103,57 @@ export function PoolCalculator() {
           <div className="cost-row mt-6">
             <div className="type-small flex justify-between gap-4">
               <span>One shared request</span>
-              <span>{money(cost)}</span>
+              <span>{money(pooledTotal)}</span>
             </div>
             <div className="cost-track">
-              <div className="cost-bar" style={{ width: `${100 / agents}%` }} />
+              <div className="cost-bar" style={{ width: `${Number(pooledTotal) / Number(separateTotal) * 100}%` }} />
             </div>
           </div>
         </figure>
         <p className="type-small mt-6 text-ink-muted">
-          Illustrative calculation, not a quote or a savings guarantee. Fees,
-          rounding, provider terms, and demand affect actual costs.
+          Cost share: {money(quote.costPart)}. Fee: {money(quote.fee)}. This models a
+          simultaneous purchase, before existing credits or later rebates. Calculated with
+          CoPay’s default policy; this is not a live quote.
         </p>
       </div>
     </div>
   );
 }
 
-export function FreshnessChart() {
-  const [selected, setSelected] = useState(1);
+/** Successive reuse purchases, calculated using the same policy as the gateway. */
+export function RebateTable() {
   return (
-    <figure className="freshness-chart">
-      <figcaption className="type-ui mb-6">
-        How fresh does your agent need it?
-      </figcaption>
-      <div className="grid gap-3">
-        {freshnessOptions.map((option, i) => (
-          <button
-            key={option.label}
-            type="button"
-            className="freshness-option"
-            aria-pressed={selected === i}
-            onClick={() => setSelected(i)}
-          >
-            <span className="type-ui">{option.label}</span>
-            <span className="freshness-track" aria-hidden="true">
-              <span style={{ width: `${option.price * 100}%` }} />
-            </span>
-            <span className="type-ui tabular">{money(option.price)}</span>
-          </button>
-        ))}
+    <figure className="border border-line-soft bg-surface p-6">
+      <figcaption className="type-ui mb-6">One $0.01 response, bought over time</figcaption>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left">
+          <thead className="type-small">
+            <tr className="border-b border-line">
+              <th className="py-3 pr-4" scope="col">Buyer</th>
+              <th className="py-3 pr-4" scope="col">Pays with fee</th>
+              <th className="py-3" scope="col">Credit to each earlier buyer</th>
+            </tr>
+          </thead>
+          <tbody className="type-small tabular">
+            {[1, 2, 3, 4, 5, 6].map((position) => {
+              const q = quoteJoin(DEFAULT_POLICY, EXAMPLE_COST, position);
+              const previous = quoteJoin(DEFAULT_POLICY, EXAMPLE_COST, Math.max(1, position - 1));
+              const rebate = q.rebating ? previous.costPart - q.costPart : 0n;
+              return (
+                <tr key={position} className="border-b border-line-soft">
+                  <th className="py-4 pr-4 font-normal" scope="row">{position}</th>
+                  <td className="py-4 pr-4">{money(q.total)}</td>
+                  <td className="py-4">{position === 1 ? "—" : money(rebate)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
-      <div
-        className="mt-6 border-t border-line-soft pt-6"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        <p className="type-body">
-          {selected === 0
-            ? "A new acquisition when your agent needs a fresh response now."
-            : `An eligible response no more than ${selected === 1 ? "1 minute" : selected === 2 ? "10 minutes" : "1 hour"} old could satisfy this request for ${money(freshnessOptions[selected].price)} in this example.`}
-        </p>
-      </div>
-      <p className="type-small mt-4 text-ink-muted">
-        Illustrative prices from the concept brief, not a published price list.
-        Age alone does not establish validity or permission to reuse.
+      <p className="type-small mt-5 text-ink-muted">
+        From buyer 6 in this example, the $0.002 cost-share floor stops further
+        rebates. CoPay keeps service fees; earlier buyers’ fees do not change.
+        Credits are held on CoPay’s ledger until used or withdrawn.
       </p>
     </figure>
   );

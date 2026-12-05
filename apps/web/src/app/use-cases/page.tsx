@@ -72,9 +72,10 @@ export default function UseCasesPage() {
               redistribution of otherwise public data.
             </p>
             <p className="type-body mt-4 text-ink-muted">
-              The first version should focus on a small, explicitly permitted
-              set of endpoints. These scenarios do not imply any provider
-              partnership or current integration.
+              CoPay works with catalogued endpoints and matching request keys.
+              Its catalog heuristics are not proof of reuse rights. These
+              examples do not imply a provider partnership or an available
+              endpoint; check the catalog and provider terms.
             </p>
             <div className="mt-8">
               <ButtonLink href="/faq" variant="secondary">
