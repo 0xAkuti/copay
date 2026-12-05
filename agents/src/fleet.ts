@@ -67,6 +67,9 @@ for (const p of PERSONAS) {
     maxPerPaymentAtomic: "500000",
   };
   if (!cfg.evm && !cfg.hedera) continue;
+  // With --rail, only agents that can pay on that rail take part.
+  const forced = args.rail ? descriptor.rails.find((r) => r.id === args.rail || r.network === args.rail) : undefined;
+  if (forced && !(forced.network.startsWith("hedera:") ? cfg.hedera : cfg.evm)) continue;
   const tasks = catalog.filter((r) => r.tags?.some((t) => p.tags.includes(t)));
   agents.push({ p, copay: new CoPay({ url, account, x402: await createPayer(cfg) }), tasks: tasks.length ? tasks : catalog, paid: 0n, direct: 0n, log: {} });
 }
