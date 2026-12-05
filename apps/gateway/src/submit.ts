@@ -95,7 +95,8 @@ export function mountSubmissions(
         signal: AbortSignal.timeout(10_000),
       });
     } catch (e) {
-      return c.json({ listed: false, reason: `could not reach the endpoint: ${(e as Error).message}` }, 422);
+      const err = e as Error & { cause?: Error };
+      return c.json({ listed: false, reason: `could not reach the endpoint: ${err.cause?.message ?? err.message}` }, 422);
     }
     if (res.status !== 402) return c.json({ listed: false, reason: `expected HTTP 402 with x402 payment terms, got ${res.status}` }, 422);
     let pr: { resource?: { description?: string }; accepts?: BazaarItem["accepts"]; extensions?: BazaarItem["extensions"] } | undefined;
