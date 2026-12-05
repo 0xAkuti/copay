@@ -43,6 +43,8 @@ describe("bazaar ingest", () => {
     expect(isShareable("Verified multi-source market price feed")).toBe(true);
     expect(isShareable("video-cut 1.0.0: one prepaid sealed run")).toBe(false);
     expect(isShareable("https://x.io/price")).toBe(false);
+    expect(isShareable("One DeepSeek V4.1 Flash request (OpenAI format), sealed, 0.00 MB")).toBe(false);
+    expect(isShareable("One Sealcell Hedera DeFi snapshot: oracle prices, signed by a sealed machine")).toBe(true);
     expect(freshnessFor("Sentiment signal", "https://a.b/s").maxAgeMs).toBe(300_000);
     const spec = buildRequest({ id: "r", title: "", description: "", method: "GET", url: "https://x.io/pools/:id", kind: "http", cost: 1n, ttlMs: 1, defaultMaxAgeMs: 1, source: "t" }, { id: "a b", chain: "1" });
     expect(spec).toMatchObject({ url: "https://x.io/pools/a%20b", query: { chain: "1" } });

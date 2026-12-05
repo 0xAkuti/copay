@@ -186,7 +186,7 @@ interface BazaarItem {
  */
 export function isShareable(description: string): boolean {
   if (description.length < 12 || /^https?:\/\//.test(description)) return false;
-  return !/\b(credits?|prepaid|pack of \d+|sealed|demo)\b/i.test(description);
+  return !/\b(credits?|prepaid|pack of \d+|sealed (run|gateway)|demo)\b|, sealed,/i.test(description);
 }
 
 /** Stable, readable id from a URL: host label + path. Machine-named hosts (long hex) use the title instead. */
