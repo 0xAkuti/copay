@@ -4,13 +4,19 @@ import { encodePaymentRequiredHeader } from "@x402/core/http";
 import { createGateway } from "../src/app.ts";
 import { Rails } from "../src/payments.ts";
 import { Store } from "../src/store.ts";
-import { Catalog, Upstream, type Fetcher } from "../src/upstream.ts";
+import { Catalog, Upstream, UpstreamPayments, type Fetcher } from "../src/upstream.ts";
 
 const BASE = "https://copay.test";
-const HEDERA = { network: "hedera:testnet", usdcAsset: "0.0.429274", maxCost: 250_000n };
+const pay = new UpstreamPayments(
+  [
+    { network: "hedera:testnet", asset: "0.0.429274", label: "USDC (0.0.429274)", toUsd: (a) => a, maxAtomic: 250_000n },
+    { network: "hedera:testnet", asset: "0.0.0", label: "HBAR", toUsd: (t) => (t * 44_500n) / 100_000_000n, maxAtomic: 2_000_000_000n },
+  ],
+  250_000n,
+);
 
 /** A provider's x402 endpoint, answering unpaid requests with its payment terms. */
-function provider(o: { status?: number; network?: string; amount?: string; description?: string } = {}): Fetcher & { calls: string[] } {
+function provider(o: { status?: number; network?: string; asset?: string; amount?: string; description?: string } = {}): Fetcher & { calls: string[] } {
   const calls: string[] = [];
   const f = (async (url: string) => {
     calls.push(url);
@@ -19,7 +25,7 @@ function provider(o: { status?: number; network?: string; amount?: string; descr
       x402Version: 2,
       error: "payment_required",
       resource: { url, description: o.description ?? "Hourly HBAR funding-rate signal for perps traders", mimeType: "application/json" },
-      accepts: [{ scheme: "exact", network: o.network ?? "hedera:testnet", asset: "0.0.429274", amount: o.amount ?? "8000", payTo: "0.0.1234", maxTimeoutSeconds: 60, extra: {} }],
+      accepts: [{ scheme: "exact", network: o.network ?? "hedera:testnet", asset: o.asset ?? "0.0.429274", amount: o.amount ?? "8000", payTo: "0.0.1234", maxTimeoutSeconds: 60, extra: {} }],
     };
     return Response.json(pr, { status: 402, headers: { "payment-required": encodePaymentRequiredHeader(pr as never) } });
   }) as Fetcher & { calls: string[] };
@@ -38,7 +44,7 @@ function gateway(probe: Fetcher, store?: Store) {
     settlements: new Map(),
     publicUrl: BASE,
     store,
-    submissions: { ...HEDERA, probe, maxPerHour: 3 },
+    submissions: { pay, probe, maxPerHour: 3 },
   });
   const submit = (body: unknown) => gw.app.request(`${BASE}/v1/upstreams`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   return { gw, catalog, submit };
@@ -63,9 +69,17 @@ describe("add your endpoint (POST /v1/upstreams)", () => {
     expect(again.catalog.get("signals-funding")).toMatchObject({ cost: 8000n, ttlMs: 300_000 });
   });
 
+  it("lists an endpoint priced in HBAR at its USD value", async () => {
+    const { catalog, submit } = gateway(provider({ asset: "0.0.0", amount: "50000000" })); // 0.5 HBAR
+    const r = await submit({ url: "https://pools.example.com/report?pool=0xabc" });
+    expect(r.status).toBe(201);
+    expect(await r.json()).toMatchObject({ resource: { upstreamPriceUsd: "0.02225", upstreamPaidIn: "HBAR" } });
+    expect(catalog.get("pools-report")).toMatchObject({ cost: 22_250n, upstreamNetwork: "hedera:testnet", upstreamAsset: "0.0.0", upstreamAmount: "50000000" });
+  });
+
   it("explains why an endpoint can't be listed, and lists nothing on a dry run", async () => {
     const cases: Array<[Fetcher, RegExp]> = [
-      [provider({ network: "eip155:8453" }), /no "exact" USDC .* on hedera:testnet/],
+      [provider({ network: "eip155:8453" }), /no "exact" payment option CoPay can pay \(USDC \(0\.0\.429274\) on hedera:testnet, HBAR on hedera:testnet\)/],
       [provider({ amount: "900000" }), /above CoPay's cap/],
       [provider({ description: "A pack of 10 prepaid credits" }), /data many agents can share/],
       [provider({ status: 200 }), /expected HTTP 402/],

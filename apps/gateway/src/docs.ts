@@ -24,7 +24,7 @@ export function skillMd(d: GatewayDeps): string {
     ? `
 ## For API providers: add your endpoint
 
-Sell data over x402 (\`exact\`, USDC on \`${s.network}\`, up to $${formatUsd(s.maxCost)} per call)? List it with CoPay and
+Sell data over x402 (\`exact\`, ${s.pay.summary()}, up to $${formatUsd(s.pay.maxCost)} per call)? List it with CoPay and
 every agent that uses CoPay can buy it; CoPay pays your price for every upstream purchase.
 
 \`\`\`bash

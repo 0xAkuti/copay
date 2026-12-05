@@ -4,16 +4,14 @@
  * resources are stored, so they survive restarts.
  */
 import type { Hono } from "hono";
-import { formatUsd, quoteJoin, type Micros, type PricingPolicy } from "@copay/core";
+import { formatUsd, quoteJoin, type PricingPolicy } from "@copay/core";
 import { decodePaymentRequiredHeader } from "@x402/core/http";
 import type { Store } from "./store.ts";
-import { resourceFromListing, type BazaarItem, type Catalog, type Fetcher, type Resource } from "./upstream.ts";
+import { resourceFromListing, type BazaarItem, type Catalog, type Fetcher, type Resource, type UpstreamPayments } from "./upstream.ts";
 
 export interface SubmissionOptions {
-  /** Upstream payment terms CoPay can meet (its Hedera network + USDC, cost cap). */
-  network: string;
-  usdcAsset: string;
-  maxCost: Micros;
+  /** Upstream payment terms CoPay can meet (networks + assets, USD cost cap). */
+  pay: UpstreamPayments;
   /** How the endpoint is probed (must refuse non-public addresses in production). */
   probe: Fetcher;
   maxPerHour?: number;
@@ -51,6 +49,7 @@ export function mountSubmissions(
     method: r.method,
     upstream: r.url,
     upstreamPriceUsd: formatUsd(r.cost),
+    upstreamPaidIn: o.pay.label(r.upstreamNetwork, r.upstreamAsset),
     buyNowPriceUsd: formatUsd(quoteJoin(d.policy(), r.cost, 1).total),
     ttlSeconds: r.ttlMs / 1000,
     defaultMaxAgeSeconds: r.defaultMaxAgeMs / 1000,
@@ -111,9 +110,7 @@ export function mountSubmissions(
     const x = resourceFromListing(
       { resource: bare, description: pr.resource?.description?.trim() || b.description, accepts: pr.accepts, extensions: pr.extensions },
       {
-        network: o.network,
-        usdcAsset: o.usdcAsset,
-        maxCost: o.maxCost,
+        pay: o.pay,
         source: "submitted",
         exclude: (u) => u.startsWith(d.publicUrl),
         method: method as "GET" | "POST",

@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { Catalog, buildRequest, freshnessFor, isShareable, slugFor } from "../src/upstream.ts";
+import { Catalog, UpstreamPayments, buildRequest, freshnessFor, isShareable, slugFor } from "../src/upstream.ts";
+
+/** USDC 1:1, HBAR at a mutable rate (micro-USD per HBAR; 44_500 = $0.0445). */
+function payments(rate: { microsPerHbar: bigint | undefined } = { microsPerHbar: 44_500n }) {
+  const pay = new UpstreamPayments(
+    [
+      { network: "hedera:testnet", asset: "0.0.429274", label: "USDC (0.0.429274)", toUsd: (a) => a, maxAtomic: 250_000n },
+      { network: "hedera:testnet", asset: "0.0.0", label: "HBAR", toUsd: (t) => (rate.microsPerHbar ? (t * rate.microsPerHbar) / 100_000_000n : undefined), maxAtomic: 2_000_000_000n },
+    ],
+    250_000n,
+  );
+  return { pay, rate };
+}
 
 const item = (i: number, o: Partial<{ network: string; asset: string; amount: string; url: string; desc: string }> = {}) => ({
   resource: o.url ?? `https://svc${i}.example.com/v1/price`,
@@ -29,11 +41,40 @@ describe("bazaar ingest", () => {
       return Response.json({ items: all.slice(off, off + lim), pagination: { limit: lim, offset: off, total: all.length } });
     };
     const c = new Catalog();
-    const n = await c.ingestBazaar("https://fac.example.com/", { network: "hedera:testnet", usdcAsset: "0.0.429274", maxCost: 250_000n, fetcher });
+    const n = await c.ingestBazaar("https://fac.example.com/", { pay: payments().pay, fetcher });
     expect(calls).toHaveLength(2);
     expect(n).toBe(120);
     const r = c.get("svc0-price")!;
     expect(r).toMatchObject({ kind: "x402", cost: 3200n, ttlMs: 120_000, defaultMaxAgeMs: 30_000, example: { query: { pair: "HBAR-USDC" } } });
+  });
+
+  it("pays in HBAR at the exchange rate when USDC isn't offered, and reprices as the rate moves", async () => {
+    const hbar = (amount: string) => ({ scheme: "exact", network: "hedera:testnet", asset: "0.0.0", amount, payTo: "0.0.1" });
+    const both = { ...item(1, { url: "https://both.example.com/v1/signal" }), accepts: [hbar("1000000"), item(1).accepts[0]!] };
+    const only = { ...item(2, { url: "https://spread.example.com/v1/signal" }), accepts: [hbar("1000000")] };
+    const dear = { ...item(3, { url: "https://dear.example.com/v1/report" }), accepts: [hbar("1000000000")] }; // 10 HBAR = $0.445
+    const fetcher = async () => Response.json({ items: [both, only, dear], pagination: { limit: 100, offset: 0, total: 3 } });
+    const { pay, rate } = payments();
+    expect(pay.summary()).toBe("USDC (0.0.429274) or HBAR on hedera:testnet");
+    const c = new Catalog();
+    expect(await c.ingestBazaar("https://fac.example.com/", { pay, fetcher })).toBe(2);
+    expect(c.get("both-signal")).toMatchObject({ cost: 3200n, upstreamAsset: "0.0.429274", upstreamAmount: "3200" }); // USDC preferred
+    expect(c.get("spread-signal")).toMatchObject({ cost: 445n, upstreamAsset: "0.0.0", upstreamAmount: "1000000" }); // 0.01 HBAR
+    expect(c.get("dear-report")).toBeUndefined();
+
+    rate.microsPerHbar = 89_000n;
+    c.reprice(pay);
+    expect(c.get("spread-signal")!.cost).toBe(890n);
+    expect(c.get("both-signal")!.cost).toBe(3200n);
+    rate.microsPerHbar = undefined; // rate unavailable: keep the last price
+    c.reprice(pay);
+    expect(c.get("spread-signal")!.cost).toBe(890n);
+
+    // The x402 client policy: payable requirements only, preferred asset first, USD cap at the live rate.
+    rate.microsPerHbar = 44_500n;
+    const reqs = [hbar("1000000"), { ...hbar("1000000"), network: "hedera:mainnet" }, item(1).accepts[0]!, hbar("1000000000")];
+    expect(pay.policy(2, reqs).map((r) => r.asset)).toEqual(["0.0.429274", "0.0.0"]);
+    expect(pay.choose([hbar("1000000000")])).toEqual({ reason: "price $0.445 (in HBAR) is above CoPay's cap of $0.25" });
   });
 
   it("derives slugs, freshness and upstream requests", () => {

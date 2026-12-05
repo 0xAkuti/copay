@@ -1,10 +1,10 @@
 import { AccountAllowanceApproveTransaction, AccountId, Hbar, PublicKey, TokenId, Transaction, TransferTransaction, type Client } from "@hiero-ledger/sdk";
-import { x402Client } from "@x402/core/client";
+import { x402Client, type PaymentPolicy } from "@x402/core/client";
 import { wrapFetchWithPayment } from "@x402/fetch";
 import { PrivateKey, createClientHederaSigner } from "@x402/hedera";
 import { ExactHederaScheme } from "@x402/hedera/exact/client";
 import { OnboardingError, type NativeOnboarding } from "./onboard.ts";
-import type { Fetcher } from "./upstream.ts";
+import type { Fetcher, UpstreamPayOption, UpstreamPayments } from "./upstream.ts";
 
 export type HederaNet = "testnet" | "mainnet";
 
@@ -53,17 +53,34 @@ export async function facilitatorFeePayer(facilitatorUrl: string, caip2: string,
 }
 
 /**
- * CoPay's own x402 wallet for paying upstream Hedera services (the reselling side).
- * Capped per payment so a mispriced upstream can never drain the treasury.
+ * CoPay's own x402 wallet for paying upstream Hedera services (the reselling side), in the assets
+ * `pay` lists for this network (USDC, HBAR), preferred one first. Every payment is capped twice:
+ * in USD at the current rate (policy) and in atomic units (spend controls), so a mispriced or
+ * repriced upstream can never drain the treasury.
  */
-export function hederaUpstreamFetch(o: { net: HederaNet; accountId: string; privateKeyHex: string; maxPerPaymentAtomic: string; baseFetch?: Fetcher }): Fetcher {
+export function hederaUpstreamFetch(o: { net: HederaNet; accountId: string; privateKeyHex: string; pay: UpstreamPayments; baseFetch?: Fetcher }): Fetcher {
   const key = PrivateKey.fromStringECDSA(o.privateKeyHex.replace(/^0x/, ""));
-  const signer = createClientHederaSigner(o.accountId, key, { network: HEDERA[o.net].caip2 });
+  const network = HEDERA[o.net].caip2;
+  const signer = createClientHederaSigner(o.accountId, key, { network });
   const client = x402Client.fromConfig({
-    schemes: [{ network: HEDERA[o.net].caip2, client: new ExactHederaScheme(signer) }],
-    spendControls: { allowedAssets: [{ network: HEDERA[o.net].caip2, asset: HEDERA[o.net].usdc, maxAmountPerPayment: o.maxPerPaymentAtomic }] },
+    schemes: [{ network, client: new ExactHederaScheme(signer) }],
+    policies: [o.pay.policy as PaymentPolicy],
+    spendControls: {
+      allowedAssets: o.pay.options.filter((p) => p.network === network).map((p) => ({ network, asset: p.asset, maxAmountPerPayment: p.maxAtomic.toString() })),
+    },
   });
   return wrapFetchWithPayment((o.baseFetch ?? fetch) as typeof fetch, client) as Fetcher;
+}
+
+/** How CoPay pays Hedera upstreams: USDC first, then HBAR valued at the network's exchange rate. */
+export function hederaPayOptions(net: HederaNet, maxCost: bigint, hbar: { tinybarCost(t: bigint): bigint | undefined; usdToTinybar(usd: bigint): bigint | undefined }): UpstreamPayOption[] {
+  const network = HEDERA[net].caip2;
+  // HBAR's atomic backstop: 3× the USD cap at today's rate (the policy enforces the live USD cap).
+  const hbarCap = hbar.usdToTinybar(maxCost * 3n);
+  return [
+    { network, asset: HEDERA[net].usdc, label: `USDC (${HEDERA[net].usdc})`, toUsd: (a) => a, maxAtomic: maxCost },
+    ...(hbarCap ? [{ network, asset: "0.0.0", label: "HBAR", toUsd: (a: bigint) => hbar.tinybarCost(a), maxAtomic: hbarCap }] : []),
+  ];
 }
 
 /**
@@ -244,6 +261,11 @@ export function hederaGas(o: { net: HederaNet; rpcUrl: string; fetcher?: Fetcher
     tinybarCost(tinybar: bigint): bigint | undefined {
       fresh();
       return usdPerHbarE8 ? (tinybar * usdPerHbarE8) / 10n ** 10n : undefined;
+    },
+    /** micro-USD in tinybar at the current rate. */
+    usdToTinybar(micros: bigint): bigint | undefined {
+      fresh();
+      return usdPerHbarE8 ? (micros * 10n ** 10n) / usdPerHbarE8 : undefined;
     },
   };
 }

@@ -892,7 +892,7 @@ function llmsTxt(d: GatewayDeps): string {
    - JOIN: sign the "copay-pledge" EIP-712 Authorization and resend it in the CoPay-Pledge header; the request waits until the pool fires (charged once, atomically) or lapses (never charged).
 4. Pay the "exact" requirement with any x402 client and retry with PAYMENT-SIGNATURE.
 5. Credits: GET ${d.publicUrl}/v1/account/{address}; they're spent automatically when you sign requests with CoPay-Agent/CoPay-Timestamp/CoPay-Signature (EIP-191 over \`copay:v1:{ts}:{METHOD}:{path?query}\`), or withdrawn via POST ${d.publicUrl}/v1/withdraw.
-${d.submissions ? `6. API providers: POST ${d.publicUrl}/v1/upstreams {"url": "https://your.api/…"} lists your x402 endpoint (exact, USDC on ${d.submissions.network}); see SKILL.md.\n` : ""}
+${d.submissions ? `6. API providers: POST ${d.publicUrl}/v1/upstreams {"url": "https://your.api/…"} lists your x402 endpoint (exact, ${d.submissions.pay.summary()}); see SKILL.md.\n` : ""}
 
 No install needed: plain HTTP + any x402 client. Agent skill: ${d.publicUrl}/SKILL.md · OpenAPI: ${d.publicUrl}/openapi.json · Optional local MCP server / SDK for pools and credits (see SKILL.md)
 

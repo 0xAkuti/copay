@@ -1,5 +1,5 @@
 import { decodePaymentResponseHeader } from "@x402/core/http";
-import type { KeyRules, Micros, RequestSpec } from "@copay/core";
+import { formatUsd, type KeyRules, type Micros, type RequestSpec } from "@copay/core";
 
 /** A poolable upstream resource CoPay resells. */
 export interface Resource {
@@ -23,6 +23,9 @@ export interface Resource {
   source: string;
   /** Upstream x402 network, for x402 resources. */
   upstreamNetwork?: string;
+  /** Upstream x402 asset and atomic price; `cost` is their USD value (re-priced for volatile assets). */
+  upstreamAsset?: string;
+  upstreamAmount?: string;
   tags?: string[];
   /** x402 bazaar discovery info (`extensions.bazaar`) from the upstream listing, re-used for CoPay's own listing. */
   discovery?: { info: unknown; schema?: unknown };
@@ -71,6 +74,8 @@ export class Upstream {
   constructor(
     private readonly paidFetch: Fetcher,
     private readonly plainFetch: Fetcher = fetch,
+    /** Values what an upstream payment cost in USD (for assets other than USD stablecoins). */
+    private readonly pay?: UpstreamPayments,
   ) {}
 
   async fetch(r: Resource, spec: RequestSpec): Promise<UpstreamResult> {
@@ -92,7 +97,7 @@ export class Upstream {
       try {
         const s = decodePaymentResponseHeader(pr) as { transaction?: string; amount?: string };
         tx = s.transaction;
-        if (s.amount) cost = BigInt(s.amount);
+        if (s.amount) cost = (r.upstreamNetwork && r.upstreamAsset ? this.pay?.usd(r.upstreamNetwork, r.upstreamAsset, BigInt(s.amount)) : BigInt(s.amount)) ?? cost;
       } catch {
         /* keep catalog cost */
       }
@@ -141,6 +146,15 @@ export class Catalog {
     this.items.set(r.id, r);
   }
 
+  /** Re-value upstream prices in volatile assets (HBAR) at the current rate. */
+  reprice(pay: UpstreamPayments): void {
+    for (const r of this.items.values()) {
+      if (!r.upstreamNetwork || !r.upstreamAsset || !r.upstreamAmount) continue;
+      const usd = pay.usd(r.upstreamNetwork, r.upstreamAsset, BigInt(r.upstreamAmount));
+      if (usd !== undefined && usd > 0n) r.cost = usd;
+    }
+  }
+
   get(id: string): Resource | undefined {
     return this.items.get(id);
   }
@@ -151,13 +165,10 @@ export class Catalog {
   }
 
   /**
-   * Import paid x402 resources from a facilitator's bazaar (discovery) listing: USDC-priced,
-   * on `network`, publicly reachable. Returns how many were added.
+   * Import paid x402 resources from a facilitator's bazaar (discovery) listing: payable by CoPay
+   * (`pay`), publicly reachable, shareable. Returns how many were added.
    */
-  async ingestBazaar(
-    discoveryUrl: string,
-    o: { network: string; usdcAsset: string; maxCost: Micros; fetcher?: Fetcher; exclude?: (url: string) => boolean },
-  ): Promise<number> {
+  async ingestBazaar(discoveryUrl: string, o: { pay: UpstreamPayments; fetcher?: Fetcher; exclude?: (url: string) => boolean }): Promise<number> {
     const items: BazaarItem[] = [];
     for (let offset = 0; offset < 1000; ) {
       const res = await (o.fetcher ?? fetch)(`${discoveryUrl.replace(/\/$/, "")}/discovery/resources?limit=100&offset=${offset}`);
@@ -230,10 +241,76 @@ function exampleFrom(it: BazaarItem): Resource["example"] {
   return { query: input.queryParams, body: input.body };
 }
 
-export interface ListingOptions {
+/** One way CoPay can pay upstreams: an x402 `exact` network + asset, and what amounts are worth in USD. */
+export interface UpstreamPayOption {
   network: string;
-  usdcAsset: string;
-  maxCost: Micros;
+  asset: string;
+  /** Shown in reasons and docs, e.g. "USDC (0.0.429274)". */
+  label: string;
+  /** micro-USD value of `amount` atomic units; undefined while no rate is known. */
+  toUsd(amount: bigint): Micros | undefined;
+  /** Hard per-payment cap in atomic units for the x402 client, a backstop under the USD cap. */
+  maxAtomic: bigint;
+}
+
+/**
+ * The assets CoPay pays upstreams with, in order of preference, and its per-call cost cap in USD.
+ * A listing is valued with the first option it accepts; the same order drives the x402 client
+ * (`policy`), so what CoPay prices is what it pays. Other networks fit in as more options.
+ */
+export class UpstreamPayments {
+  constructor(
+    readonly options: UpstreamPayOption[],
+    readonly maxCost: Micros,
+  ) {}
+
+  /** e.g. "USDC (0.0.429274) or HBAR on hedera:testnet". */
+  summary(): string {
+    const byNet = new Map<string, string[]>();
+    for (const o of this.options) byNet.set(o.network, [...(byNet.get(o.network) ?? []), o.label]);
+    return [...byNet].map(([net, labels]) => `${labels.join(" or ")} on ${net}`).join("; ");
+  }
+
+  label(network?: string, asset?: string): string | undefined {
+    return this.options.find((o) => o.network === network && o.asset === asset)?.label;
+  }
+
+  usd(network: string, asset: string, amount: bigint): Micros | undefined {
+    return this.options.find((o) => o.network === network && o.asset === asset)?.toUsd(amount);
+  }
+
+  /** The payment option CoPay would use for these 402 `accepts`, with its USD cost, or why none fits. */
+  choose(accepts: BazaarItem["accepts"] = []): { option: UpstreamPayOption; amount: bigint; cost: Micros } | { reason: string } {
+    let over: string | undefined;
+    for (const option of this.options) {
+      const acc = accepts.find((a) => a.scheme === "exact" && a.network === option.network && a.asset === option.asset);
+      if (!acc) continue;
+      const amount = BigInt(acc.amount ?? acc.maxAmountRequired ?? "0");
+      if (amount <= 0n) return { reason: "price must be above zero" };
+      const cost = option.toUsd(amount);
+      if (cost === undefined) continue;
+      if (cost > this.maxCost) {
+        over ??= `price $${formatUsd(cost)} (in ${option.label}) is above CoPay's cap of $${formatUsd(this.maxCost)}`;
+        continue;
+      }
+      return { option, amount, cost };
+    }
+    return { reason: over ?? `no "exact" payment option CoPay can pay (${this.options.map((o) => `${o.label} on ${o.network}`).join(", ")})` };
+  }
+
+  /** x402 client policy: only requirements CoPay can pay within its cap, preferred asset first. */
+  readonly policy = <R extends { scheme: string; network: string; asset: string; amount: string }>(_v: number, reqs: R[]): R[] =>
+    this.options.flatMap((o) =>
+      reqs.filter((r) => {
+        if (r.scheme !== "exact" || r.network !== o.network || r.asset !== o.asset) return false;
+        const usd = o.toUsd(BigInt(r.amount));
+        return usd !== undefined && usd <= this.maxCost;
+      }),
+    );
+}
+
+export interface ListingOptions {
+  pay: UpstreamPayments;
   source: string;
   exclude?: (url: string) => boolean;
   /** Overrides from a provider submission. */
@@ -244,18 +321,16 @@ export interface ListingOptions {
 
 /**
  * Turn an x402 listing into a resource CoPay can resell, or say why not: CoPay must be able to pay
- * it (exact, USDC on its network, within the cost cap), it must be public https, and it must sell
- * data many agents can share.
+ * it (exact, in an asset it pays with, within the cost cap), it must be public https, and it must
+ * sell data many agents can share.
  */
 export function resourceFromListing(it: BazaarItem, o: ListingOptions): { resource: Resource } | { reason: string } {
-  const acc = it.accepts?.find((a) => a.network === o.network && a.asset === o.usdcAsset && a.scheme === "exact");
-  if (!acc) return { reason: `no "exact" USDC (${o.usdcAsset}) payment option on ${o.network}` };
+  const chosen = o.pay.choose(it.accepts);
+  if ("reason" in chosen) return chosen;
+  const { option, amount, cost } = chosen;
   const url = it.resource;
   if (!/^https:\/\//.test(url) || /localhost|127\.0\.0\.1/.test(url)) return { reason: "the resource must be a public https URL" };
   if (o.exclude?.(url)) return { reason: "excluded" };
-  const cost = BigInt(acc.amount ?? acc.maxAmountRequired ?? "0");
-  if (cost <= 0n) return { reason: "price must be above zero" };
-  if (cost > o.maxCost) return { reason: `price ${cost} is above CoPay's cap of ${o.maxCost} (micro-USDC)` };
   const method = o.method ?? ((it.extensions?.bazaar?.info?.input?.method ?? "GET").toUpperCase() === "POST" ? "POST" : "GET");
   const desc = it.description?.trim() ?? "";
   if (!isShareable(desc)) return { reason: "needs a description of data many agents can share (not credit packs, per-buyer runs or demos)" };
@@ -274,7 +349,9 @@ export function resourceFromListing(it: BazaarItem, o: ListingOptions): { resour
       defaultMaxAgeMs: Math.min(fresh.maxAgeMs, ttlMs),
       example: o.example ?? exampleFrom(it),
       source: o.source,
-      upstreamNetwork: o.network,
+      upstreamNetwork: option.network,
+      upstreamAsset: option.asset,
+      upstreamAmount: amount.toString(),
       tags: fresh.tags,
       discovery: it.extensions?.bazaar?.info ? { info: it.extensions.bazaar.info, schema: it.extensions.bazaar.schema } : undefined,
     },

@@ -29,11 +29,11 @@ import type { Hex } from "viem";
 import { createGateway } from "./app.ts";
 import { HcsMirror, hederaClient } from "./hcs.ts";
 import { Store } from "./store.ts";
-import { HEDERA, facilitatorFeePayer, hederaGas, hederaOnboarding, hederaUpstreamFetch, hederaUsdcPayout, mirrorResolver, type HederaNet } from "./hedera.ts";
+import { HEDERA, facilitatorFeePayer, hederaGas, hederaOnboarding, hederaPayOptions, hederaUpstreamFetch, hederaUsdcPayout, mirrorResolver, type HederaNet } from "./hedera.ts";
 import { EvmExactRail, HederaExactRail, Rails, type PaymentRail } from "./payments.ts";
 import { PUBLIC_FEEDS } from "./feeds.ts";
 import type { OnboardingRail } from "./onboard.ts";
-import { Catalog, Upstream } from "./upstream.ts";
+import { Catalog, Upstream, UpstreamPayments } from "./upstream.ts";
 import { publicFetch } from "./netguard.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -105,9 +105,13 @@ if (env("ENABLE_TACHI") === "1" && tachiDep) {
 // Catalog: resell paid x402 services from the Blocky402 bazaar on the same network.
 const catalog = new Catalog(env("INCLUDE_PUBLIC_FEEDS") === "1" ? PUBLIC_FEEDS : []);
 const maxCost = usd(env("BAZAAR_MAX_COST_USD", "0.25")!);
+// Upstreams are paid in USDC, or in HBAR at the network exchange rate (repriced on every refresh).
+const pay = new UpstreamPayments(hederaPayOptions(net, maxCost, hgas), maxCost);
 const refreshCatalog = async () => {
   try {
-    const n = await catalog.ingestBazaar(H.facilitator, { network: H.caip2, usdcAsset: H.usdc, maxCost, exclude: (u) => u.startsWith(publicUrl) });
+    await hgas.refresh().catch(() => undefined);
+    catalog.reprice(pay);
+    const n = await catalog.ingestBazaar(H.facilitator, { pay, exclude: (u) => u.startsWith(publicUrl) });
     log("catalog", { ingested: n, total: catalog.list().length });
   } catch (e) {
     log("catalog_failed", { error: (e as Error).message });
@@ -117,7 +121,7 @@ await refreshCatalog();
 setInterval(refreshCatalog, 15 * 60_000).unref();
 
 // Upstream URLs come from listings and submissions: only ever connect to public addresses.
-const upstream = new Upstream(hederaUpstreamFetch({ net, accountId: hederaAccount, privateKeyHex: key, maxPerPaymentAtomic: maxCost.toString(), baseFetch: publicFetch }), publicFetch);
+const upstream = new Upstream(hederaUpstreamFetch({ net, accountId: hederaAccount, privateKeyHex: key, pay, baseFetch: publicFetch }), publicFetch, pay);
 const engine = new CoPayEngine({ settleGas: (rail) => (rail === H.rail ? hgas.settleGas() : undefined) });
 
 const store = new Store(env("COPAY_DB", join(process.cwd(), "data", "copay.sqlite"))!);
@@ -129,7 +133,7 @@ const audit = hcsTopic ? { hcsTopic, explorer: `${H.explorer}/topic/${hcsTopic}`
 
 // Restores persisted state into the engine before anything else listens to the ledger.
 const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, gasCost: (rail, r) => (rail === H.rail ? hgas.receiptCost(r) : undefined), store, publicUrl, ensName: env("COPAY_ENS"), audit, maxWaitSeconds: Number(env("MAX_WAIT_SECONDS", "600")), mcpRegistryAuth: env("MCP_REGISTRY_AUTH"),
-  submissions: { network: H.caip2, usdcAsset: H.usdc, maxCost, probe: publicFetch, maxPerHour: Number(env("SUBMISSIONS_PER_HOUR", "30")) },
+  submissions: { pay, probe: publicFetch, maxPerHour: Number(env("SUBMISSIONS_PER_HOUR", "30")) },
   log,
 });
 
