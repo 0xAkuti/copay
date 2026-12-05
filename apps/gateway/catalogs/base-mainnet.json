@@ -1,0 +1,6734 @@
+[
+ {
+  "id": "coingecko-onchain-pools",
+  "resource": "https://pro-api.coingecko.com/api/v3/x402/onchain/search/pools",
+  "description": "Search onchain DEX pools and token, by contract address, name, or token symbol.",
+  "method": "GET",
+  "ttlSeconds": 120,
+  "tags": [
+   "crypto",
+   "dex"
+  ],
+  "example": {
+   "query": {
+    "include": "base_token",
+    "network": "eth",
+    "page": 1,
+    "query": "weth"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "amount": "5000",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "payTo": "0x110cdBba7FE6434Ec4CE3464CC523942ad6Fb784",
+    "maxTimeoutSeconds": 60,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "include": "base_token",
+       "network": "eth",
+       "page": 1,
+       "query": "weth"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": [
+        {
+         "attributes": {
+          "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+          "base_token_price_native_currency": "1.0",
+          "base_token_price_quote_token": "3662.46",
+          "base_token_price_usd": "3653.12491645176",
+          "fdv_usd": "11007041041",
+          "market_cap_usd": null,
+          "name": "WETH / USDC 0.05%",
+          "pool_created_at": "2021-12-29T12:35:14Z",
+          "price_change_percentage": {
+           "h1": "0.51",
+           "h24": "7.71",
+           "h6": "0.86",
+           "m15": "0.21",
+           "m30": "0.31",
+           "m5": "0"
+          },
+          "quote_token_price_base_token": "0.00027304",
+          "quote_token_price_native_currency": "0.000273040545093221",
+          "quote_token_price_usd": "0.998343707926245",
+          "reserve_in_usd": "163988541.3812",
+          "transactions": {
+           "h1": {
+            "buyers": 83,
+            "buys": 97,
+            "sellers": 124,
+            "sells": 144
+           },
+           "h24": {
+            "buyers": 1625,
+            "buys": 2966,
+            "sellers": 2399,
+            "sells": 3847
+           },
+           "m15": {
+            "buyers": 19,
+            "buys": 19,
+            "sellers": 27,
+            "sells": 27
+           },
+           "m30": {
+            "buyers": 45,
+            "buys": 49,
+            "sellers": 57,
+            "sells": 61
+           },
+           "m5": {
+            "buyers": 7,
+            "buys": 7,
+            "sellers": 2,
+            "sells": 2
+           }
+          },
+          "volume_usd": {
+           "h1": "16798158.0138526",
+           "h24": "536545444.904535",
+           "h6": "164054610.850188",
+           "m15": "2056262.885098",
+           "m30": "4081230.098456",
+           "m5": "868581.7348314"
+          }
+         },
+         "id": "eth_0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+         "relationships": {
+          "base_token": {
+           "data": {
+            "id": "eth_0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+            "type": "token"
+           }
+          },
+          "dex": {
+           "data": {
+            "id": "uniswap_v3",
+            "type": "dex"
+           }
+          },
+          "quote_token": {
+           "data": {
+            "id": "eth_0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "type": "token"
+           }
+          }
+         },
+         "type": "pool"
+        }
+       ],
+       "included": [
+        {
+         "attributes": {
+          "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "coingecko_coin_id": "weth",
+          "decimals": 18,
+          "image_url": "https://assets.coingecko.com/coins/images/2518/small/weth.png?1696503332",
+          "name": "Wrapped Ether",
+          "symbol": "WETH"
+         },
+         "id": "eth_0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+         "type": "token"
+        }
+       ]
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "include": {
+           "type": "string"
+          },
+          "network": {
+           "type": "string"
+          },
+          "page": {
+           "type": "integer"
+          },
+          "query": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "properties": {
+          "data": {
+           "items": {
+            "properties": {
+             "attributes": {
+              "properties": {
+               "address": {
+                "type": "string"
+               },
+               "base_token_price_native_currency": {
+                "type": "string"
+               },
+               "base_token_price_quote_token": {
+                "type": "string"
+               },
+               "base_token_price_usd": {
+                "type": "string"
+               },
+               "fdv_usd": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "market_cap_usd": {
+                "type": [
+                 "string",
+                 "null"
+                ]
+               },
+               "name": {
+                "type": "string"
+               },
+               "pool_created_at": {
+                "type": "string"
+               },
+               "price_change_percentage": {
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "type": "object"
+               },
+               "quote_token_price_base_token": {
+                "type": "string"
+               },
+               "quote_token_price_native_currency": {
+                "type": "string"
+               },
+               "quote_token_price_usd": {
+                "type": "string"
+               },
+               "reserve_in_usd": {
+                "type": "string"
+               },
+               "transactions": {
+                "additionalProperties": {
+                 "properties": {
+                  "buyers": {
+                   "type": "integer"
+                  },
+                  "buys": {
+                   "type": "integer"
+                  },
+                  "sellers": {
+                   "type": "integer"
+                  },
+                  "sells": {
+                   "type": "integer"
+                  }
+                 },
+                 "type": "object"
+                },
+                "type": "object"
+               },
+               "volume_usd": {
+                "additionalProperties": {
+                 "type": "string"
+                },
+                "type": "object"
+               }
+              },
+              "required": [
+               "address",
+               "name"
+              ],
+              "type": "object"
+             },
+             "id": {
+              "type": "string"
+             },
+             "relationships": {
+              "additionalProperties": {
+               "properties": {
+                "data": {
+                 "properties": {
+                  "id": {
+                   "type": "string"
+                  },
+                  "type": {
+                   "type": "string"
+                  }
+                 },
+                 "type": "object"
+                }
+               },
+               "type": "object"
+              },
+              "type": "object"
+             },
+             "type": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "id",
+             "type",
+             "attributes"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "included": {
+           "items": {
+            "properties": {
+             "attributes": {
+              "type": "object"
+             },
+             "id": {
+              "type": "string"
+             },
+             "type": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "id",
+             "type",
+             "attributes"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "data"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "example"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input",
+      "output"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "coingecko-onchain-token-price",
+  "resource": "https://pro-api.coingecko.com/api/v3/x402/onchain/simple/networks/:network/token_price/:addresses",
+  "description": "Query onchain DEX token price & market data based on the provided token contract addresses on a network.",
+  "method": "GET",
+  "ttlSeconds": 60,
+  "tags": [
+   "crypto",
+   "dex",
+   "prices"
+  ],
+  "example": {
+   "query": {
+    "addresses": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+    "network": "eth",
+    "include_24hr_price_change": true,
+    "include_24hr_vol": true,
+    "include_inactive_source": true,
+    "include_market_cap": true,
+    "include_total_reserve_in_usd": true,
+    "mcap_fdv_fallback": true
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "amount": "5000",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "payTo": "0x110cdBba7FE6434Ec4CE3464CC523942ad6Fb784",
+    "maxTimeoutSeconds": 60,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "pathParams": {
+       "addresses": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+       "network": "eth"
+      },
+      "queryParams": {
+       "include_24hr_price_change": true,
+       "include_24hr_vol": true,
+       "include_inactive_source": true,
+       "include_market_cap": true,
+       "include_total_reserve_in_usd": true,
+       "mcap_fdv_fallback": true
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": {
+        "attributes": {
+         "h24_price_change_percentage": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "3.3870290336"
+         },
+         "h24_volume_usd": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "965988358.733808"
+         },
+         "last_trade_timestamp": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": 1711356300
+         },
+         "market_cap_usd": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "6692452895.779648"
+         },
+         "token_prices": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "2289.33"
+         },
+         "total_reserve_in_usd": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "1576179559.94669772339136684208"
+         }
+        },
+        "id": "1ba898f0-eda2-4291-9491-9a5b323f66ef",
+        "type": "simple_token_price"
+       }
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "pathParams": {
+         "properties": {
+          "addresses": {
+           "type": "string"
+          },
+          "network": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "network",
+          "addresses"
+         ],
+         "type": "object"
+        },
+        "queryParams": {
+         "properties": {
+          "include_24hr_price_change": {
+           "type": "boolean"
+          },
+          "include_24hr_vol": {
+           "type": "boolean"
+          },
+          "include_inactive_source": {
+           "type": "boolean"
+          },
+          "include_market_cap": {
+           "type": "boolean"
+          },
+          "include_total_reserve_in_usd": {
+           "type": "boolean"
+          },
+          "mcap_fdv_fallback": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "properties": {
+          "data": {
+           "properties": {
+            "attributes": {
+             "properties": {
+              "h24_price_change_percentage": {
+               "additionalProperties": {
+                "type": "string"
+               },
+               "type": "object"
+              },
+              "h24_volume_usd": {
+               "additionalProperties": {
+                "type": "string"
+               },
+               "type": "object"
+              },
+              "last_trade_timestamp": {
+               "additionalProperties": {
+                "type": "integer"
+               },
+               "type": "object"
+              },
+              "market_cap_usd": {
+               "additionalProperties": {
+                "type": "string"
+               },
+               "type": "object"
+              },
+              "token_prices": {
+               "additionalProperties": {
+                "type": "string"
+               },
+               "type": "object"
+              },
+              "total_reserve_in_usd": {
+               "additionalProperties": {
+                "type": "string"
+               },
+               "type": "object"
+              }
+             },
+             "required": [
+              "token_prices"
+             ],
+             "type": "object"
+            },
+            "id": {
+             "type": "string"
+            },
+            "type": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "id",
+            "type",
+            "attributes"
+           ],
+           "type": "object"
+          }
+         },
+         "required": [
+          "data"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "example"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input",
+      "output"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "coingecko-onchain-token",
+  "resource": "https://pro-api.coingecko.com/api/v3/x402/onchain/networks/:network/tokens/:address",
+  "description": "Query the latest onchain DEX price, liquidity, and market data of a token, based on the provided token contract address on a network",
+  "method": "GET",
+  "ttlSeconds": 120,
+  "tags": [
+   "crypto",
+   "dex"
+  ],
+  "example": {
+   "query": {
+    "address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+    "network": "eth",
+    "include": "top_pools",
+    "include_composition": true,
+    "include_inactive_source": true
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "amount": "5000",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "payTo": "0x110cdBba7FE6434Ec4CE3464CC523942ad6Fb784",
+    "maxTimeoutSeconds": 60,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "pathParams": {
+       "address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+       "network": "eth"
+      },
+      "queryParams": {
+       "include": "top_pools",
+       "include_composition": true,
+       "include_inactive_source": true
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": {
+        "attributes": {
+         "address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+         "coingecko_coin_id": "tether",
+         "decimals": 6,
+         "fdv_usd": "91700939859.6687",
+         "image_url": "https://coin-images.coingecko.com/coins/images/325/large/Tether.png?1696501661",
+         "last_trade_timestamp": 1712534400,
+         "market_cap_usd": "171798403974.784",
+         "name": "Tether USD",
+         "normalized_total_supply": "91775654692.2505",
+         "price_usd": "0.999188255",
+         "symbol": "USDT",
+         "total_reserve_in_usd": "405089394.14192413773442554227",
+         "total_supply": "91775654692250534.0",
+         "volume_usd": {
+          "h24": "1142454033.37436"
+         }
+        },
+        "id": "eth_0xdac17f958d2ee523a2206206994597c13d831ec7",
+        "relationships": {
+         "top_pools": {
+          "data": [
+           {
+            "id": "eth_0x667701e51b4d1ca244f17c78f7ab8744b4c99f9b",
+            "type": "pool"
+           },
+           {
+            "id": "eth_0xf063bd202e45d6b2843102cb4ece339026645d4a",
+            "type": "pool"
+           },
+           {
+            "id": "eth_0x8aa4e11cbdf30eedc92100f4c8a31ff748e201d44712cc8c90d189edaa8e4e47",
+            "type": "pool"
+           }
+          ]
+         }
+        },
+        "type": "token"
+       },
+       "included": [
+        {
+         "attributes": {
+          "address": "0x667701e51b4d1ca244f17c78f7ab8744b4c99f9b",
+          "base_token_balance": "74198606.301554",
+          "base_token_liquidity_usd": "74194892.50738515",
+          "base_token_price_native_currency": "0.000223341206041575",
+          "base_token_price_quote_token": "1.0007623117",
+          "base_token_price_usd": "0.999949947925521",
+          "fdv_usd": "91700939859.6687",
+          "market_cap_usd": "171798403975.064",
+          "name": "USDC / USDT",
+          "pool_created_at": "2025-09-18T08:28:30Z",
+          "price_change_percentage": {
+           "h1": "0",
+           "h24": "-0.5",
+           "h6": "-0.18",
+           "m15": "-0.65",
+           "m30": "-0.01",
+           "m5": "-0.02"
+          },
+          "quote_token_balance": "29771050.29628",
+          "quote_token_liquidity_usd": "29746883.795105774",
+          "quote_token_price_base_token": "0.9992382689",
+          "quote_token_price_native_currency": "0.000223171080110164",
+          "quote_token_price_usd": "0.99918825500163",
+          "reserve_in_usd": "103939687.035",
+          "token_price_usd": "0.99918825500163",
+          "transactions": {
+           "h1": {
+            "buyers": 16,
+            "buys": 39,
+            "sellers": 15,
+            "sells": 48
+           },
+           "h24": {
+            "buyers": 55,
+            "buys": 870,
+            "sellers": 59,
+            "sells": 1109
+           },
+           "h6": {
+            "buyers": 31,
+            "buys": 180,
+            "sellers": 35,
+            "sells": 271
+           },
+           "m15": {
+            "buyers": 3,
+            "buys": 4,
+            "sellers": 5,
+            "sells": 7
+           },
+           "m30": {
+            "buyers": 7,
+            "buys": 12,
+            "sellers": 9,
+            "sells": 19
+           },
+           "m5": {
+            "buyers": 0,
+            "buys": 0,
+            "sellers": 2,
+            "sells": 2
+           }
+          },
+          "volume_usd": {
+           "h1": "9434171.29930675",
+           "h24": "388004708.962186",
+           "h6": "84784863.3965608",
+           "m15": "1857835.95996426",
+           "m30": "3190909.49729904",
+           "m5": "988.7572917698"
+          }
+         },
+         "id": "eth_0x667701e51b4d1ca244f17c78f7ab8744b4c99f9b",
+         "relationships": {
+          "base_token": {
+           "data": {
+            "id": "eth_0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            "type": "token"
+           }
+          },
+          "dex": {
+           "data": {
+            "id": "fluid-ethereum",
+            "type": "dex"
+           }
+          },
+          "quote_token": {
+           "data": {
+            "id": "eth_0xdac17f958d2ee523a2206206994597c13d831ec7",
+            "type": "token"
+           }
+          }
+         },
+         "type": "pool"
+        }
+       ]
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "pathParams": {
+         "properties": {
+          "address": {
+           "type": "string"
+          },
+          "network": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "network",
+          "address"
+         ],
+         "type": "object"
+        },
+        "queryParams": {
+         "properties": {
+          "include": {
+           "enum": [
+            "top_pools"
+           ],
+           "type": "string"
+          },
+          "include_composition": {
+           "type": "boolean"
+          },
+          "include_inactive_source": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "properties": {
+          "data": {
+           "properties": {
+            "attributes": {
+             "properties": {
+              "address": {
+               "type": "string"
+              },
+              "coingecko_coin_id": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "decimals": {
+               "type": "integer"
+              },
+              "fdv_usd": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "image_url": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "last_trade_timestamp": {
+               "type": [
+                "integer",
+                "null"
+               ]
+              },
+              "market_cap_usd": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "name": {
+               "type": "string"
+              },
+              "normalized_total_supply": {
+               "type": "string"
+              },
+              "price_usd": {
+               "type": [
+                "string",
+                "null"
+               ]
+              },
+              "symbol": {
+               "type": "string"
+              },
+              "total_reserve_in_usd": {
+               "type": "string"
+              },
+              "total_supply": {
+               "type": "string"
+              },
+              "volume_usd": {
+               "additionalProperties": {
+                "type": "string"
+               },
+               "type": "object"
+              }
+             },
+             "required": [
+              "address",
+              "name",
+              "symbol"
+             ],
+             "type": "object"
+            },
+            "id": {
+             "type": "string"
+            },
+            "relationships": {
+             "properties": {
+              "top_pools": {
+               "properties": {
+                "data": {
+                 "items": {
+                  "properties": {
+                   "id": {
+                    "type": "string"
+                   },
+                   "type": {
+                    "type": "string"
+                   }
+                  },
+                  "type": "object"
+                 },
+                 "type": "array"
+                }
+               },
+               "type": "object"
+              }
+             },
+             "type": "object"
+            },
+            "type": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "id",
+            "type",
+            "attributes"
+           ],
+           "type": "object"
+          },
+          "included": {
+           "items": {
+            "properties": {
+             "attributes": {
+              "type": "object"
+             },
+             "id": {
+              "type": "string"
+             },
+             "type": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "id",
+             "type",
+             "attributes"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "data"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "example"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input",
+      "output"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "glassnode-mvrv-z-score",
+  "resource": "https://x402.glassnode.com/v1/metrics/market/mvrv_z_score",
+  "description": "MVRV Z-Score \u2014 MVRV Z-Score evaluates whether is overvalued or undervalued relative to its fair value by standardising the spread between market value and realized value. Data by Glassnode.",
+  "method": "GET",
+  "ttlSeconds": 3600,
+  "tags": [
+   "crypto",
+   "onchain",
+   "indicators"
+  ],
+  "example": {
+   "query": {
+    "a": "BTC",
+    "i": "24h"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "50000",
+    "payTo": "0x1f81da453901D15296c1710af83e0Bc0371D39f1",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "a": "BTC",
+       "i": "24h"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": [
+       {
+        "t": 1782172800,
+        "v": 0.3119088090011412
+       }
+      ],
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "a": {
+           "description": "Asset symbol, e.g. BTC, ETH",
+           "type": "string"
+          },
+          "c": {
+           "description": "Currency for denominated values, e.g. usd, native",
+           "enum": [
+            "native"
+           ],
+           "type": "string"
+          },
+          "f": {
+           "description": "Response format: json or csv",
+           "enum": [
+            "csv",
+            "json"
+           ],
+           "type": "string"
+          },
+          "i": {
+           "description": "Time interval / resolution, e.g. 24h, 1w, 1month",
+           "enum": [
+            "24h"
+           ],
+           "type": "string"
+          },
+          "network": {
+           "description": "Network / blockchain identifier for cross-chain metrics",
+           "enum": [
+            "aggregated",
+            "arb",
+            "base",
+            "eth",
+            "opt"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "a"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "items": {
+          "properties": {
+           "t": {
+            "type": "number"
+           },
+           "v": {
+            "type": "number"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "glassnode-sopr",
+  "resource": "https://x402.glassnode.com/v1/metrics/indicators/sopr",
+  "description": "Spent Output Profit Ratio (SOPR) \u2014 Spent Output Profit Ratio (SOPR) is the ratio of realized value to creation value across spent outputs. Data by Glassnode.",
+  "method": "GET",
+  "ttlSeconds": 3600,
+  "tags": [
+   "crypto",
+   "onchain",
+   "indicators"
+  ],
+  "example": {
+   "query": {
+    "a": "BTC",
+    "i": "24h"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "50000",
+    "payTo": "0x1f81da453901D15296c1710af83e0Bc0371D39f1",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "a": "BTC",
+       "i": "24h"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": [
+       {
+        "t": 1782172800,
+        "v": 0.9853744794938887
+       }
+      ],
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "a": {
+           "description": "Asset symbol, e.g. BTC, ETH",
+           "type": "string"
+          },
+          "c": {
+           "description": "Currency for denominated values, e.g. usd, native",
+           "enum": [
+            "native"
+           ],
+           "type": "string"
+          },
+          "f": {
+           "description": "Response format: json or csv",
+           "enum": [
+            "csv",
+            "json"
+           ],
+           "type": "string"
+          },
+          "i": {
+           "description": "Time interval / resolution, e.g. 24h, 1w, 1month",
+           "enum": [
+            "1month",
+            "1w",
+            "24h"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "a"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "items": {
+          "properties": {
+           "t": {
+            "type": "number"
+           },
+           "v": {
+            "type": "number"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "glassnode-nupl",
+  "resource": "https://x402.glassnode.com/v1/metrics/indicators/net_unrealized_profit_loss",
+  "description": "Net Unrealized Profit/Loss (NUPL) \u2014 Net Unrealized Profit/Loss (NUPL) is the difference between Relative Unrealized Profit and Relative Unrealized Loss. Data by Glassnode.",
+  "method": "GET",
+  "ttlSeconds": 3600,
+  "tags": [
+   "crypto",
+   "onchain",
+   "indicators"
+  ],
+  "example": {
+   "query": {
+    "a": "BTC",
+    "i": "24h"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "50000",
+    "payTo": "0x1f81da453901D15296c1710af83e0Bc0371D39f1",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "a": "BTC",
+       "i": "24h"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": [
+       {
+        "t": 1782172800,
+        "v": 0.14731906172582662
+       }
+      ],
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "a": {
+           "description": "Asset symbol, e.g. BTC, ETH",
+           "type": "string"
+          },
+          "c": {
+           "description": "Currency for denominated values, e.g. usd, native",
+           "enum": [
+            "native"
+           ],
+           "type": "string"
+          },
+          "f": {
+           "description": "Response format: json or csv",
+           "enum": [
+            "csv",
+            "json"
+           ],
+           "type": "string"
+          },
+          "i": {
+           "description": "Time interval / resolution, e.g. 24h, 1w, 1month",
+           "enum": [
+            "24h"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "a"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "items": {
+          "properties": {
+           "t": {
+            "type": "number"
+           },
+           "v": {
+            "type": "number"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "glassnode-puell-multiple",
+  "resource": "https://x402.glassnode.com/v1/metrics/indicators/puell_multiple",
+  "description": "Puell Multiple \u2014 Puell Multiple is the ratio of the daily issuance value of bitcoins (in USD) to the 365-day moving average of daily issuance value. Data by Glassnode.",
+  "method": "GET",
+  "ttlSeconds": 3600,
+  "tags": [
+   "crypto",
+   "onchain",
+   "indicators"
+  ],
+  "example": {
+   "query": {
+    "a": "BTC",
+    "i": "24h"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "50000",
+    "payTo": "0x1f81da453901D15296c1710af83e0Bc0371D39f1",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "a": "BTC",
+       "i": "24h"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": [
+       {
+        "t": 1782172800,
+        "v": 0.8201690599931949
+       }
+      ],
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "a": {
+           "description": "Asset symbol, e.g. BTC, ETH",
+           "enum": [
+            "BTC"
+           ],
+           "type": "string"
+          },
+          "c": {
+           "description": "Currency for denominated values, e.g. usd, native",
+           "enum": [
+            "native"
+           ],
+           "type": "string"
+          },
+          "f": {
+           "description": "Response format: json or csv",
+           "enum": [
+            "csv",
+            "json"
+           ],
+           "type": "string"
+          },
+          "i": {
+           "description": "Time interval / resolution, e.g. 24h, 1w, 1month",
+           "enum": [
+            "24h"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "a"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "items": {
+          "properties": {
+           "t": {
+            "type": "number"
+           },
+           "v": {
+            "type": "number"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "glassnode-realized-price",
+  "resource": "https://x402.glassnode.com/v1/metrics/market/price_realized_usd",
+  "description": "Realized Price \u2014 Realized Price is Realized Cap divided by current supply. It represents the volume-weighted average price at which every unit of circulating supply last moved on-chain. Data by Glassnode.",
+  "method": "GET",
+  "ttlSeconds": 3600,
+  "tags": [
+   "crypto",
+   "onchain",
+   "prices"
+  ],
+  "example": {
+   "query": {
+    "a": "BTC",
+    "i": "24h"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "50000",
+    "payTo": "0x1f81da453901D15296c1710af83e0Bc0371D39f1",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "a": "BTC",
+       "i": "24h"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": [
+       {
+        "t": 1782172800,
+        "v": 53421.16977592471
+       }
+      ],
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "a": {
+           "description": "Asset symbol, e.g. BTC, ETH",
+           "type": "string"
+          },
+          "c": {
+           "description": "Currency for denominated values, e.g. usd, native",
+           "enum": [
+            "native"
+           ],
+           "type": "string"
+          },
+          "f": {
+           "description": "Response format: json or csv",
+           "enum": [
+            "csv",
+            "json"
+           ],
+           "type": "string"
+          },
+          "i": {
+           "description": "Time interval / resolution, e.g. 24h, 1w, 1month",
+           "enum": [
+            "24h"
+           ],
+           "type": "string"
+          },
+          "network": {
+           "description": "Network / blockchain identifier for cross-chain metrics",
+           "enum": [
+            "aggregated",
+            "arb",
+            "base",
+            "eth",
+            "opt"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "a"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "items": {
+          "properties": {
+           "t": {
+            "type": "number"
+           },
+           "v": {
+            "type": "number"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "glassnode-exchange-balance",
+  "resource": "https://x402.glassnode.com/v1/metrics/distribution/balance_exchanges",
+  "description": "Balance on Exchanges (Total) \u2014 The total amount of coins held on exchange addresses. Data by Glassnode.",
+  "method": "GET",
+  "ttlSeconds": 3600,
+  "tags": [
+   "crypto",
+   "onchain"
+  ],
+  "example": {
+   "query": {
+    "a": "BTC",
+    "i": "24h"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "50000",
+    "payTo": "0x1f81da453901D15296c1710af83e0Bc0371D39f1",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "a": "BTC",
+       "i": "24h"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": [
+       {
+        "t": 1782172800,
+        "v": 3273639.5319043705
+       }
+      ],
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "a": {
+           "description": "Asset symbol, e.g. BTC, ETH",
+           "type": "string"
+          },
+          "c": {
+           "description": "Currency for denominated values, e.g. usd, native",
+           "enum": [
+            "native",
+            "usd"
+           ],
+           "type": "string"
+          },
+          "e": {
+           "description": "Exchange name, e.g. binance, coinbase",
+           "type": "string"
+          },
+          "f": {
+           "description": "Response format: json or csv",
+           "enum": [
+            "csv",
+            "json"
+           ],
+           "type": "string"
+          },
+          "i": {
+           "description": "Time interval / resolution, e.g. 24h, 1w, 1month",
+           "enum": [
+            "24h"
+           ],
+           "type": "string"
+          },
+          "network": {
+           "description": "Network / blockchain identifier for cross-chain metrics",
+           "enum": [
+            "aggregated",
+            "arb",
+            "base",
+            "eth",
+            "opt"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "a"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "items": {
+          "properties": {
+           "t": {
+            "type": "number"
+           },
+           "v": {
+            "type": "number"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "glassnode-funding-rate",
+  "resource": "https://x402.glassnode.com/v1/metrics/derivatives/futures_funding_rate_perpetual",
+  "description": "Futures Perpetual Funding Rate \u2014 The average funding rate (in %) set by exchanges for perpetual futures contracts. Data by Glassnode.",
+  "method": "GET",
+  "ttlSeconds": 3600,
+  "tags": [
+   "crypto",
+   "derivatives"
+  ],
+  "example": {
+   "query": {
+    "a": "BTC",
+    "i": "24h"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "50000",
+    "payTo": "0x1f81da453901D15296c1710af83e0Bc0371D39f1",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "a": "BTC",
+       "i": "24h"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": [
+       {
+        "t": 1782172800,
+        "v": 4.533948433304551e-06
+       }
+      ],
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "a": {
+           "description": "Asset symbol, e.g. BTC, ETH",
+           "type": "string"
+          },
+          "c": {
+           "description": "Currency for denominated values, e.g. usd, native",
+           "enum": [
+            "native"
+           ],
+           "type": "string"
+          },
+          "e": {
+           "description": "Exchange name, e.g. binance, coinbase",
+           "enum": [
+            "aggregated",
+            "binance",
+            "bitfinex",
+            "bitget",
+            "bitmex",
+            "bybit",
+            "coinbase-international",
+            "crypto.com",
+            "deribit",
+            "dydx",
+            "ftx",
+            "gate.io",
+            "huobi",
+            "hyperliquid",
+            "kraken",
+            "kucoin",
+            "okex"
+           ],
+           "type": "string"
+          },
+          "f": {
+           "description": "Response format: json or csv",
+           "enum": [
+            "csv",
+            "json"
+           ],
+           "type": "string"
+          },
+          "i": {
+           "description": "Time interval / resolution, e.g. 24h, 1w, 1month",
+           "enum": [
+            "24h"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "a"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "items": {
+          "properties": {
+           "t": {
+            "type": "number"
+           },
+           "v": {
+            "type": "number"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "glassnode-open-interest",
+  "resource": "https://x402.glassnode.com/v1/metrics/derivatives/futures_open_interest_sum",
+  "description": "Futures Open Interest \u2014 The total amount of funds allocated in open futures contracts. Data by Glassnode.",
+  "method": "GET",
+  "ttlSeconds": 3600,
+  "tags": [
+   "crypto",
+   "derivatives"
+  ],
+  "example": {
+   "query": {
+    "a": "BTC",
+    "i": "24h"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "50000",
+    "payTo": "0x1f81da453901D15296c1710af83e0Bc0371D39f1",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "a": "BTC",
+       "i": "24h"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": [
+       {
+        "t": 1782172800,
+        "v": 485658.26520384557
+       }
+      ],
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "a": {
+           "description": "Asset symbol, e.g. BTC, ETH",
+           "type": "string"
+          },
+          "c": {
+           "description": "Currency for denominated values, e.g. usd, native",
+           "enum": [
+            "native",
+            "usd"
+           ],
+           "type": "string"
+          },
+          "e": {
+           "description": "Exchange name, e.g. binance, coinbase",
+           "enum": [
+            "aggregated",
+            "binance",
+            "bitfinex",
+            "bitget",
+            "bitmex",
+            "bybit",
+            "coinbase-international",
+            "crypto.com",
+            "deribit",
+            "dydx",
+            "ftx",
+            "gate.io",
+            "huobi",
+            "hyperliquid",
+            "kraken",
+            "kucoin",
+            "okex"
+           ],
+           "type": "string"
+          },
+          "f": {
+           "description": "Response format: json or csv",
+           "enum": [
+            "csv",
+            "json"
+           ],
+           "type": "string"
+          },
+          "i": {
+           "description": "Time interval / resolution, e.g. 24h, 1w, 1month",
+           "enum": [
+            "24h"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "a"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "items": {
+          "properties": {
+           "t": {
+            "type": "number"
+           },
+           "v": {
+            "type": "number"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "glassnode-etf-flows",
+  "resource": "https://x402.glassnode.com/v1/metrics/institutions/us_spot_etf_flows_net",
+  "description": "US Spot ETF Net Flows \u2014 The total net fund flow of the leading U.S.-listed spot Crypto ETFs, reflecting day-to-day changes in their holdings. Covers major Bitcoin ETFs (e.g. IBIT, GBTC, FBTC, ARKB, BITB) and Ethereum ETFs (e.g. ETHA, ETHE, FETH, ETHV, QETH) from issuers such as BlackRock, Grayscale, Fidelity, Bitwise, and VanEck. Data by Glassnode.",
+  "method": "GET",
+  "ttlSeconds": 3600,
+  "tags": [
+   "crypto",
+   "etf"
+  ],
+  "example": {
+   "query": {
+    "a": "BTC",
+    "i": "24h"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "50000",
+    "payTo": "0x1f81da453901D15296c1710af83e0Bc0371D39f1",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "a": "BTC",
+       "i": "24h"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": [
+       {
+        "t": 1782172800,
+        "v": -2805.094660649984
+       }
+      ],
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "a": {
+           "description": "Asset symbol, e.g. BTC, ETH",
+           "enum": [
+            "AVAX",
+            "BNB",
+            "BTC",
+            "DOGE",
+            "DOT",
+            "ETH",
+            "HBAR",
+            "HYPE",
+            "LINK",
+            "LTC",
+            "SOL",
+            "SUI",
+            "XAG",
+            "XAU",
+            "XRP"
+           ],
+           "type": "string"
+          },
+          "c": {
+           "description": "Currency for denominated values, e.g. usd, native",
+           "enum": [
+            "native",
+            "usd"
+           ],
+           "type": "string"
+          },
+          "f": {
+           "description": "Response format: json or csv",
+           "enum": [
+            "csv",
+            "json"
+           ],
+           "type": "string"
+          },
+          "i": {
+           "description": "Time interval / resolution, e.g. 24h, 1w, 1month",
+           "enum": [
+            "1month",
+            "1w",
+            "24h"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "a"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "items": {
+          "properties": {
+           "t": {
+            "type": "number"
+           },
+           "v": {
+            "type": "number"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "nansen-smart-money-netflow",
+  "resource": "https://api.nansen.ai/api/v1/smart-money/netflow",
+  "description": "Get Smart Money Netflow Data",
+  "method": "POST",
+  "ttlSeconds": 600,
+  "tags": [
+   "crypto",
+   "onchain",
+   "smart-money"
+  ],
+  "example": {
+   "body": {
+    "chains": [
+     "ethereum",
+     "solana"
+    ],
+    "filters": {
+     "exclude_smart_money_labels": [
+      "30D Smart Trader"
+     ],
+     "include_native_tokens": false,
+     "include_smart_money_labels": [
+      "Smart Trader"
+     ],
+     "include_stablecoins": false
+    },
+    "order_by": [
+     {
+      "direction": "DESC",
+      "field": "net_flow_24h_usd"
+     }
+    ]
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "50000",
+    "payTo": "0x93053f1e7A5eFEDa532Fe69CbbE43cBEc3A0F13f",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "body": {
+       "chains": [
+        "ethereum",
+        "solana"
+       ],
+       "filters": {
+        "exclude_smart_money_labels": [
+         "30D Smart Trader"
+        ],
+        "include_native_tokens": false,
+        "include_smart_money_labels": [
+         "Smart Trader"
+        ],
+        "include_stablecoins": false
+       },
+       "order_by": [
+        {
+         "direction": "DESC",
+         "field": "net_flow_24h_usd"
+        }
+       ]
+      },
+      "bodyType": "json",
+      "method": "POST",
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": [],
+       "pagination": {}
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "body": {
+         "properties": {
+          "chains": {
+           "type": "array"
+          },
+          "filters": {
+           "type": "object"
+          },
+          "order_by": {
+           "type": "array"
+          },
+          "pagination": {
+           "type": "object"
+          },
+          "premium_labels": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "chains"
+         ],
+         "type": "object"
+        },
+        "bodyType": {
+         "enum": [
+          "json",
+          "form-data",
+          "text"
+         ],
+         "type": "string"
+        },
+        "method": {
+         "enum": [
+          "POST",
+          "PUT",
+          "PATCH"
+         ],
+         "type": "string"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method",
+        "bodyType",
+        "body"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "properties": {
+          "data": {
+           "items": {
+            "properties": {
+             "chain": {
+              "type": "string"
+             },
+             "market_cap_usd": {
+              "type": "number"
+             },
+             "net_flow_1h_usd": {
+              "type": "number"
+             },
+             "net_flow_24h_usd": {
+              "type": "number"
+             },
+             "net_flow_30d_usd": {
+              "type": "number"
+             },
+             "net_flow_7d_usd": {
+              "type": "number"
+             },
+             "token_address": {
+              "type": "string"
+             },
+             "token_age_days": {
+              "type": "integer"
+             },
+             "token_sectors": {
+              "type": "array"
+             },
+             "token_symbol": {
+              "type": "string"
+             },
+             "trader_count": {
+              "type": "integer"
+             }
+            },
+            "required": [
+             "token_address",
+             "token_symbol",
+             "net_flow_1h_usd",
+             "net_flow_24h_usd",
+             "net_flow_7d_usd",
+             "net_flow_30d_usd",
+             "chain",
+             "token_sectors",
+             "trader_count",
+             "token_age_days"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "pagination": {
+           "properties": {
+            "is_last_page": {
+             "type": "boolean"
+            },
+            "page": {
+             "type": "integer"
+            },
+            "per_page": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "required": [
+          "data",
+          "pagination"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "nansen-smart-money-holdings",
+  "resource": "https://api.nansen.ai/api/v1/smart-money/holdings",
+  "description": "Get Smart Money Holdings Data",
+  "method": "POST",
+  "ttlSeconds": 600,
+  "tags": [
+   "crypto",
+   "onchain",
+   "smart-money"
+  ],
+  "example": {
+   "body": {
+    "chains": [
+     "ethereum",
+     "solana"
+    ],
+    "filters": {
+     "balance_24h_percent_change": {
+      "max": 0.1,
+      "min": -0.1
+     },
+     "exclude_smart_money_labels": [
+      "30D Smart Trader"
+     ],
+     "include_native_tokens": false,
+     "include_smart_money_labels": [
+      "Smart Trader"
+     ],
+     "include_stablecoins": false,
+     "token_age_days": {
+      "max": 30
+     },
+     "value_usd": {
+      "max": 100000,
+      "min": 1000
+     }
+    }
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "50000",
+    "payTo": "0x93053f1e7A5eFEDa532Fe69CbbE43cBEc3A0F13f",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "body": {
+       "chains": [
+        "ethereum",
+        "solana"
+       ],
+       "filters": {
+        "balance_24h_percent_change": {
+         "max": 0.1,
+         "min": -0.1
+        },
+        "exclude_smart_money_labels": [
+         "30D Smart Trader"
+        ],
+        "include_native_tokens": false,
+        "include_smart_money_labels": [
+         "Smart Trader"
+        ],
+        "include_stablecoins": false,
+        "token_age_days": {
+         "max": 30
+        },
+        "value_usd": {
+         "max": 100000,
+         "min": 1000
+        }
+       }
+      },
+      "bodyType": "json",
+      "method": "POST",
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": [],
+       "pagination": {}
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "body": {
+         "properties": {
+          "chains": {
+           "type": "array"
+          },
+          "filters": {
+           "type": "object"
+          },
+          "order_by": {
+           "type": "array"
+          },
+          "pagination": {
+           "type": "object"
+          },
+          "premium_labels": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "chains"
+         ],
+         "type": "object"
+        },
+        "bodyType": {
+         "enum": [
+          "json",
+          "form-data",
+          "text"
+         ],
+         "type": "string"
+        },
+        "method": {
+         "enum": [
+          "POST",
+          "PUT",
+          "PATCH"
+         ],
+         "type": "string"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method",
+        "bodyType",
+        "body"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "properties": {
+          "data": {
+           "items": {
+            "properties": {
+             "balance_24h_percent_change": {
+              "type": "number"
+             },
+             "chain": {
+              "type": "string"
+             },
+             "holders_count": {
+              "type": "integer"
+             },
+             "market_cap_usd": {
+              "type": "number"
+             },
+             "share_of_holdings_percent": {
+              "type": "number"
+             },
+             "token_address": {
+              "type": "string"
+             },
+             "token_age_days": {
+              "type": "integer"
+             },
+             "token_sectors": {
+              "type": "array"
+             },
+             "token_symbol": {
+              "type": "string"
+             },
+             "value_usd": {
+              "type": "number"
+             }
+            },
+            "required": [
+             "chain",
+             "token_address",
+             "token_symbol",
+             "token_sectors",
+             "holders_count",
+             "token_age_days"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "pagination": {
+           "properties": {
+            "is_last_page": {
+             "type": "boolean"
+            },
+            "page": {
+             "type": "integer"
+            },
+            "per_page": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "required": [
+          "data",
+          "pagination"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "nansen-smart-money-dex-trades",
+  "resource": "https://api.nansen.ai/api/v1/smart-money/dex-trades",
+  "description": "Get Smart Money DEX Trades Data",
+  "method": "POST",
+  "ttlSeconds": 300,
+  "tags": [
+   "crypto",
+   "onchain",
+   "smart-money"
+  ],
+  "example": {
+   "body": {
+    "chains": [
+     "ethereum",
+     "solana"
+    ],
+    "filters": {
+     "exclude_smart_money_labels": [
+      "30D Smart Trader"
+     ],
+     "include_smart_money_labels": [
+      "Smart Trader"
+     ],
+     "token_bought_age_days": {
+      "max": 30,
+      "min": 1
+     },
+     "trade_value_usd": {
+      "max": 10000,
+      "min": 1000
+     }
+    }
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "50000",
+    "payTo": "0x93053f1e7A5eFEDa532Fe69CbbE43cBEc3A0F13f",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "body": {
+       "chains": [
+        "ethereum",
+        "solana"
+       ],
+       "filters": {
+        "exclude_smart_money_labels": [
+         "30D Smart Trader"
+        ],
+        "include_smart_money_labels": [
+         "Smart Trader"
+        ],
+        "token_bought_age_days": {
+         "max": 30,
+         "min": 1
+        },
+        "trade_value_usd": {
+         "max": 10000,
+         "min": 1000
+        }
+       }
+      },
+      "bodyType": "json",
+      "method": "POST",
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": [],
+       "pagination": {}
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "body": {
+         "properties": {
+          "chains": {
+           "type": "array"
+          },
+          "filters": {
+           "type": "object"
+          },
+          "order_by": {
+           "type": "array"
+          },
+          "pagination": {
+           "type": "object"
+          },
+          "premium_labels": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "chains"
+         ],
+         "type": "object"
+        },
+        "bodyType": {
+         "enum": [
+          "json",
+          "form-data",
+          "text"
+         ],
+         "type": "string"
+        },
+        "method": {
+         "enum": [
+          "POST",
+          "PUT",
+          "PATCH"
+         ],
+         "type": "string"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method",
+        "bodyType",
+        "body"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "properties": {
+          "data": {
+           "items": {
+            "properties": {
+             "block_timestamp": {
+              "type": "string"
+             },
+             "chain": {
+              "type": "string"
+             },
+             "token_bought_address": {
+              "type": "string"
+             },
+             "token_bought_age_days": {
+              "type": "integer"
+             },
+             "token_bought_amount": {
+              "type": "number"
+             },
+             "token_bought_fdv": {
+              "type": "number"
+             },
+             "token_bought_market_cap": {
+              "type": "number"
+             },
+             "token_bought_symbol": {
+              "type": "string"
+             },
+             "token_sold_address": {
+              "type": "string"
+             },
+             "token_sold_age_days": {
+              "type": "integer"
+             },
+             "token_sold_amount": {
+              "type": "number"
+             },
+             "token_sold_fdv": {
+              "type": "number"
+             },
+             "token_sold_market_cap": {
+              "type": "number"
+             },
+             "token_sold_symbol": {
+              "type": "string"
+             },
+             "trade_value_usd": {
+              "type": "number"
+             },
+             "trader_address": {
+              "type": "string"
+             },
+             "trader_address_label": {
+              "type": "string"
+             },
+             "transaction_hash": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "chain",
+             "block_timestamp",
+             "transaction_hash",
+             "trader_address",
+             "trader_address_label",
+             "token_bought_address",
+             "token_sold_address",
+             "token_bought_symbol",
+             "token_sold_symbol",
+             "token_bought_age_days",
+             "token_sold_age_days"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "pagination": {
+           "properties": {
+            "is_last_page": {
+             "type": "boolean"
+            },
+            "page": {
+             "type": "integer"
+            },
+            "per_page": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "required": [
+          "data",
+          "pagination"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "nansen-token-screener",
+  "resource": "https://api.nansen.ai/api/v1/token-screener",
+  "description": "Retrieve token screener data",
+  "method": "POST",
+  "ttlSeconds": 600,
+  "tags": [
+   "crypto",
+   "onchain"
+  ],
+  "example": {
+   "body": {
+    "chains": [
+     "ethereum",
+     "solana",
+     "base"
+    ],
+    "date": {
+     "from": "2025-01-01T00:00:00Z",
+     "to": "2025-01-31T23:59:59Z"
+    },
+    "filters": {
+     "only_smart_money": true,
+     "token_age_days": {
+      "max": 365,
+      "min": 1
+     }
+    },
+    "timeframe": "24h"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "10000",
+    "payTo": "0x93053f1e7A5eFEDa532Fe69CbbE43cBEc3A0F13f",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "body": {
+       "chains": [
+        "ethereum",
+        "solana",
+        "base"
+       ],
+       "date": {
+        "from": "2025-01-01T00:00:00Z",
+        "to": "2025-01-31T23:59:59Z"
+       },
+       "filters": {
+        "only_smart_money": true,
+        "token_age_days": {
+         "max": 365,
+         "min": 1
+        }
+       },
+       "timeframe": "24h"
+      },
+      "bodyType": "json",
+      "method": "POST",
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": [],
+       "pagination": {}
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "body": {
+         "properties": {
+          "chains": {
+           "type": "array"
+          },
+          "date": {
+           "type": "object"
+          },
+          "filters": {
+           "type": "object"
+          },
+          "order_by": {
+           "type": "array"
+          },
+          "pagination": {
+           "type": "object"
+          },
+          "timeframe": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "chains"
+         ],
+         "type": "object"
+        },
+        "bodyType": {
+         "enum": [
+          "json",
+          "form-data",
+          "text"
+         ],
+         "type": "string"
+        },
+        "method": {
+         "enum": [
+          "POST",
+          "PUT",
+          "PATCH"
+         ],
+         "type": "string"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method",
+        "bodyType",
+        "body"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "properties": {
+          "data": {
+           "items": {
+            "properties": {
+             "buy_volume": {
+              "type": "number"
+             },
+             "chain": {
+              "type": "string"
+             },
+             "fdv": {
+              "type": "number"
+             },
+             "fdv_mc_ratio": {
+              "type": "number"
+             },
+             "inflow_fdv_ratio": {
+              "type": "number"
+             },
+             "liquidity": {
+              "type": "number"
+             },
+             "market_cap_usd": {
+              "type": "number"
+             },
+             "netflow": {
+              "type": "number"
+             },
+             "nof_buyers": {
+              "type": "integer"
+             },
+             "nof_buys": {
+              "type": "integer"
+             },
+             "nof_sellers": {
+              "type": "integer"
+             },
+             "nof_sells": {
+              "type": "integer"
+             },
+             "nof_traders": {
+              "type": "integer"
+             },
+             "outflow_fdv_ratio": {
+              "type": "number"
+             },
+             "price_change": {
+              "type": "number"
+             },
+             "price_usd": {
+              "type": "number"
+             },
+             "sell_volume": {
+              "type": "number"
+             },
+             "token_address": {
+              "type": "string"
+             },
+             "token_age_days": {
+              "type": "number"
+             },
+             "token_age_hours": {
+              "type": "number"
+             },
+             "token_deployment_date": {
+              "type": "string"
+             },
+             "token_symbol": {
+              "type": "string"
+             },
+             "volume": {
+              "type": "number"
+             }
+            },
+            "required": [
+             "chain",
+             "token_address",
+             "token_symbol"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "pagination": {
+           "properties": {
+            "is_last_page": {
+             "type": "boolean"
+            },
+            "page": {
+             "type": "integer"
+            },
+            "per_page": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "required": [
+          "data",
+          "pagination"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "nansen-token-information",
+  "resource": "https://api.nansen.ai/api/v1/tgm/token-information",
+  "description": "Get \"Token God Mode\" (TGM) token information data",
+  "method": "POST",
+  "ttlSeconds": 600,
+  "tags": [
+   "crypto",
+   "onchain"
+  ],
+  "example": {
+   "body": {
+    "chain": "ethereum",
+    "timeframe": "1d",
+    "token_address": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "10000",
+    "payTo": "0x93053f1e7A5eFEDa532Fe69CbbE43cBEc3A0F13f",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "body": {
+       "chain": "ethereum",
+       "timeframe": "1d",
+       "token_address": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9"
+      },
+      "bodyType": "json",
+      "method": "POST",
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": {}
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "body": {
+         "properties": {
+          "chain": {
+           "type": "string"
+          },
+          "timeframe": {
+           "type": "string"
+          },
+          "token_address": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "chain",
+          "token_address",
+          "timeframe"
+         ],
+         "type": "object"
+        },
+        "bodyType": {
+         "enum": [
+          "json",
+          "form-data",
+          "text"
+         ],
+         "type": "string"
+        },
+        "method": {
+         "enum": [
+          "POST",
+          "PUT",
+          "PATCH"
+         ],
+         "type": "string"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method",
+        "bodyType",
+        "body"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "properties": {
+          "data": {
+           "properties": {
+            "contract_address": {
+             "type": "string"
+            },
+            "logo": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            },
+            "spot_metrics": {
+             "properties": {
+              "buy_volume_usd": {
+               "type": "number"
+              },
+              "liquidity_usd": {
+               "type": "number"
+              },
+              "sell_volume_usd": {
+               "type": "number"
+              },
+              "total_buys": {
+               "type": "integer"
+              },
+              "total_holders": {
+               "type": "integer"
+              },
+              "total_sells": {
+               "type": "integer"
+              },
+              "unique_buyers": {
+               "type": "integer"
+              },
+              "unique_sellers": {
+               "type": "integer"
+              },
+              "volume_total_usd": {
+               "type": "number"
+              }
+             },
+             "type": "object"
+            },
+            "symbol": {
+             "type": "string"
+            },
+            "token_details": {
+             "properties": {
+              "circulating_supply": {
+               "type": "number"
+              },
+              "fdv_usd": {
+               "type": "number"
+              },
+              "market_cap_usd": {
+               "type": "number"
+              },
+              "telegram": {
+               "type": "string"
+              },
+              "token_deployment_date": {
+               "type": "string"
+              },
+              "total_supply": {
+               "type": "number"
+              },
+              "website": {
+               "type": "string"
+              },
+              "x": {
+               "type": "string"
+              }
+             },
+             "type": "object"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "required": [
+          "data"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "nansen-chain-rank",
+  "resource": "https://api.nansen.ai/api/v1/chains/chain-rank",
+  "description": "Get chain growth rankings",
+  "method": "POST",
+  "ttlSeconds": 3600,
+  "tags": [
+   "crypto",
+   "onchain"
+  ],
+  "example": {
+   "body": {
+    "chain_type": "all",
+    "time_frame": 7
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "10000",
+    "payTo": "0x93053f1e7A5eFEDa532Fe69CbbE43cBEc3A0F13f",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "body": {
+       "chain_type": "all",
+       "time_frame": 7
+      },
+      "bodyType": "json",
+      "method": "POST",
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": []
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "body": {
+         "properties": {
+          "chain_type": {
+           "type": "string"
+          },
+          "time_frame": {
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "bodyType": {
+         "enum": [
+          "json",
+          "form-data",
+          "text"
+         ],
+         "type": "string"
+        },
+        "method": {
+         "enum": [
+          "POST",
+          "PUT",
+          "PATCH"
+         ],
+         "type": "string"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method",
+        "bodyType",
+        "body"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "properties": {
+          "attribution": {
+           "properties": {
+            "fields": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
+            "source": {
+             "type": "string"
+            },
+            "url": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "fields",
+            "source",
+            "url"
+           ],
+           "type": "object"
+          },
+          "data": {
+           "items": {
+            "properties": {
+             "active_address_count_traces": {
+              "type": "integer"
+             },
+             "active_address_count_traces_percent_change": {
+              "type": "number"
+             },
+             "active_address_count_txs": {
+              "type": "integer"
+             },
+             "active_address_count_txs_percent_change": {
+              "type": "number"
+             },
+             "chain": {
+              "type": "string"
+             },
+             "revenue_usd": {
+              "type": "number"
+             },
+             "revenue_usd_percent_change": {
+              "type": "number"
+             },
+             "successful_transaction_count": {
+              "type": "integer"
+             },
+             "successful_transaction_count_percent_change": {
+              "type": "number"
+             },
+             "total_dex_volume_usd": {
+              "type": "number"
+             },
+             "total_dex_volume_usd_percent_change": {
+              "type": "number"
+             },
+             "total_gas_used_usd": {
+              "type": "number"
+             },
+             "total_gas_used_usd_percent_change": {
+              "type": "number"
+             },
+             "transaction_count": {
+              "type": "integer"
+             },
+             "transaction_count_percent_change": {
+              "type": "number"
+             },
+             "tvl_usd": {
+              "type": "number"
+             },
+             "tvl_usd_percent_change": {
+              "type": "number"
+             }
+            },
+            "required": [
+             "chain"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "data"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "nansen-address-balance",
+  "resource": "https://api.nansen.ai/api/v1/profiler/address/current-balance",
+  "description": "Get Address Current Balance Data",
+  "method": "POST",
+  "ttlSeconds": 300,
+  "tags": [
+   "crypto",
+   "onchain",
+   "wallets"
+  ],
+  "example": {
+   "body": {
+    "address": "0x28c6c06298d514db089934071355e5743bf21d60",
+    "chain": "ethereum",
+    "hide_spam_token": true,
+    "pagination": {
+     "page": 1,
+     "per_page": 10
+    }
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "10000",
+    "payTo": "0x93053f1e7A5eFEDa532Fe69CbbE43cBEc3A0F13f",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "body": {
+       "address": "0x28c6c06298d514db089934071355e5743bf21d60",
+       "chain": "ethereum",
+       "hide_spam_token": true,
+       "pagination": {
+        "page": 1,
+        "per_page": 10
+       }
+      },
+      "bodyType": "json",
+      "method": "POST",
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": [],
+       "pagination": {}
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "body": {
+         "properties": {
+          "address": {
+           "type": "string"
+          },
+          "chain": {
+           "type": "string"
+          },
+          "entity_name": {
+           "type": "string"
+          },
+          "filters": {
+           "type": "object"
+          },
+          "hide_spam_token": {
+           "type": "boolean"
+          },
+          "order_by": {
+           "type": "array"
+          },
+          "pagination": {
+           "type": "object"
+          }
+         },
+         "required": [
+          "chain"
+         ],
+         "type": "object"
+        },
+        "bodyType": {
+         "enum": [
+          "json",
+          "form-data",
+          "text"
+         ],
+         "type": "string"
+        },
+        "method": {
+         "enum": [
+          "POST",
+          "PUT",
+          "PATCH"
+         ],
+         "type": "string"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method",
+        "bodyType",
+        "body"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "properties": {
+          "data": {
+           "items": {
+            "properties": {
+             "address": {
+              "type": "string"
+             },
+             "chain": {
+              "type": "string"
+             },
+             "price_usd": {
+              "type": "number"
+             },
+             "token_address": {
+              "type": "string"
+             },
+             "token_amount": {
+              "type": "number"
+             },
+             "token_name": {
+              "type": "string"
+             },
+             "token_symbol": {
+              "type": "string"
+             },
+             "value_usd": {
+              "type": "number"
+             }
+            },
+            "required": [
+             "chain",
+             "address",
+             "token_address",
+             "token_symbol"
+            ],
+            "type": "object"
+           },
+           "type": "array"
+          },
+          "pagination": {
+           "properties": {
+            "is_last_page": {
+             "type": "boolean"
+            },
+            "page": {
+             "type": "integer"
+            },
+            "per_page": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "required": [
+          "pagination",
+          "data"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "elfa-trending-tokens",
+  "resource": "https://api.elfa.ai/x402/v2/aggregations/trending-tokens",
+  "description": "Tokens ranked by mention count over a time window.",
+  "method": "GET",
+  "ttlSeconds": 600,
+  "tags": [
+   "crypto",
+   "social"
+  ],
+  "example": {
+   "query": {
+    "timeWindow": "24h"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "amount": "14500",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "payTo": "0x7371CCE396aD04a6C78C4875d7837adE837a6A38",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "timeWindow": "24h"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": {
+        "data": [
+         {
+          "change_percent": 565.85,
+          "current_count": 5713,
+          "previous_count": 858,
+          "token": "nvda"
+         }
+        ],
+        "page": 1,
+        "pageSize": 50,
+        "total": 50
+       },
+       "success": true
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "from": {
+           "type": "string"
+          },
+          "minMentions": {
+           "pattern": "^\\d+$",
+           "type": "string"
+          },
+          "page": {
+           "pattern": "^\\d+$",
+           "type": "string"
+          },
+          "pageSize": {
+           "pattern": "^\\d+$",
+           "type": "string"
+          },
+          "timeWindow": {
+           "pattern": "^[\\d]+(m|h|d)$",
+           "type": "string"
+          },
+          "to": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "elfa-top-mentions",
+  "resource": "https://api.elfa.ai/x402/v2/data/top-mentions",
+  "description": "The most-engaged posts about one ticker in a time window.",
+  "method": "GET",
+  "ttlSeconds": 600,
+  "tags": [
+   "crypto",
+   "social"
+  ],
+  "example": {
+   "query": {
+    "ticker": "BTC"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "amount": "14500",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "payTo": "0x7371CCE396aD04a6C78C4875d7837adE837a6A38",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "ticker": "BTC"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": [
+        {
+         "bookmarkCount": 0,
+         "likeCount": 18,
+         "link": "https://x.com/WuBlockchain/status/2125115345602265599",
+         "mentionedAt": "2026-11-24T06:32:35+00:00",
+         "quoteCount": 1,
+         "replyCount": 12,
+         "repostBreakdown": {
+          "ct": 1,
+          "smart": 0
+         },
+         "repostCount": 2,
+         "tweetId": "2125115345602265599",
+         "type": "note",
+         "viewCount": 8525
+        }
+       ],
+       "metadata": {
+        "page": 1,
+        "pageSize": 10,
+        "total": 67
+       },
+       "success": true
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "from": {
+           "type": "string"
+          },
+          "page": {
+           "pattern": "^\\d+$",
+           "type": "string"
+          },
+          "pageSize": {
+           "pattern": "^\\d+$",
+           "type": "string"
+          },
+          "reposts": {
+           "type": "string"
+          },
+          "ticker": {
+           "minLength": 1,
+           "type": "string"
+          },
+          "timeWindow": {
+           "default": "1h",
+           "pattern": "^[\\d]+(m|h|d)$",
+           "type": "string"
+          },
+          "to": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "ticker"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "elfa-token-news",
+  "resource": "https://api.elfa.ai/x402/v2/data/token-news",
+  "description": "Token news posts on X from accounts tagged as news sources.",
+  "method": "GET",
+  "ttlSeconds": 900,
+  "tags": [
+   "crypto",
+   "news"
+  ],
+  "example": {
+   "query": {
+    "timeWindow": "24h"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "amount": "14500",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "payTo": "0x7371CCE396aD04a6C78C4875d7837adE837a6A38",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "timeWindow": "24h"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": [
+        {
+         "account": {
+          "isVerified": false,
+          "username": "WuBlockchain"
+         },
+         "bookmarkCount": 0,
+         "likeCount": 1,
+         "link": "https://x.com/WuBlockchain/status/2125115551181844519",
+         "mentionedAt": "2026-11-24T06:33:24+00:00",
+         "quoteCount": 0,
+         "replyCount": 0,
+         "repostBreakdown": {
+          "ct": 0,
+          "smart": 0
+         },
+         "repostCount": 0,
+         "tweetId": "2125115551181844519",
+         "type": "reply",
+         "viewCount": 957
+        }
+       ],
+       "metadata": {
+        "page": 1,
+        "pageSize": 20,
+        "total": 257
+       },
+       "success": true
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "coinIds": {
+           "type": "string"
+          },
+          "from": {
+           "type": "string"
+          },
+          "page": {
+           "pattern": "^\\d+$",
+           "type": "string"
+          },
+          "pageSize": {
+           "pattern": "^\\d+$",
+           "type": "string"
+          },
+          "reposts": {
+           "type": "string"
+          },
+          "timeWindow": {
+           "pattern": "^[\\d]+(m|h|d)$",
+           "type": "string"
+          },
+          "to": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "elfa-trending-narratives",
+  "resource": "https://api.elfa.ai/x402/v2/data/trending-narratives",
+  "description": "The narratives trending in X mentions.",
+  "method": "GET",
+  "ttlSeconds": 1800,
+  "tags": [
+   "crypto",
+   "social"
+  ],
+  "example": {},
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "amount": "72500",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "payTo": "0x7371CCE396aD04a6C78C4875d7837adE837a6A38",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {},
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": {
+        "metadata": {
+         "total_narratives": 7,
+         "total_tweets": 35
+        },
+        "trending_narratives": [
+         {
+          "narrative": "Nvidia reinstates Jensen Huang as CEO, president and board director",
+          "source_links": [
+           "https://x.com/AggrNews/status/2124864564651065765"
+          ],
+          "tweet_ids": [
+           "2124864564651065765"
+          ]
+         }
+        ]
+       },
+       "success": true
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {},
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "elfa-crypto-mindshare",
+  "resource": "https://api.elfa.ai/v3/market/crypto/mindshare",
+  "description": "Crypto assets ranked by share of attention over a period.",
+  "method": "GET",
+  "ttlSeconds": 1800,
+  "tags": [
+   "crypto",
+   "social"
+  ],
+  "example": {},
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "amount": "72500",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "payTo": "0x7371CCE396aD04a6C78C4875d7837adE837a6A38",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {},
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "assets": [
+        {
+         "capped1h": 97,
+         "changePct": -3.3195101097285864,
+         "hot": false,
+         "id": "360fd4a8-46e3-4713-8a91-3627b86029fc",
+         "name": "Bitcoin",
+         "rank": 1,
+         "ratio1h4h": 0.9068442805846881,
+         "share": 26.181989292518804,
+         "share1h": 23.742987244250223,
+         "share4h": 26.181989292518804,
+         "symbol": "BTC"
+        }
+       ],
+       "hasMore": true,
+       "nextCursor": "8Yw1NJcJ.50:1795504463"
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "additionalProperties": false,
+         "properties": {
+          "cursor": {
+           "minLength": 1,
+           "type": "string"
+          },
+          "limit": {
+           "default": 50,
+           "maximum": 200,
+           "minimum": 1,
+           "type": "integer"
+          },
+          "period": {
+           "default": "4h",
+           "enum": [
+            "1h",
+            "4h",
+            "24h",
+            "7d"
+           ],
+           "type": "string"
+          },
+          "to": {
+           "maximum": 4102444800,
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "massive-stock-snapshot",
+  "resource": "https://agent.massive.com/v2/snapshot/locale/us/markets/stocks/tickers/:stocksTicker",
+  "description": "Get the most up-to-date market data for a single traded stock ticker. Note: Snapshot data is cleared at 3:30am EST and gets populated as data is received from the exchanges. This can happen as early as 4am EST. Can't find what you're looking for? POST feedback to /feedback, no charge.",
+  "method": "GET",
+  "ttlSeconds": 60,
+  "tags": [
+   "stocks",
+   "prices"
+  ],
+  "example": {
+   "query": {
+    "stocksTicker": "MSTR"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "10000",
+    "payTo": "0x525f6dDcE9aF7a7179D7696aaBfCd5FCd15a21e6",
+    "maxTimeoutSeconds": 60,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "pathParams": {
+       "stocksTicker": "MSTR"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "request_id": "657e430f1ae768891f018e08e03598d8",
+       "status": "OK",
+       "ticker": {
+        "day": {
+         "c": 120.4229,
+         "dv": "28727868.0",
+         "h": 120.53,
+         "l": 118.81,
+         "o": 119.62,
+         "v": 28727868,
+         "vw": 119.725
+        },
+        "lastQuote": {
+         "P": 120.47,
+         "S": 4,
+         "p": 120.46,
+         "s": 8,
+         "t": 1605195918507251700
+        },
+        "lastTrade": {
+         "c": [
+          14,
+          41
+         ],
+         "ds": "236.0",
+         "i": "4046",
+         "p": 120.47,
+         "s": 236,
+         "t": 1605195918306274000,
+         "x": 10
+        },
+        "min": {
+         "av": 28724441,
+         "c": 120.4201,
+         "dav": "28724441.0",
+         "dv": "270796.0",
+         "h": 120.468,
+         "l": 120.37,
+         "n": 762,
+         "o": 120.435,
+         "t": 1684428720000,
+         "v": 270796,
+         "vw": 120.4129
+        },
+        "prevDay": {
+         "c": 119.49,
+         "h": 119.63,
+         "l": 116.44,
+         "o": 117.19,
+         "v": 110597265,
+         "vw": 118.4998
+        },
+        "ticker": "AAPL",
+        "todaysChange": 0.98,
+        "todaysChangePerc": 0.82,
+        "updated": 1605195918306274000
+       }
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "pathParams": {
+         "properties": {
+          "stocksTicker": {
+           "description": "Specify a case-sensitive ticker symbol. For example, AAPL represents Apple Inc.",
+           "type": "string"
+          }
+         },
+         "required": [
+          "stocksTicker"
+         ],
+         "type": "object"
+        },
+        "queryParams": {
+         "properties": {},
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "massive-stock-movers",
+  "resource": "https://agent.massive.com/v2/snapshot/locale/us/markets/stocks/:direction",
+  "description": "The current top 20 gainers or losers of the day, ranked by percentage price change since the previous close. Only includes tickers with volume of 10,000 or more. Can't find what you're looking for? POST feedback to /feedback, no charge.",
+  "method": "GET",
+  "ttlSeconds": 120,
+  "tags": [
+   "stocks",
+   "prices"
+  ],
+  "example": {
+   "query": {
+    "direction": "gainers"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "10000",
+    "payTo": "0x525f6dDcE9aF7a7179D7696aaBfCd5FCd15a21e6",
+    "maxTimeoutSeconds": 60,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "pathParams": {
+       "direction": "gainers"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "status": "OK",
+       "tickers": [
+        {
+         "day": {
+          "c": 14.2284,
+          "dv": "133963.0",
+          "h": 15.09,
+          "l": 14.2,
+          "o": 14.33,
+          "v": 133963,
+          "vw": 14.5311
+         },
+         "lastQuote": {
+          "P": 14.44,
+          "S": 11,
+          "p": 14.2,
+          "s": 25,
+          "t": 1605195929997325600
+         },
+         "lastTrade": {
+          "c": [
+           63
+          ],
+          "ds": "536.0",
+          "i": "79372124707124",
+          "p": 14.2284,
+          "s": 536,
+          "t": 1605195848258266000,
+          "x": 4
+         },
+         "min": {
+          "av": 133963,
+          "c": 14.2284,
+          "dav": "133963.0",
+          "dv": "6108.0",
+          "h": 14.325,
+          "l": 14.2,
+          "n": 5,
+          "o": 14.28,
+          "t": 1684428600000,
+          "v": 6108,
+          "vw": 14.2426
+         },
+         "prevDay": {
+          "c": 0.73,
+          "h": 0.799,
+          "l": 0.73,
+          "o": 0.75,
+          "v": 1568097,
+          "vw": 0.7721
+         },
+         "ticker": "PDS",
+         "todaysChange": 13.498,
+         "todaysChangePerc": 1849.096,
+         "updated": 1605195848258266000
+        }
+       ]
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "pathParams": {
+         "properties": {
+          "direction": {
+           "description": "The direction of the snapshot results to return.",
+           "enum": [
+            "gainers",
+            "losers"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "direction"
+         ],
+         "type": "object"
+        },
+        "queryParams": {
+         "properties": {
+          "include_otc": {
+           "description": "Include OTC securities in the response. Default is false (don't include OTC securities).",
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "massive-stock-bars",
+  "resource": "https://agent.massive.com/v2/aggs/ticker/:stocksTicker/range/:multiplier/:timespan/:from/:to",
+  "description": "Get aggregate bars for a stock over a given date range in custom time window sizes. For example, if timespan = \u2018minute\u2019 and multiplier = \u20185\u2019 then 5-minute bars will be returned. Can't find what you're looking for? POST feedback to /feedback, no charge.",
+  "method": "GET",
+  "ttlSeconds": 300,
+  "tags": [
+   "stocks",
+   "prices"
+  ],
+  "example": {
+   "query": {
+    "from": "2010-01-04",
+    "multiplier": "1",
+    "stocksTicker": "BMC",
+    "timespan": "day",
+    "to": "2013-09-09",
+    "adjusted": true,
+    "limit": 120,
+    "sort": "asc"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "10000",
+    "payTo": "0x525f6dDcE9aF7a7179D7696aaBfCd5FCd15a21e6",
+    "maxTimeoutSeconds": 60,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "pathParams": {
+       "from": "2010-01-04",
+       "multiplier": "1",
+       "stocksTicker": "BMC",
+       "timespan": "day",
+       "to": "2013-09-09"
+      },
+      "queryParams": {
+       "adjusted": true,
+       "limit": 120,
+       "sort": "asc"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "adjusted": true,
+       "next_url": "https://api.massive.com/v2/aggs/ticker/AAPL/range/1/day/1578114000000/2020-01-10?cursor=bGltaXQ9MiZzb3J0PWFzYw",
+       "queryCount": 2,
+       "request_id": "6a7e466379af0a71039d60cc78e72282",
+       "results": [
+        {
+         "c": 75.0875,
+         "h": 75.15,
+         "l": 73.7975,
+         "n": 1,
+         "o": 74.06,
+         "t": 1577941200000,
+         "v": 135647456,
+         "vw": 74.6099
+        },
+        {
+         "c": 74.3575,
+         "h": 75.145,
+         "l": 74.125,
+         "n": 1,
+         "o": 74.2875,
+         "t": 1578027600000,
+         "v": 146535512,
+         "vw": 74.7026
+        }
+       ],
+       "resultsCount": 2,
+       "status": "OK",
+       "ticker": "AAPL"
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "pathParams": {
+         "properties": {
+          "from": {
+           "description": "The start of the aggregate time window. Either a date with the format YYYY-MM-DD or a millisecond timestamp.",
+           "type": "string"
+          },
+          "multiplier": {
+           "description": "The size of the timespan multiplier.",
+           "pattern": "^[0-9]+$",
+           "type": "string"
+          },
+          "stocksTicker": {
+           "description": "Specify a case-sensitive ticker symbol. For example, AAPL represents Apple Inc.",
+           "type": "string"
+          },
+          "timespan": {
+           "description": "The size of the time window.",
+           "enum": [
+            "minute",
+            "hour",
+            "day",
+            "week",
+            "month",
+            "quarter",
+            "year"
+           ],
+           "type": "string"
+          },
+          "to": {
+           "description": "The end of the aggregate time window. Either a date with the format YYYY-MM-DD or a millisecond timestamp.",
+           "type": "string"
+          }
+         },
+         "required": [
+          "from",
+          "multiplier",
+          "stocksTicker",
+          "timespan",
+          "to"
+         ],
+         "type": "object"
+        },
+        "queryParams": {
+         "properties": {
+          "adjusted": {
+           "description": "Whether or not the results are adjusted for splits. By default, results are adjusted. Set this to false to get results that are NOT adjusted for splits.",
+           "type": "boolean"
+          },
+          "limit": {
+           "description": "Limits the number of base aggregates queried to create the aggregate results. Max 50000 and Default 5000. Read more about how limit is used to calculate aggregate results in our article on Aggregate Data API Improvements .",
+           "type": "integer"
+          },
+          "sort": {
+           "description": "Sort the results by timestamp. `asc` will return results in ascending order (oldest at the top), `desc` will return results in descending order (newest at the top).",
+           "enum": [
+            "asc",
+            "desc"
+           ],
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "massive-stock-news",
+  "resource": "https://agent.massive.com/v2/reference/news",
+  "description": "Get the most recent news articles relating to a stock ticker symbol, including a summary of the article and a link to the original source. Can't find what you're looking for? POST feedback to /feedback, no charge.",
+  "method": "GET",
+  "ttlSeconds": 600,
+  "tags": [
+   "stocks",
+   "news"
+  ],
+  "example": {
+   "query": {
+    "limit": 10,
+    "order": "asc",
+    "sort": "published_utc"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "10000",
+    "payTo": "0x525f6dDcE9aF7a7179D7696aaBfCd5FCd15a21e6",
+    "maxTimeoutSeconds": 60,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "limit": 10,
+       "order": "asc",
+       "sort": "published_utc"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "count": 1,
+       "next_url": "https://api.massive.com:443/v2/reference/news?cursor=eyJsaW1pdCI6MSwic29ydCI6InB1Ymxpc2hlZF91dGMiLCJvcmRlciI6ImFzY2VuZGluZyIsInRpY2tlciI6e30sInB1Ymxpc2hlZF91dGMiOnsiZ3RlIjoiMjAyMS0wNC0yNiJ9LCJzZWFyY2hfYWZ0ZXIiOlsxNjE5NDA0Mzk3MDAwLG51bGxdfQ",
+       "request_id": "831afdb0b8078549fed053476984947a",
+       "results": [
+        {
+         "amp_url": "https://m.uk.investing.com/news/stock-market-news/markets-are-underestimating-fed-cuts-ubs-3559968?ampMode=1",
+         "article_url": "https://uk.investing.com/news/stock-market-news/markets-are-underestimating-fed-cuts-ubs-3559968",
+         "author": "Sam Boughedda",
+         "description": "UBS analysts warn that markets are underestimating the extent of future interest rate cuts by the Federal Reserve, as the weakening economy is likely to justify more cuts than currently anticipated.",
+         "id": "8ec638777ca03b553ae516761c2a22ba2fdd2f37befae3ab6fdab74e9e5193eb",
+         "image_url": "https://i-invdn-com.investing.com/news/LYNXNPEC4I0AL_L.jpg",
+         "insights": [
+          {
+           "sentiment": "positive",
+           "sentiment_reasoning": "UBS analysts are providing a bullish outlook on the extent of future Federal Reserve rate cuts, suggesting that markets are underestimating the number of cuts that will occur.",
+           "ticker": "UBS"
+          }
+         ],
+         "keywords": [
+          "Federal Reserve",
+          "interest rates",
+          "economic data"
+         ],
+         "published_utc": "2024-06-24T18:33:53Z",
+         "publisher": {
+          "favicon_url": "https://s3.massive.com/public/assets/news/favicons/investing.ico",
+          "homepage_url": "https://www.investing.com/",
+          "logo_url": "https://s3.massive.com/public/assets/news/logos/investing.png",
+          "name": "Investing.com"
+         },
+         "tickers": [
+          "UBS"
+         ],
+         "title": "Markets are underestimating Fed cuts: UBS By Investing.com - Investing.com UK"
+        }
+       ],
+       "status": "OK"
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "limit": {
+           "default": 10,
+           "description": "Limit the number of results returned, default is 10 and max is 1000.",
+           "maximum": 1000,
+           "minimum": 1,
+           "type": "integer"
+          },
+          "order": {
+           "default": "desc",
+           "description": "Order results based on the `sort` field.",
+           "enum": [
+            "asc",
+            "desc"
+           ],
+           "type": "string"
+          },
+          "published_utc": {
+           "description": "Return results published on, before, or after this date.",
+           "type": "string"
+          },
+          "published_utc.gt": {
+           "description": "Search by published_utc.",
+           "type": "string"
+          },
+          "published_utc.gte": {
+           "description": "Search by published_utc.",
+           "type": "string"
+          },
+          "published_utc.lt": {
+           "description": "Search by published_utc.",
+           "type": "string"
+          },
+          "published_utc.lte": {
+           "description": "Search by published_utc.",
+           "type": "string"
+          },
+          "sort": {
+           "default": "published_utc",
+           "description": "Sort field used for ordering.",
+           "enum": [
+            "published_utc"
+           ],
+           "type": "string"
+          },
+          "ticker": {
+           "description": "Specify a case-sensitive ticker symbol. For example, AAPL represents Apple Inc.",
+           "type": "string"
+          },
+          "ticker.gt": {
+           "description": "Search by ticker.",
+           "type": "string"
+          },
+          "ticker.gte": {
+           "description": "Search by ticker.",
+           "type": "string"
+          },
+          "ticker.lt": {
+           "description": "Search by ticker.",
+           "type": "string"
+          },
+          "ticker.lte": {
+           "description": "Search by ticker.",
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "massive-stock-rsi",
+  "resource": "https://agent.massive.com/v1/indicators/rsi/:stockTicker",
+  "description": "Get the relative strength index (RSI) for a ticker symbol over a given time range. Can't find what you're looking for? POST feedback to /feedback, no charge.",
+  "method": "GET",
+  "ttlSeconds": 300,
+  "tags": [
+   "stocks",
+   "indicators"
+  ],
+  "example": {
+   "query": {
+    "stockTicker": "AAPL",
+    "adjusted": true,
+    "expand_underlying": false,
+    "limit": 10,
+    "order": "desc",
+    "series_type": "close",
+    "timespan": "day",
+    "window": 14
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "10000",
+    "payTo": "0x525f6dDcE9aF7a7179D7696aaBfCd5FCd15a21e6",
+    "maxTimeoutSeconds": 60,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "pathParams": {
+       "stockTicker": "AAPL"
+      },
+      "queryParams": {
+       "adjusted": true,
+       "expand_underlying": false,
+       "limit": 10,
+       "order": "desc",
+       "series_type": "close",
+       "timespan": "day",
+       "window": 14
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "next_url": "https://api.massive.com/v1/indicators/rsi/AAPL?cursor=YWN0aXZlPXRydWUmZGF0ZT0yMDIxLTA0LTI1JmxpbWl0PTEmb3JkZXI9YXNjJnBhZ2VfbWFya2VyPUElN0M5YWRjMjY0ZTgyM2E1ZjBiOGUyNDc5YmZiOGE1YmYwNDVkYzU0YjgwMDcyMWE2YmI1ZjBjMjQwMjU4MjFmNGZiJnNvcnQ9dGlja2Vy",
+       "request_id": "a47d1beb8c11b6ae897ab76cdbbf35a3",
+       "results": {
+        "underlying": {
+         "url": "https://api.massive.com/v2/aggs/ticker/AAPL/range/1/day/2003-01-01/2022-07-25"
+        },
+        "values": [
+         {
+          "timestamp": 1517562000016,
+          "value": 82.19
+         }
+        ]
+       },
+       "status": "OK"
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "pathParams": {
+         "properties": {
+          "stockTicker": {
+           "description": "Specify a case-sensitive ticker symbol for which to get relative strength index (RSI) data. For example, AAPL represents Apple Inc.",
+           "type": "string"
+          }
+         },
+         "required": [
+          "stockTicker"
+         ],
+         "type": "object"
+        },
+        "queryParams": {
+         "properties": {
+          "adjusted": {
+           "default": true,
+           "description": "Whether or not the aggregates used to calculate the relative strength index are adjusted for splits. By default, aggregates are adjusted. Set this to false to get results that are NOT adjusted for splits.",
+           "type": "boolean"
+          },
+          "expand_underlying": {
+           "default": false,
+           "description": "Whether or not to include the aggregates used to calculate this indicator in the response.",
+           "type": "boolean"
+          },
+          "limit": {
+           "default": 10,
+           "description": "Limit the number of results returned, default is 10 and max is 5000",
+           "maximum": 5000,
+           "type": "integer"
+          },
+          "order": {
+           "default": "desc",
+           "description": "The order in which to return the results, ordered by timestamp.",
+           "enum": [
+            "asc",
+            "desc"
+           ],
+           "type": "string"
+          },
+          "series_type": {
+           "default": "close",
+           "description": "The price in the aggregate which will be used to calculate the relative strength index. i.e. 'close' will result in using close prices to calculate the relative strength index (RSI).",
+           "enum": [
+            "open",
+            "high",
+            "low",
+            "close"
+           ],
+           "type": "string"
+          },
+          "timespan": {
+           "default": "day",
+           "description": "The size of the aggregate time window.",
+           "enum": [
+            "minute",
+            "hour",
+            "day",
+            "week",
+            "month",
+            "quarter",
+            "year"
+           ],
+           "type": "string"
+          },
+          "timestamp": {
+           "description": "Query by timestamp. Either a date with the format YYYY-MM-DD or a millisecond timestamp.",
+           "type": "string"
+          },
+          "timestamp.gt": {
+           "description": "Range by timestamp.",
+           "type": "string"
+          },
+          "timestamp.gte": {
+           "description": "Range by timestamp.",
+           "type": "string"
+          },
+          "timestamp.lt": {
+           "description": "Range by timestamp.",
+           "type": "string"
+          },
+          "timestamp.lte": {
+           "description": "Range by timestamp.",
+           "type": "string"
+          },
+          "window": {
+           "default": 14,
+           "description": "The window size used to calculate the relative strength index (RSI).",
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "exa-search",
+  "resource": "https://api.exa.ai/search",
+  "description": "Exa /search endpoint",
+  "method": "POST",
+  "ttlSeconds": 900,
+  "tags": [
+   "search"
+  ],
+  "example": {
+   "body": {
+    "numResults": 10,
+    "query": "example search query",
+    "type": "auto"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "amount": "7000",
+    "payTo": "0x6d6E695b09861467c7d462f5AAF31cF3540B9192",
+    "maxTimeoutSeconds": 60,
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "extra": {
+     "name": "USD Coin",
+     "version": "2",
+     "breakdown": {
+      "search": 0.006999999999999999
+     },
+     "totalUsd": 0.006999999999999999,
+     "acceptId": "legacy"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "body": {
+       "numResults": 10,
+       "query": "example search query",
+       "type": "auto"
+      },
+      "bodyType": "json",
+      "method": "POST",
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "results": [
+        {
+         "score": 0.99,
+         "title": "Example",
+         "url": "https://example.com"
+        }
+       ]
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "body": {
+         "properties": {
+          "contents": {
+           "description": "Content fields to include: text, highlights, summary",
+           "type": "object"
+          },
+          "numResults": {
+           "description": "Number of results to return (max 10 for x402)",
+           "type": "number"
+          },
+          "query": {
+           "description": "Search query",
+           "type": "string"
+          },
+          "type": {
+           "description": "Search type: auto, keyword, neural, deep-lite, deep, deep-reasoning",
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "type": "object"
+        },
+        "bodyType": {
+         "enum": [
+          "json",
+          "form-data",
+          "text"
+         ],
+         "type": "string"
+        },
+        "method": {
+         "enum": [
+          "POST"
+         ],
+         "type": "string"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "bodyType",
+        "body",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "you-search",
+  "resource": "https://api.you.com/v1/search",
+  "description": "You.com Search API: real-time web search returning ranked results grouped by section (results.web, results.news), each with url, title and description; web results also carry snippets. Use when an agent needs fresh, citable web data (news, markets, company facts) to ground a decision. Query params: query (required), count 1-100 (default 10), livecrawl (web|news|all; fetches live page contents, charged per result), country, freshness. Paid per call in USDC.",
+  "method": "GET",
+  "ttlSeconds": 900,
+  "tags": [
+   "search"
+  ],
+  "example": {
+   "query": {
+    "count": 10,
+    "query": "NVDA earnings guidance Q2 2026"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "5000",
+    "payTo": "0xc327D0aEb5f65B514b193b5e5A95cC6F4060815f",
+    "maxTimeoutSeconds": 600,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "count": 10,
+       "query": "NVDA earnings guidance Q2 2026"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "metadata": {
+        "latency": 0.42,
+        "query": "NVDA earnings guidance Q2 2026",
+        "search_uuid": "0a1d1f6e-6a1a-4a6e-9a9a-5f4f2b7d3c11"
+       },
+       "results": {
+        "news": [
+         {
+          "description": "Management guided next quarter above consensus.",
+          "page_age": "2026-08-01T14:02:00",
+          "thumbnail_url": "https://example.com/thumb/nvda-call.jpg",
+          "title": "NVIDIA earnings call: guidance above consensus",
+          "url": "https://example.com/nvda-earnings-call"
+         }
+        ],
+        "web": [
+         {
+          "description": "NVIDIA lifted its outlook on data-center demand.",
+          "favicon_url": "https://example.com/favicon.ico",
+          "page_age": "2026-08-01T14:02:00",
+          "snippets": [
+           "NVIDIA expects revenue of ... driven by data-center GPU demand."
+          ],
+          "thumbnail_url": "https://example.com/thumb/nvda-guidance.jpg",
+          "title": "NVIDIA raises Q2 revenue guidance",
+          "url": "https://example.com/nvda-guidance"
+         }
+        ]
+       }
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET",
+          "HEAD",
+          "DELETE"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "count": {
+           "default": 10,
+           "description": "Number of results to return, capped at 100. Also sets the number of pages charged for when livecrawl is enabled.",
+           "maximum": 100,
+           "minimum": 1,
+           "type": "integer"
+          },
+          "country": {
+           "description": "ISO 3166-1 alpha-2 country code for geographic focus.",
+           "type": "string"
+          },
+          "freshness": {
+           "description": "Recency filter: day | week | month | year, or a date range 'YYYY-MM-DDtoYYYY-MM-DD'.",
+           "type": "string"
+          },
+          "livecrawl": {
+           "description": "Fetch live page contents for the results instead of serving index snippets alone. Priced per result on top of the base call price, so the quoted amount scales with count. Omit for the base price.",
+           "enum": [
+            "web",
+            "news",
+            "all"
+           ],
+           "type": "string"
+          },
+          "query": {
+           "description": "The web search query.",
+           "maxLength": 40000,
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "properties": {
+          "metadata": {
+           "properties": {
+            "latency": {
+             "description": "Server-side latency in seconds.",
+             "type": "number"
+            },
+            "query": {
+             "description": "The query as searched.",
+             "type": "string"
+            },
+            "search_uuid": {
+             "description": "Request identifier, useful when reporting issues.",
+             "type": "string"
+            }
+           },
+           "required": [
+            "query",
+            "search_uuid",
+            "latency"
+           ],
+           "type": "object"
+          },
+          "results": {
+           "additionalProperties": {
+            "type": "array"
+           },
+           "description": "Page results keyed by section: 'web' and 'news'. A section is omitted when it returned no results, so do not assume any key is present; an all-empty response is '{}'.",
+           "properties": {
+            "news": {
+             "items": {
+              "properties": {
+               "contents": {
+                "description": "Scraped page contents, keyed by requested format (default 'html'). Present only when livecrawl was requested and the fetch succeeded.",
+                "type": "object"
+               },
+               "description": {
+                "type": "string"
+               },
+               "favicon_url": {
+                "type": "string"
+               },
+               "original_thumbnail_url": {
+                "type": "string"
+               },
+               "page_age": {
+                "description": "Publication timestamp, when the source exposes one. Naive ISO-8601 ('2026-08-01T14:02:00') \u2014 no timezone offset and no trailing 'Z'.",
+                "type": "string"
+               },
+               "snippets": {
+                "description": "Index snippets matching the query. Emitted on 'web' results; 'news' results carry 'description' instead and have no snippets.",
+                "items": {
+                 "type": "string"
+                },
+                "type": "array"
+               },
+               "source_name": {
+                "type": "string"
+               },
+               "thumbnail_url": {
+                "type": "string"
+               },
+               "title": {
+                "type": "string"
+               },
+               "url": {
+                "description": "Result URL.",
+                "type": "string"
+               }
+              },
+              "required": [
+               "url"
+              ],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "web": {
+             "items": {
+              "properties": {
+               "contents": {
+                "description": "Scraped page contents, keyed by requested format (default 'html'). Present only when livecrawl was requested and the fetch succeeded.",
+                "type": "object"
+               },
+               "description": {
+                "type": "string"
+               },
+               "favicon_url": {
+                "type": "string"
+               },
+               "original_thumbnail_url": {
+                "type": "string"
+               },
+               "page_age": {
+                "description": "Publication timestamp, when the source exposes one. Naive ISO-8601 ('2026-08-01T14:02:00') \u2014 no timezone offset and no trailing 'Z'.",
+                "type": "string"
+               },
+               "snippets": {
+                "description": "Index snippets matching the query. Emitted on 'web' results; 'news' results carry 'description' instead and have no snippets.",
+                "items": {
+                 "type": "string"
+                },
+                "type": "array"
+               },
+               "source_name": {
+                "type": "string"
+               },
+               "thumbnail_url": {
+                "type": "string"
+               },
+               "title": {
+                "type": "string"
+               },
+               "url": {
+                "description": "Result URL.",
+                "type": "string"
+               }
+              },
+              "required": [
+               "url"
+              ],
+              "type": "object"
+             },
+             "type": "array"
+            }
+           },
+           "type": "object"
+          }
+         },
+         "required": [
+          "results",
+          "metadata"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "x-search",
+  "resource": "https://api.twitterapi.io/x402/twitter/tweet/advanced_search",
+  "description": "Twitter search: search tweets on X (Twitter) by keyword, hashtag, $cashtag or from:user. Search public X (Twitter) posts with advanced operators (from:, since:, until:, min_faves:, lang:). Returns one page of tweets and a cursor. Fixed price per request, for up to 20 results; an empty result is still charged. Limited to 20 requests per second per paying wallet. No API key or account needed.",
+  "method": "GET",
+  "ttlSeconds": 120,
+  "tags": [
+   "social",
+   "x"
+  ],
+  "example": {
+   "query": {
+    "query": "from:nasa since:2026-11-01",
+    "queryType": "Latest"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "3000",
+    "payTo": "0xf08e0d1dC12420E22122e630e5bD4B2A1d2B43B2",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "query": "from:nasa since:2026-11-01",
+       "queryType": "Latest"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "has_next_page": true,
+       "next_cursor": "...",
+       "tweets": [
+        {
+         "author": {
+          "userName": "nasa"
+         },
+         "createdAt": "...",
+         "id": "1850000000000000000",
+         "text": "..."
+        }
+       ]
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "cursor": {
+           "description": "Cursor from the previous page; omit for the first page",
+           "type": "string"
+          },
+          "query": {
+           "description": "Search query, same syntax as X advanced search",
+           "type": "string"
+          },
+          "queryType": {
+           "description": "Sort order, default Latest",
+           "enum": [
+            "Latest",
+            "Top"
+           ],
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "x-user-tweets",
+  "resource": "https://api.twitterapi.io/x402/twitter/user/last_tweets",
+  "description": "Twitter user tweets: the latest tweets of an X (Twitter) account by username. Get a public X (Twitter) user's most recent posts by username or user ID, one page of tweets and a cursor. Fixed price per request, for up to 20 results; an empty result is still charged. Limited to 20 requests per second per paying wallet. No API key or account needed.",
+  "method": "GET",
+  "ttlSeconds": 120,
+  "tags": [
+   "social",
+   "x"
+  ],
+  "example": {
+   "query": {
+    "userName": "nasa"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "3000",
+    "payTo": "0xf08e0d1dC12420E22122e630e5bD4B2A1d2B43B2",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "userName": "nasa"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": {
+        "tweets": [
+         {
+          "id": "...",
+          "text": "..."
+         }
+        ]
+       },
+       "has_next_page": true,
+       "next_cursor": "...",
+       "status": "success"
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "cursor": {
+           "description": "Cursor from the previous page",
+           "type": "string"
+          },
+          "includeReplies": {
+           "description": "Include replies, default false",
+           "type": "boolean"
+          },
+          "userId": {
+           "description": "Numeric X user ID (alternative to userName)",
+           "type": "string"
+          },
+          "userName": {
+           "description": "X username without @ (or pass userId)",
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "x-user-info",
+  "resource": "https://api.twitterapi.io/x402/twitter/user/info",
+  "description": "Twitter user info: look up an X (Twitter) user profile by username. Get a public X (Twitter) user profile by username: name, bio, follower and following counts, verification, creation date. Fixed price per request. Limited to 20 requests per second per paying wallet. No API key or account needed.",
+  "method": "GET",
+  "ttlSeconds": 3600,
+  "tags": [
+   "social",
+   "x"
+  ],
+  "example": {
+   "query": {
+    "userName": "nasa"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "3000",
+    "payTo": "0xf08e0d1dC12420E22122e630e5bD4B2A1d2B43B2",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "userName": "nasa"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": {
+        "followers": 0,
+        "name": "NASA",
+        "userName": "nasa"
+       },
+       "status": "success"
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "userName": {
+           "description": "X username without @",
+           "type": "string"
+          }
+         },
+         "required": [
+          "userName"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "x-trends",
+  "resource": "https://api.twitterapi.io/x402/twitter/trends",
+  "description": "Twitter trends: current trending topics on X (Twitter) by location. Get current X (Twitter) trending topics for a location by WOEID (1 = worldwide), up to 50 trends. Fixed price per request; an empty result is still charged. Limited to 20 requests per second per paying wallet. No API key or account needed.",
+  "method": "GET",
+  "ttlSeconds": 300,
+  "tags": [
+   "social",
+   "x"
+  ],
+  "example": {
+   "query": {
+    "count": "30",
+    "woeid": "1"
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "3000",
+    "payTo": "0xf08e0d1dC12420E22122e630e5bD4B2A1d2B43B2",
+    "maxTimeoutSeconds": 300,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "count": "30",
+       "woeid": "1"
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "metadata": {
+        "woeid": 1
+       },
+       "status": "success",
+       "trends": [
+        {
+         "trend": {
+          "name": "...",
+          "rank": 1
+         }
+        }
+       ]
+      },
+      "type": "json"
+     }
+    },
+    "schema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "input": {
+       "additionalProperties": false,
+       "properties": {
+        "method": {
+         "enum": [
+          "GET"
+         ],
+         "type": "string"
+        },
+        "queryParams": {
+         "properties": {
+          "count": {
+           "description": "Number of trends, 1-50, default 30",
+           "type": "string"
+          },
+          "woeid": {
+           "description": "Yahoo WOEID of the location, 1 = worldwide",
+           "type": "string"
+          }
+         },
+         "required": [
+          "woeid"
+         ],
+         "type": "object"
+        },
+        "type": {
+         "const": "http",
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "method"
+       ],
+       "type": "object"
+      },
+      "output": {
+       "properties": {
+        "example": {
+         "type": "object"
+        },
+        "type": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "input"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ },
+ {
+  "id": "messari-funding-rounds",
+  "resource": "https://api.messari.io/funding/v1/rounds",
+  "description": "Get paginated crypto funding rounds with investors, stage, and raised amounts.",
+  "method": "GET",
+  "ttlSeconds": 3600,
+  "tags": [
+   "crypto",
+   "funding"
+  ],
+  "example": {
+   "query": {
+    "announcedAfter": "2025-01-01",
+    "announcedBefore": "2025-12-31",
+    "fundedEntityId": [
+     "project-bitcoin-layer2"
+    ],
+    "investorId": [
+     "investor-001"
+    ],
+    "isTokenFunded": false,
+    "limit": 10,
+    "page": 1,
+    "raisedAmountMax": 50000000,
+    "raisedAmountMin": 1000000,
+    "stage": [
+     "series-a"
+    ],
+    "type": [
+     "equity"
+    ]
+   }
+  },
+  "accepts": [
+   {
+    "scheme": "exact",
+    "network": "eip155:8453",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "amount": "150000",
+    "payTo": "0x75Ddd3c42eAce13c59EA0CD1141B886A1c70D2A5",
+    "maxTimeoutSeconds": 60,
+    "extra": {
+     "name": "USD Coin",
+     "version": "2"
+    }
+   }
+  ],
+  "extensions": {
+   "bazaar": {
+    "info": {
+     "input": {
+      "method": "GET",
+      "queryParams": {
+       "announcedAfter": "2025-01-01",
+       "announcedBefore": "2025-12-31",
+       "fundedEntityId": [
+        "project-bitcoin-layer2"
+       ],
+       "investorId": [
+        "investor-001"
+       ],
+       "isTokenFunded": false,
+       "limit": 10,
+       "page": 1,
+       "raisedAmountMax": 50000000,
+       "raisedAmountMin": 1000000,
+       "stage": [
+        "series-a"
+       ],
+       "type": [
+        "equity"
+       ]
+      },
+      "type": "http"
+     },
+     "output": {
+      "example": {
+       "data": [
+        {
+         "amountRaisedUSD": 12500000,
+         "announcementDate": "2025-02-01",
+         "fundedEntity": {
+          "id": "project-bitcoin-layer2",
+          "name": "Example L2 Project"
+         },
+         "id": "round-001",
+         "isTokenFunded": false,
+         "stage": "series-a",
+         "type": "equity"
+        }
+       ]
+      }
+     }
+    },
+    "schema": {
+     "properties": {
+      "announcedAfter": {
+       "type": "string"
+      },
+      "announcedBefore": {
+       "type": "string"
+      },
+      "fundedEntityId": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "investorId": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "isTokenFunded": {
+       "type": "boolean"
+      },
+      "limit": {
+       "minimum": 1,
+       "type": "integer"
+      },
+      "page": {
+       "minimum": 1,
+       "type": "integer"
+      },
+      "raisedAmountMax": {
+       "type": "number"
+      },
+      "raisedAmountMin": {
+       "type": "number"
+      },
+      "stage": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      }
+     },
+     "type": "object"
+    }
+   }
+  }
+ }
+]
