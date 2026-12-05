@@ -1,0 +1,9 @@
+**/node_modules
+.git
+contracts
+deployments/ens-fork.json
+deployments/*.pending
+**/.env*
+**/*.key
+**/*.pem
+**/data
