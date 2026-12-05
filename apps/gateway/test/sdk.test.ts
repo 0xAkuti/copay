@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CoPay } from "@copay/sdk";
 import { createPayer } from "@copay/sdk/payers";
 import { TACHI_CHAIN_ID } from "@copay/rails";
-import type { PrivateKeyAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { BASE, startHarness, type Harness } from "./harness.ts";
 
 let h: Harness;
@@ -73,6 +73,24 @@ describe("@copay/sdk against the gateway", () => {
     expect(r.ok).toBe(false);
     expect(r.summary).toMatch(/no offer within max price/);
     expect(await h.bal(h.A.erin!)).toBe(before);
+  });
+
+  it("onboards a brand-new agent gaslessly, then pools; an unfunded member is dropped, not fatal", async () => {
+    const fresh = await agent(privateKeyToAccount(generatePrivateKey()));
+    const broke = await agent(privateKeyToAccount(generatePrivateKey())); // never onboarded: no funds, no allowance
+    const ob = await fresh.onboard("tachi", { faucet: true });
+    expect(Object.keys(ob.txs).sort()).toEqual(["faucet", "permit"]);
+    expect(await h.settlement.tokenBalance(fresh.agent as `0x${string}`)).toBe(50_000_000n);
+
+    const opts = { maxAgeSeconds: 60, maxWaitSeconds: 30, maxPriceUsd: "0.03", fallbackToBuyNow: false };
+    const p = [fresh, broke, agents.carol!].map((c) => c.fetch("btc-risk", { asset: "XMR" }, opts));
+    await new Promise((r) => setTimeout(r, 300));
+    h.clock.t += 29_000;
+    await h.gw.runPools();
+    const [f, b, c] = await Promise.all(p);
+    expect(b!.ok).toBe(false);
+    expect(b!.status).toBe(502);
+    for (const r of [f!, c!]) expect(r.receipt).toMatchObject({ decision: "JOIN", groupSize: 2, paidUsd: "0.02875" });
   });
 
   it("withdraws rebate credit on-chain", async () => {

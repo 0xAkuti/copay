@@ -140,6 +140,35 @@ export class CoPay {
     return body as { paidUsd: string; tx: string; explorer: string };
   }
 
+  /**
+   * One-time, gasless setup for pools on a rail: sign a permit for the settlement contract and let
+   * CoPay's relayer submit it (with `faucet`, test tokens are topped up too).
+   */
+  async onboard(rail: string, opts: { faucet?: boolean } = {}): Promise<{ ok: boolean; txs: Record<string, string>; explorer?: Record<string, string> }> {
+    const a = this.o.account;
+    if (!a?.signTypedData) throw new Error("onboarding needs an account that can sign typed data");
+    const info = await this.getJson<{ allowance: string; typedData: { domain: Record<string, unknown>; types: Record<string, unknown>; message: Record<string, string> } }>(
+      `/v1/onboard/${encodeURIComponent(rail)}?address=${a.address}`,
+    );
+    if (BigInt(info.allowance) > 10n ** 30n && !opts.faucet) return { ok: true, txs: {} };
+    const m = info.typedData.message;
+    const signTypedData = a.signTypedData as (p: unknown) => Promise<Hex>;
+    const signature = await signTypedData({
+      domain: { ...info.typedData.domain, chainId: Number(info.typedData.domain.chainId) },
+      types: info.typedData.types,
+      primaryType: "Permit",
+      message: { owner: m.owner, spender: m.spender, value: BigInt(m.value!), nonce: BigInt(m.nonce!), deadline: BigInt(m.deadline!) },
+    });
+    const res = await this.f(`${this.url}/v1/onboard/${encodeURIComponent(rail)}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ address: a.address, signature, deadline: m.deadline, faucet: opts.faucet }),
+    });
+    const body = await parse(res);
+    if (!res.ok) throw new CoPayError(`onboarding failed (${res.status})`, res.status, body);
+    return body as { ok: boolean; txs: Record<string, string> };
+  }
+
   /** Get a resource: served from a shared purchase, pooled, or bought — whichever your bounds allow. */
   async fetch<T = unknown>(id: string, params: Record<string, string> = {}, opts: FetchOptions = {}): Promise<CoPayResult<T>> {
     const o = { ...this.o.defaults, ...opts };
