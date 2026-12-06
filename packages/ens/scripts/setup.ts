@@ -15,9 +15,9 @@
  *                                  (served by the operator's own resolver, separate from the above)
  *
  *   # rehearse on a fork (funds the keys itself)
- *   node --env-file=../.secrets/keys.env --import tsx packages/ens/scripts/setup.ts --chain sepolia --fork --instance testnet=https://copay.akuti.xyz
+ *   node --env-file=../.secrets/keys.env --import tsx packages/ens/scripts/setup.ts --chain sepolia --fork --instance testnet=https://copay-testnet.akuti.xyz
  *   # for real
- *   node --env-file=../.secrets/keys.env --import tsx packages/ens/scripts/setup.ts --chain mainnet --rpc https://... --instance testnet=https://copay.akuti.xyz
+ *   node --env-file=../.secrets/keys.env --import tsx packages/ens/scripts/setup.ts --chain mainnet --rpc https://... --instance testnet=https://copay-testnet.akuti.xyz
  *
  * Options: --label copayagent  --days 60 | --years 1  --instance <label|root>=<gateway url>
  *          --operator-key-env COPAY_PRIVATE_KEY  --extra-account-chains 8453  --primary (operator sets its primary name)

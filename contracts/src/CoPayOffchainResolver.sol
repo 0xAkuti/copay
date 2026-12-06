@@ -27,7 +27,7 @@ contract CoPayOffchainResolver {
     event SignerChanged(address signer, bool allowed);
 
     address public owner;
-    /// @notice Gateway endpoint (POST, ERC-3668), e.g. https://copay.akuti.xyz/v1/ens/ccip
+    /// @notice Gateway endpoint (POST, ERC-3668), e.g. https://copay-testnet.akuti.xyz/v1/ens/ccip
     string public url;
     mapping(address => bool) public signers;
 
