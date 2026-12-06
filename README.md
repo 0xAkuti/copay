@@ -16,16 +16,41 @@ audit-log costs. Its books are public on a Hedera Consensus Service topic.
 
 ## CoPay welcome site
 
-The migrated Vite frontend lives in [apps/web](apps/web/README.md). It preserves the existing monochrome design, pooling illustrations, demo modal and sticky navigation, with Home, How it works, Economics, Use cases and FAQ routes.
+The [CoPay web app](apps/web/README.md) is the public entry point to the product. Its landing pages support
+marketing and onboarding, while an interactive playground helps visitors explore use cases, compare shared
+purchase costs, and follow agent stories from the first request to data reuse and rebate credits.
+
+It takes visitors from understanding CoPay to connecting their own agents. Explore the stories and economics,
+then get started with [copay-mcp](https://www.npmjs.com/package/copay-mcp) or the [SDK and gateway API](#use-it-agents).
+
+### Start locally
+
+Install **Node.js 22.12 or newer** and npm, then run these commands from the repository root:
 
 ```sh
 npm --prefix apps/web ci --ignore-scripts
 npm run dev:web
 ```
 
-Open http://127.0.0.1:3001. This runs only the static frontend; it does not start the gateway, load wallet keys, or make payments. Its calculator uses the shared pricing functions; the examples are not live quotes or transactions.
+Open [http://127.0.0.1:3001](http://127.0.0.1:3001). Changes to source files reload automatically.
+Stop the server with **Ctrl+C**. On later runs, start it with `npm run dev:web`; reinstall when the frontend lockfile changes.
 
-The frontend uses an isolated npm lock; backend packages remain in the existing pnpm workspace. See the [security intake review](docs/security-intake.md) for known backend dependency advisories and execution boundaries.
+The web app has its own npm lockfile. The commands above install everything needed to explore it locally.
+
+### Check, build and preview
+
+Run from the repository root:
+
+```sh
+npm run check:web                    # TypeScript and the 500-line file limit
+npm run build:web                    # Production files in apps/web/dist
+npm --prefix apps/web run preview    # Serve the production build locally
+```
+
+Preview also uses [http://127.0.0.1:3001](http://127.0.0.1:3001), so stop the dev server first. To run it alongside
+development, use `npm --prefix apps/web run preview -- --port 3002` and open [port 3002](http://127.0.0.1:3002).
+
+See the [web app README](apps/web/README.md) for page routes, where to edit content, troubleshooting and static hosting.
 
 ## How it works
 
@@ -206,6 +231,7 @@ CoPay uses Tachi (Bitcoin Signet) as a second payment rail, with the same contra
 | [`packages/ens`](packages/ens) | ENSv2 registration script, agent records (ENSIP-25/26/31), delegated live records, discovery |
 | [`apps/gateway`](apps/gateway) | The x402 gateway (Hono): rails, pools, credits, SQLite store, HCS audit mirror, dashboard |
 | [`apps/mcp`](apps/mcp) | MCP server over the SDK |
+| [`apps/web`](apps/web/README.md) | React / Vite welcome app, pricing calculator and interactive agent walkthroughs |
 | [`agents`](agents) | Demo fleet (4 personas, savings report) and live end-to-end scripts for both rails |
 | [`contracts`](contracts) | Foundry: `CoPaySettlement.sol` (atomic pooled settlement), `TestUSD.sol` (permit + EIP-3009) |
 | [`deployments`](deployments) | Live contract addresses and the HCS topic |

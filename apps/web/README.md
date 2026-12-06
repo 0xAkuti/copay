@@ -1,25 +1,60 @@
-# CoPay welcome frontend
+# CoPay welcome site
 
-The existing Vite design, migrated into CoPay and aligned with its implemented pooling and rebate model. This static app runs independently of the gateway, wallets, MCP server, contracts and agent fleet.
+CoPay’s public entry point combines landing pages for marketing and onboarding with an interactive playground for exploring data carpooling. Visitors can compare shared purchase costs, discover use cases, and follow agent stories through pooling, acquisition, reuse and rebate credits.
+
+The experience leads into CoPay’s agent tools: start with the stories and economics, then connect an agent through [copay-mcp](https://www.npmjs.com/package/copay-mcp), the [SDK or the gateway API](../../README.md#use-it-agents). Home, How it works, Economics, Use cases and FAQ help users get familiar with the product before integrating it into their own workflows.
 
 ## Local development
 
-From the repository root, using Node 22.12 or newer:
+Use **Node.js 22.12 or newer** and npm. Run the following from the repository root, not from `apps/web`:
 
 ```sh
 npm --prefix apps/web ci --ignore-scripts
 npm run dev:web
 ```
 
-Open http://127.0.0.1:3001. Port 3000 remains available for the original site.
+Open [http://127.0.0.1:3001](http://127.0.0.1:3001). Vite reloads changes as you edit. Stop it with **Ctrl+C**. For subsequent sessions, run `npm run dev:web`; repeat the install when `apps/web/package-lock.json` changes.
+
+Keep the full repository checkout: the calculator uses CoPay’s shared pricing functions from `packages/core/src`.
+
+The app has its own npm lockfile and is excluded from the backend pnpm workspace. Use the frontend install command above rather than a root `pnpm install` for web-only work. The local `.npmrc` disables dependency lifecycle scripts; explicit dev/build commands still work.
+
+## Checks and production preview
+
+From the repository root:
 
 ```sh
-npm run check:web
-npm run build:web
-npm --prefix apps/web run preview
+npm run check:web                    # TypeScript and the 500-line file limit
+npm run build:web                    # Build apps/web/dist
+npm --prefix apps/web run preview    # Preview that build on port 3001
 ```
 
-The app has its own npm lock and is excluded from the backend pnpm workspace on purpose: frontend installation must not install or execute wallet/backend dependencies. No environment file or wallet credentials are required. The local `.npmrc` disables dependency lifecycle scripts; explicit dev/build commands still work.
+Stop the dev server before starting preview because both use port 3001. Preview serves the last build; run `npm run build:web` again after edits you want to preview.
+
+To use another port:
+
+```sh
+npm --prefix apps/web run dev -- --port 3002
+# Or, after building:
+npm --prefix apps/web run preview -- --port 3002
+```
+
+Both servers bind to `127.0.0.1` and fail if the chosen port is occupied, instead of silently choosing another port. Open the URL printed in the terminal. If Vite cannot be found, run the frontend install command. If installation reports an unsupported Node version, check `node --version` and use Node 22.12 or newer.
+
+## Where to edit
+
+Paths below are relative to `apps/web`.
+
+| Path | Purpose |
+| --- | --- |
+| `src/content/home.ts` | Homepage headline and sharing copy |
+| `src/content/site.ts` | Navigation and page-specific calls to action |
+| `src/content/agent-demo.ts` / `src/content/use-cases.ts` | Walkthrough frames and scenario descriptions |
+| `src/content/faq.ts` | FAQ questions and answers |
+| `src/app/` | Page layouts |
+| `src/components/` | Shared UI, diagrams and walkthrough controls |
+| `src/styles/` | Typography, colors, layout and component styles |
+| `public/images/brands/` | Hedera and Tachi logos |
 
 ## Source boundaries
 
@@ -31,15 +66,15 @@ See `../../docs/security-intake.md` for the backend review and unresolved findin
 
 ## Pages and design
 
-- `/`: pooling-first welcome page, matching-request comparison, reuse/resale flow, sample video.
+- `/`: welcome page, matching-request comparison, sharing benefits, reuse flow and sample video.
 - `/how-it-works`: a visual request-routing map, cross-network payment flow, and the implemented Hedera/Tachi integrations.
-- `/economics`: interactive equal-split calculator and separate freshness examples.
-- `/use-cases`: BTC spot-price reuse, a pooled risk-report fixture, and the Hedera x402 demo.
+- `/economics`: interactive equal-split calculator, rebate examples and the conditions that affect sharing.
+- `/use-cases`: a pooled risk report, BTC spot-price reuse and a paid x402 feed, with playback and fullscreen scenario switching.
 - `/faq`: accessible expandable answers.
 
 The shared-path logo, Archivo/Newsreader typography, monochrome tokens, halftone artwork, page transitions and sticky header come from the current Vite site. Global CSS is split by purpose in `src/styles`. Unused agency pages/content and old tooling are omitted. The skip link stays above the sticky header when focused.
 
-The browser only needs Google Fonts and the sample video URL in `src/content/home.ts`. Replace the sample there when the actual demo is available. No gateway URL, wallet connection or secret is required. The calculator imports only the pure pricing and amount-formatting modules from `packages/core/src`; it uses the gateway’s default fee, floor and rounding. No wallet or gateway runtime is imported. The site explains CoPay’s testnet implementation and does not submit transactions.
+The browser loads Google Fonts and the sample video URL in `src/content/home.ts`. Replace the sample there when the actual demo is available. The calculator uses the gateway’s default fee, floor and rounding through the shared core pricing modules.
 
 ## Hosting boundary
 
@@ -62,7 +97,7 @@ The gateway keeps its existing JSON descriptor at `/`, API routes, and `/dashboa
 
 ## CoPay content revision
 
-The CoPay wordmark, homepage and explainers now focus on shared acquisition, response reuse and rebate credits. The resale example uses successive buyers of a $0.01 response; fixed freshness-price tiers are replaced with the actual rebate schedule. The FAQ distinguishes implemented testnet features from seller-set resale/subletting, which is not implemented.
+The CoPay wordmark, homepage and explainers now focus on shared acquisition, response reuse and rebate credits. The resale example uses successive buyers of a $0.01 response; fixed freshness-price tiers are replaced with the actual rebate schedule. The FAQ distinguishes rebate credits from seller-set resale/subletting, which is not implemented.
 
 The current calculations match `packages/core/src/pricing.ts`: a three-person pool for a $0.01 upstream costs $0.004334 per buyer including fees, before settlement gas. The default cost-share floor is the greater of 10% of upstream cost and $0.0005, capped at the upstream cost. With sequential reuse of the $0.01 example, buyer 11 pays $0.002 and no further rebates apply. Ages affect eligibility, not a fixed discount schedule.
 
