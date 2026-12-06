@@ -233,7 +233,9 @@ CoPay uses Tachi (Bitcoin Signet) as a second payment rail, with the same contra
     gas cap ([below](#x402-batch-settlement-and-auth-capture-on-tachi)). CoPay facilitates them in-process too.
     - `batch-settlement`: the agent deposits once into a channel, then pays each request with a signed voucher and no
       transaction. CoPay claims and settles the vouchers in one batch every 10 minutes.
-      Deposit [tx](https://signet.tachibtcscan.com/tx/18d305ca8701a23dc5b608de9c5c26d194ac96ecd4bbfd07380327ecc8f82988).
+      Deposit [tx](https://signet.tachibtcscan.com/tx/18d305ca8701a23dc5b608de9c5c26d194ac96ecd4bbfd07380327ecc8f82988),
+      claim of 2 channels [tx](https://signet.tachibtcscan.com/tx/a976a5272682fa33f3b7b71d54ea07d3526386e7b165ee9521fd944191ed1d71),
+      settle to CoPay [tx](https://signet.tachibtcscan.com/tx/b68a44d7a136f228c49497cdfcdc7848bd42d9068441f8b3083252b989f5a27c).
     - `auth-capture`: the payment is held in escrow before the upstream is called and captured once the data is
       served. If the upstream fails, the hold is voided and the agent keeps its money.
       Authorize + capture [tx](https://signet.tachibtcscan.com/tx/9d5b52c95ae6afa3f05f8404646754f3d98985c13953306e968199c5634b0ecd).
