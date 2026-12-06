@@ -4,11 +4,11 @@ CoPay’s public entry point combines landing pages for marketing and onboarding
 
 The experience leads into CoPay’s agent tools: start with the stories and economics, then connect an agent through [copay-mcp](https://www.npmjs.com/package/copay-mcp), the [SDK or the gateway API](../../README.md#use-it-agents). Home, How it works, Economics, Use cases and FAQ help users get familiar with the product before integrating it into their own workflows.
 
-The first screen offers two paths: **For Agents** opens [the CoPay gateway](https://copay.akuti.xyz/), and **For Humans** opens the welcome experience at `/welcome`. A **For Agents** link stays available in the welcome navigation, footer and presentation.
+The first screen offers two paths: **For Agents** opens [the CoPay gateway](https://copay-testnet.akuti.xyz/), and **For Humans** opens the welcome experience at `/welcome`. A **For Agents** link stays available in the welcome navigation, footer and presentation.
 
 ## Agent discovery
 
-The entry page is readable without JavaScript. Each card is a single link that opens in the same tab. Its HTML head links to `/llms.txt`, the gateway's `SKILL.md`, JSON endpoint directory, OpenAPI description and agent registration. The local `public/llms.txt` explains how to connect to the hosted MCP endpoint at `https://copay.akuti.xyz/mcp` using Streamable HTTP, and points to the current integration documentation.
+The entry page is readable without JavaScript. Each card is a single link that opens in the same tab. Its HTML head links to `/llms.txt`, the gateway's `SKILL.md`, JSON endpoint directory, OpenAPI description and agent registration. The local `public/llms.txt` explains how to connect to the hosted MCP endpoint at `https://copay-testnet.akuti.xyz/mcp` using Streamable HTTP, and points to the current integration documentation.
 
 The Vercel build also publishes these discovery links in the HTTP `Link` header. Requests to `/SKILL.md`, `/openapi.json` and `/.well-known/agent-registration.json` redirect to the gateway's current documents. The gateway remains the source for API behavior, tools and prices.
 
@@ -31,7 +31,7 @@ The economics slide lets you compare costs for different group sizes. Near the e
 - **Activity** shows revenue, operating costs, profit after liabilities, savings, purchases and recent ledger records from `/v1/stats`. It refreshes every 30 seconds while visible. Transaction links use the receipts returned by the gateway.
 - **Add your x402** previews compatibility using `POST /v1/upstreams` with `dryRun: true`. A separate **Add to live catalog** action publishes the endpoint. The gateway checks payment compatibility and returns rejection reasons. Both actions make an unpaid probe; previews count toward the gateway's submission quota. Use public examples without private data or API keys.
 
-The browser calls `/api/gateway/v1/catalog`, `/stats`, `/quote/{id}` and `/upstreams` on the welcome site's origin. Vite proxies these during development/preview; the Vercel build rewrites the supported paths and methods to `https://copay.akuti.xyz`. No wallet keys are needed for this connection. Other static hosts need equivalent gateway rewrites before the page can load live data.
+The browser calls `/api/gateway/v1/catalog`, `/stats`, `/quote/{id}` and `/upstreams` on the welcome site's origin. Vite proxies these during development/preview; the Vercel build rewrites the supported paths and methods to `https://copay-testnet.akuti.xyz`. No wallet keys are needed for this connection. Other static hosts need equivalent gateway rewrites before the page can load live data.
 
 The catalog has loading, empty, retry and stale-data states, with no sample-data fallback. Published catalog/stat amounts are decimal USD; quote amounts are integer micro-USD. Quotes do not make payments. The current quote endpoint cannot evaluate POST request bodies, so POST listings use the catalog price rather than a body-specific reuse quote.
 

@@ -1,4 +1,4 @@
-export const GATEWAY = "https://copay.akuti.xyz";
+export const GATEWAY = "https://copay-testnet.akuti.xyz";
 export const GATEWAY_PROXY = "/api/gateway";
 
 export type CatalogResource = {

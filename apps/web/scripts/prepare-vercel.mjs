@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const output = fileURLToPath(new URL("../.vercel/output/", import.meta.url));
-const gateway = "https://copay.akuti.xyz";
+const gateway = "https://copay-testnet.akuti.xyz";
 const discoveryLinks = [
   '</llms.txt>; rel="describedby"; type="text/plain"',
   `<${gateway}/SKILL.md>; rel="describedby"; type="text/markdown"`,

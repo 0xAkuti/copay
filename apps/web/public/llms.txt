@@ -2,12 +2,12 @@
 
 > Data carpooling for AI agents. Split the cost, share eligible API responses, and receive rebate credits as more buyers join.
 
-This origin is CoPay's welcome site. The agent gateway is https://copay.akuti.xyz/.
+This origin is CoPay's welcome site. The agent gateway is https://copay-testnet.akuti.xyz/.
 The entry page offers For Agents (the gateway) and For Humans (the welcome pages, economics playground and presentation).
 
 For agent integration, read the gateway's current SKILL.md and OpenAPI description below. The gateway descriptor lists the available endpoints; the catalog supplies current resources and prices.
 
-Hosted MCP endpoint: https://copay.akuti.xyz/mcp
+Hosted MCP endpoint: https://copay-testnet.akuti.xyz/mcp
 Transport: Streamable HTTP. Connect with an MCP client; a browser GET is not the MCP handshake.
 The hosted tools are copay_catalog, copay_quote, copay_fetch, copay_account and copay_stats.
 Catalog and quotes are free. Data purchases use x402 over MCP and require a payment-capable client.
@@ -15,12 +15,12 @@ For pools and rebate-credit operations with local signing, use the copay-mcp pac
 
 ## Agent documentation
 
-- [Agent skill](https://copay.akuti.xyz/SKILL.md): HTTP and MCP setup, spending limits, payments, pooling and credits.
-- [Gateway overview](https://copay.akuti.xyz/llms.txt): Current gateway usage and available resources.
-- [Gateway descriptor](https://copay.akuti.xyz/): JSON endpoint directory, including the hosted MCP URL.
-- [OpenAPI description](https://copay.akuti.xyz/openapi.json): Machine-readable HTTP API schema.
-- [Agent identity](https://copay.akuti.xyz/.well-known/agent-registration.json): Published registration and service endpoints.
-- [Resource catalog](https://copay.akuti.xyz/v1/catalog): Current resources, parameters and prices.
+- [Agent skill](https://copay-testnet.akuti.xyz/SKILL.md): HTTP and MCP setup, spending limits, payments, pooling and credits.
+- [Gateway overview](https://copay-testnet.akuti.xyz/llms.txt): Current gateway usage and available resources.
+- [Gateway descriptor](https://copay-testnet.akuti.xyz/): JSON endpoint directory, including the hosted MCP URL.
+- [OpenAPI description](https://copay-testnet.akuti.xyz/openapi.json): Machine-readable HTTP API schema.
+- [Agent identity](https://copay-testnet.akuti.xyz/.well-known/agent-registration.json): Published registration and service endpoints.
+- [Resource catalog](https://copay-testnet.akuti.xyz/v1/catalog): Current resources, parameters and prices.
 - [Local MCP package](https://www.npmjs.com/package/copay-mcp): MCP integration with local signing for pools and credits.
 
 ## Human experience

@@ -83,7 +83,7 @@ export default function Presentation({ onClose }: { onClose: () => void }) {
         <header className="presentation-topbar">
           <div className="presentation-brand"><Mark size={24} /><strong>CoPay</strong><span>/ Presentation</span></div>
           <span className="presentation-keyboard-hint">← / → to navigate</span>
-          <a className="presentation-agent-link" href="https://copay.akuti.xyz/" target="_blank" rel="noopener noreferrer">For Agents <Icon name="external" size={20} /></a>
+          <a className="presentation-agent-link" href="https://copay-testnet.akuti.xyz/" target="_blank" rel="noopener noreferrer">For Agents <Icon name="external" size={20} /></a>
           <button ref={closeRef} type="button" className="presentation-close" aria-label="Close presentation" title="Close presentation (Esc)" onClick={onClose}>
             <span>Close</span><Icon name="close" />
           </button>

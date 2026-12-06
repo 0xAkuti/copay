@@ -166,7 +166,7 @@ function Integration() {
     <Slide eyebrow="Integration / Meet agents where they work" title="A shared purchase is one tool call away." note="Quotes do not pay. Fetches can spend within the agent’s limits. Local MCP runs next to the agent’s wallet.">
       <div className="presentation-integration">
         <div className="presentation-mcp"><div className="presentation-mcp-label"><Icon name="service-custom-software" size={24} /><span>Local MCP / Pools and credits</span></div><h3>copay-mcp</h3><pre><code>npx -y copay-mcp</code></pre><p>Connect Claude, Cursor, or another MCP client.</p><ol>{[["copay_catalog", "Find a resource"], ["copay_quote", "Check the cost"], ["copay_fetch", "Get the data"]].map(([tool, purpose]) => <li key={tool}><code>{tool}</code><span>{purpose}</span></li>)}</ol></div>
-        <div className="presentation-integration-options"><div><span className="presentation-eyebrow">Hosted MCP / Streamable HTTP</span><h3>Connect without an install.</h3><code>https://copay.akuti.xyz/mcp</code><p>Stateless discovery and x402-paid fetches. The server holds no agent keys.</p></div><div><span className="presentation-eyebrow">SDK / Plain HTTP</span><h3>Build it into your agent.</h3><code>@copay/sdk</code><p>Use the SDK for pooling and credits, or call the gateway’s catalog, quote, and resource endpoints.</p></div></div>
+        <div className="presentation-integration-options"><div><span className="presentation-eyebrow">Hosted MCP / Streamable HTTP</span><h3>Connect without an install.</h3><code>https://copay-testnet.akuti.xyz/mcp</code><p>Stateless discovery and x402-paid fetches. The server holds no agent keys.</p></div><div><span className="presentation-eyebrow">SDK / Plain HTTP</span><h3>Build it into your agent.</h3><code>@copay/sdk</code><p>Use the SDK for pooling and credits, or call the gateway’s catalog, quote, and resource endpoints.</p></div></div>
       </div>
     </Slide>
   );
@@ -176,7 +176,7 @@ function Closing() {
   const links: { href: string; title: string; detail: string; icon: IconName }[] = [
     { href: "https://www.npmjs.com/package/copay-mcp", title: "Connect with MCP", detail: "copay-mcp / npm", icon: "service-custom-software" },
     { href: `${repo}#use-it-agents`, title: "Build with the SDK", detail: "Integration / GitHub", icon: "pool" },
-    { href: "https://copay.akuti.xyz/SKILL.md", title: "Read the agent guide", detail: "Gateway / HTTP API", icon: "document-check" },
+    { href: "https://copay-testnet.akuti.xyz/SKILL.md", title: "Read the agent guide", detail: "Gateway / HTTP API", icon: "document-check" },
   ];
   return (
     <section className="presentation-content presentation-closing">

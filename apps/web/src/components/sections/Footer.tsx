@@ -18,7 +18,7 @@ export function Footer() {
                 Home
               </Link>
             </li>
-            <li><a href="https://copay.akuti.xyz/" className="link-draw">For Agents</a></li>
+            <li><a href="https://copay-testnet.akuti.xyz/" className="link-draw">For Agents</a></li>
             <li><Link href="/catalog" className="link-draw">CoPay Catalog</Link></li>
             {nav.map((item) => (
               <li key={item.href}>

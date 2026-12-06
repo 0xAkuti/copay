@@ -16,7 +16,7 @@ export default defineConfig({
 function gatewayProxy() {
   return {
     "^/api/gateway/v1/(?:catalog|stats|quote/[A-Za-z0-9_-]+|upstreams)(?:\\?.*)?$": {
-      target: "https://copay.akuti.xyz", changeOrigin: true,
+      target: "https://copay-testnet.akuti.xyz", changeOrigin: true,
       rewrite: (path: string) => path.replace(/^\/api\/gateway/, ""),
     },
   };
