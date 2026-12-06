@@ -3,13 +3,13 @@
   "name": "xyz.akuti.copay/copay-mcp",
   "title": "CoPay",
   "description": "Buy paid x402 API data at a shared price: reuse, pools and rebates on Hedera and Tachi.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "websiteUrl": "https://copay.akuti.xyz",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "copay-mcp",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
@@ -32,6 +32,12 @@
         {
           "name": "COPAY_HEDERA_ACCOUNT_ID",
           "description": "Optional Hedera account (0.0.x) to pay USDC on Hedera; its ECDSA key defaults to COPAY_AGENT_KEY",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "COPAY_EVM_SCHEMES",
+          "description": "x402 schemes for EVM tokens, most preferred first (default exact). On Tachi also batch-settlement and auth-capture, e.g. batch-settlement,exact",
           "isRequired": false,
           "format": "string"
         },
