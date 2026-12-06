@@ -312,8 +312,17 @@ export class CoPay {
       affordable = o.rail ? ok : [...ok].sort((x, y) => rank(pref, x.network) - rank(pref, y.network));
       verifiedBy = payees.name;
     }
-    const payload = await this.http.createPaymentPayload({ ...pr, accepts: affordable });
-    const out = await this.finish<T>(await send(this.http.encodePaymentSignatureHeader(payload)));
+    const offer = { ...pr, accepts: affordable };
+    const pay = async () => {
+      const payload = await this.http!.createPaymentPayload(offer);
+      const res = await send(this.http!.encodePaymentSignatureHeader(payload));
+      // Let the schemes see the settlement (batch-settlement tracks its channel from it, or resyncs from a corrective 402).
+      const { recovered } = await this.http!.processPaymentResult(payload, (h) => res.headers.get(h), res.status);
+      return { res, recovered };
+    };
+    let paid = await pay();
+    if (paid.recovered) paid = await pay();
+    const out = await this.finish<T>(paid.res);
     return verifiedBy ? { ...out, summary: `${out.summary} · payee verified by ${verifiedBy}` } : out;
   }
 
