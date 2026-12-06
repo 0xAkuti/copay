@@ -1,8 +1,10 @@
-// CoPay: three independent request paths converge into one shared call.
-// Filled geometry stays crisp at favicon size and inherits the existing ink/paper colors.
-// The three subpaths also form the existing preloader's staggered logo reveal.
+import "@/styles/brand.css";
+
+// Supplied CoPay artwork, framed closely for small UI sizes without changing its geometry.
+// Inherit the site's ink/paper colors so the mark also works on dark backgrounds.
 export const MARK =
-  "M1 1H5C12 1 11 10 18 10H23V14H18C9 14 9 5 5 5H1ZM1 10H23V14H1ZM1 19H5C9 19 9 10 18 10H23V14H18C11 14 12 23 5 23H1Z";
+  "M231 283H515L790 559H1033V706H809L544 971H217L317 818H497L706 642L501 447H350Z M224 557H591L662 638L599 705H332Z";
+const MARK_VIEWBOX = "180 182 890 890";
 
 export function Mark({
   size = 24,
@@ -15,7 +17,7 @@ export function Mark({
     <svg
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox={MARK_VIEWBOX}
       className={className}
       aria-hidden="true"
     >
@@ -25,7 +27,7 @@ export function Mark({
 }
 
 // The mark extends slightly beyond the wordmark's cap height for clearer recognition.
-// The type style comes from the parent (`type-heading` in the header, `type-display-xl` in the footer).
+// The wordmark matches the entry screen; its size still follows the surrounding layout.
 export function Logo({
   name,
   className = "",
@@ -34,9 +36,9 @@ export function Logo({
   className?: string;
 }) {
   return (
-    <span className={`inline-flex items-center gap-[calc(0.45em_-_5px)] ${className}`}>
+    <span className={`brand-wordmark inline-flex items-center gap-[calc(0.45em_-_5px)] ${className}`}>
       <svg
-        viewBox="0 0 24 24"
+        viewBox={MARK_VIEWBOX}
         className="h-[0.86em] w-[0.86em] shrink-0 scale-120"
         aria-hidden="true"
       >

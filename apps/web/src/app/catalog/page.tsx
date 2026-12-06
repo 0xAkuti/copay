@@ -7,7 +7,6 @@ import { AgentConnect } from "@/components/catalog/AgentConnect";
 import { ResourceDetails } from "@/components/catalog/ResourceDetails";
 import { CatalogListings, CatalogViewToggle, type CatalogLayout } from "@/components/catalog/CatalogListings";
 import { CatalogFilters, emptyCatalogFilters, matchesCatalogFilters } from "@/components/catalog/CatalogFilters";
-import { EnvironmentMenu } from "@/components/catalog/EnvironmentMenu";
 import { useGatewayEnvironment } from "@/lib/gateway-environment";
 import { environmentLabel, environmentPath, isGatewayEnvironment } from "@/lib/gateway-config";
 import { gatewayJson, providerHost, readCatalog, type CatalogResource } from "@/lib/gateway";
@@ -90,7 +89,6 @@ export default function CatalogPage() {
       if (event.key === "End") next = tabs.length - 1;
       if (next !== undefined) { event.preventDefault(); chooseTab(tabs[next].id); tabRefs.current[next]?.focus(); }
     }}><Icon name={item.icon} /><span>{item.label}</span></button>)}</div>
-      {(tab !== "browse" || !toolsOpen) && <EnvironmentMenu />}
       {tab === "browse" && <button
         type="button"
         className="catalog-tools-toggle"

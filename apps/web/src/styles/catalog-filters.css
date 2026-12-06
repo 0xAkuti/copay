@@ -13,6 +13,7 @@
 .catalog-filter-popup fieldset { border: 0; border-top: 1px solid var(--nf-line-soft); margin: 0; min-width: 0; padding: 8px 0 12px; }
 .catalog-filter-popup fieldset:last-child { padding-bottom: 0; }
 .catalog-filter-popup legend { color: var(--nf-ink-muted); float: left; font-size: 11px; letter-spacing: .06em; padding: 8px 8px 6px; text-transform: uppercase; width: 100%; }
+.catalog-filter-help { clear: both; color: var(--nf-ink-muted); font: 400 12px/1.5 var(--font-archivo),sans-serif; margin: 0; padding: 0 8px 8px; }
 .catalog-filter-option { align-items: center; clear: both; cursor: pointer; display: flex; font-size: 13px; gap: 10px; min-height: 40px; padding: 8px; }
 .catalog-filter-option:hover,.catalog-filter-option:focus-within { background: var(--nf-surface); }
 .catalog-filter-option input { accent-color: var(--nf-ink); cursor: pointer; flex-shrink: 0; height: 16px; margin: 0; width: 16px; }
@@ -23,4 +24,9 @@
   .catalog-filter-trigger>svg:first-child { display: none; }
   .catalog-filter-chevron { margin-left: 2px; }
   .catalog-filter-popup { left: 0; right: auto; }
+  .catalog-filter-count { position: absolute; right: -6px; top: -8px; }
+}
+@media (max-width:380px) {
+  .catalog-toolbar .catalog-filters { flex-basis: 100%; }
+  .catalog-toolbar .catalog-filter-trigger { width: 100%; }
 }

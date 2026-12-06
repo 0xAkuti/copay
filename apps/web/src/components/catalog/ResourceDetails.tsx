@@ -57,14 +57,20 @@ function LiveQuote({ resource }: { resource: CatalogResource }) {
     <div aria-live="polite">{quotes?.map(q => {
       const micros = q.due ?? q.quote?.total;
       const buyerNetwork = q.rail.startsWith("hedera") ? "hedera" : q.rail.startsWith("tachi") ? "tachi" : "unknown";
+      const reusesResponse = q.decision === "HIT" || q.decision === "OWNED";
+      const acquiresResponse = q.decision === "BUY_NOW" || q.decision === "JOIN";
       return <div className="catalog-quote-result" key={q.rail}>
         <div><strong>{railName(q.rail)}</strong><span>{q.decision.replaceAll("_", " ")}</span><strong>{micros !== undefined ? dollars(Number(micros) / 1_000_000) : q.decision === "OWNED" ? dollars(0) : "No offer"}</strong></div>
         <p className="type-small">{q.explain ?? q.reason}</p>
-        {provider && provider.key !== "unknown" && q.decision !== "REJECT" && <p className="catalog-quote-payment-route">
-          <span className="catalog-quote-route-endpoint"><NetworkMark network={buyerNetwork} /><span>Pay on {railName(q.rail)}</span></span>
-          <Icon name="arrow-right" size={20} className="catalog-quote-route-arrow" />
-          <span className="catalog-quote-route-endpoint"><NetworkMark network={provider.key} /><span>Provider network / {provider.label}</span></span>
+        {q.decision !== "REJECT" && <p className="catalog-quote-payment-route">
+          <span className="catalog-quote-route-endpoint"><NetworkMark network={buyerNetwork} /><span>{q.decision === "OWNED" ? "No new payment" : "You pay CoPay"} / {railName(q.rail)}</span></span>
+          {acquiresResponse && provider && provider.key !== "unknown" && <>
+            <Icon name="arrow-right" size={20} className="catalog-quote-route-arrow" />
+            <span className="catalog-quote-route-endpoint"><NetworkMark network={provider.key} /><span>CoPay pays provider / {provider.label}</span></span>
+          </>}
         </p>}
+        {reusesResponse && <p className="type-small text-ink-muted">Reuses an existing response. No new provider purchase.</p>}
+        {acquiresResponse && provider && provider.key !== "unknown" && <p className="type-small text-ink-muted">These are separate payments. CoPay pays the provider only if a new response is acquired.</p>}
       </div>;
     })}</div>
   </form>;
@@ -86,9 +92,14 @@ export function ResourceDetails({ resource, onClose }: { resource: CatalogResour
     <div className="catalog-dialog-content">
       <p className="catalog-eyebrow">{providerHost(resource.upstream)}</p>
       <h2 id="resource-title" className="type-display-m">{resource.title}</h2>
-      <PaymentRouteBadge resource={resource} />
       <p className="type-body text-ink-muted">{resource.description}</p>
-      {provider && provider.key !== "unknown" && <p className="type-small text-ink-muted">Your agent pays CoPay through the selected gateway. When new data is acquired, CoPay pays the provider on {provider.label}.</p>}
+      <p className="catalog-quote-payment-route">
+        <span>You pay CoPay on</span>
+        <span className="catalog-quote-route-endpoint"><NetworkMark network="hedera" /><span>Hedera {environment}</span></span>
+        {environment === "testnet" && <><span>or</span><span className="catalog-quote-route-endpoint"><NetworkMark network="tachi" /><span>Tachi Signet</span></span></>}
+      </p>
+      <PaymentRouteBadge resource={resource} />
+      {provider && provider.key !== "unknown" && <p className="type-small text-ink-muted">CoPay pays for new acquisitions from its own wallet. Reusing a response does not require another provider purchase.</p>}
       <dl className="catalog-facts">
         <div><dt>Buy-now price / includes fee</dt><dd>{dollars(resource.buyNowPriceUsd)}</dd></div>
         <div><dt>Upstream price</dt><dd>{dollars(resource.upstreamPriceUsd)}</dd></div>

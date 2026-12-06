@@ -43,7 +43,8 @@
       .entry,.boot{box-sizing:border-box;font-family:Archivo,Arial,sans-serif}
       .entry{min-height:100svh;max-width:1800px;margin:auto;padding:32px clamp(24px,5vw,96px);display:flex;flex-direction:column;gap:40px}
       .entry-brand,.boot-brand{display:flex;align-items:center;gap:12px;font-size:28px;font-weight:500;letter-spacing:-.04em}
-      .entry-header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:28px;border-bottom:1px solid #1a1a1a}
+      .entry-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;padding-bottom:28px;border-bottom:1px solid #1a1a1a}
+      .entry-header-tools{display:flex;align-items:center;justify-content:flex-end;gap:24px;margin-left:auto}
       .entry-label,.entry-footer{font-size:14px;color:#5c5c5c;line-height:1.6}
       .entry-main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:12px 0}
       .entry h1{font-size:clamp(32px,4vw,64px);font-weight:400;letter-spacing:-.045em;line-height:1.1;margin:0 0 32px}
@@ -67,17 +68,32 @@
       .entry-card p{font:clamp(19px,1.7vw,26px)/1.45 Newsreader,Georgia,serif;max-width:30ch;margin:0}
       .entry-action{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;font-size:16px;line-height:1.4;transition:opacity .18s}
       .entry-action svg{flex-shrink:0}
-      .entry-agent-actions{margin-top:auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;padding-top:16px}
-      .entry-agent-actions .entry-action{margin:0;padding:0;min-height:44px;color:inherit;text-decoration:none;flex:1 1 200px}
+      .entry-primary-action{min-height:44px;color:inherit;text-decoration:none}
       .entry-primary-action::after{content:"";position:absolute;inset:0}
       .entry-primary-action:focus-visible{outline:none}
       .entry-primary-action:focus-visible::after{outline:3px solid #1a1a1a;outline-offset:5px}
       .entry-network{display:block;margin-top:4px;font-size:13px;color:#c8c8c8}
-      .entry-environment{position:relative;z-index:1;display:inline-flex;align-items:center}
-      .entry-environment select{appearance:none;color:inherit;background:#1a1a1a;border:1px solid #777;border-radius:0;min-height:44px;padding:10px 38px 10px 14px;font:inherit;font-size:14px;cursor:pointer;color-scheme:dark}
-      .entry-environment select:hover{border-color:currentColor}
-      .entry-environment select:focus-visible{outline:2px solid var(--entry-highlight);outline-offset:4px}
-      .entry-environment>svg{position:absolute;right:12px;pointer-events:none}
+      .entry-environment{position:relative;display:inline-flex;align-items:center;flex-shrink:0}
+      .entry-network-trigger{box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;border:1px solid #d6d6d6;border-radius:0;background:#fafafa;color:#1a1a1a;cursor:pointer;font:400 12px/1.4 Archivo,Arial,sans-serif;white-space:nowrap}
+      .entry-network-trigger:hover:not(:disabled){border-color:#1a1a1a}
+      .entry-network-trigger:disabled{cursor:default;opacity:.65}
+      .entry-network-trigger:focus-visible{outline:1px solid #1a1a1a;outline-offset:3px}
+      .entry-network-trigger>svg{flex-shrink:0;height:14px;width:14px}
+      .entry-network-trigger[aria-expanded="true"]>svg{transform:rotate(180deg)}
+      .entry-network-dot{background:#25834b;border-radius:50%;flex:0 0 7px;height:7px;width:7px}
+      .entry-network-dot[data-network="testnet"]{background:#ad761a}
+      .entry-network-popup{box-sizing:border-box;position:absolute;right:0;top:calc(100% + 12px);z-index:60;width:290px;max-width:calc(100vw - 40px);padding:18px;background:#fafafa;color:#1a1a1a;border:1px solid #1a1a1a;box-shadow:0 8px 24px rgb(0 0 0 / .06)}
+      .entry-network-popup[hidden]{display:none}
+      .entry-network-choice{border:0;margin:0;min-width:0;padding:0}
+      .entry-network-choice legend{color:#5c5c5c;font-size:11px;letter-spacing:.06em;padding:0 0 12px;text-transform:uppercase}
+      .entry-network-options{border:1px solid #d6d6d6;display:grid;gap:4px;grid-template-columns:1fr 1fr;padding:3px}
+      .entry-network-options label{box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;cursor:pointer;font-size:13px;line-height:1.4}
+      .entry-network-options label:hover{background:#f2f2f2}
+      .entry-network-options label[data-selected="true"]{background:#1a1a1a;color:#fafafa}
+      .entry-network-options input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+      .entry-network-options label:has(input:focus-visible){outline:1px solid currentColor;outline-offset:-4px}
+      .entry-network-payment{font-size:13px;line-height:1.5;margin:14px 0 0}
+      .entry-network-scope{color:#5c5c5c;font-size:12px;line-height:1.5;margin:6px 0 0}
       .entry-footer{display:flex;justify-content:space-between;gap:16px;border-top:1px solid #d6d6d6;padding-top:20px}
       .boot{min-height:100svh;display:none;align-items:center;justify-content:center;flex-direction:column;gap:20px;padding:24px;text-align:center}
       .boot p{font-size:14px;color:#5c5c5c;margin:0;line-height:1.6}
@@ -88,7 +104,9 @@
       [data-app] .entry{display:none}
       [data-app] .boot{display:flex}
       @keyframes boot-progress{from{transform:translateX(-100%)}to{transform:translateX(350%)}}
-      @media(max-width:640px){.entry{padding:24px;gap:24px}.entry-header{padding-bottom:20px}.entry-header>.entry-label{display:none}.entry h1{margin-bottom:24px}.entry-cards{grid-template-columns:1fr;gap:16px}.entry-card{min-height:285px;gap:20px}.entry-footer{flex-direction:column;gap:4px}.entry-brand{font-size:25px}}
+      @media(max-width:900px){.entry-header-tools>.entry-label{display:none}}
+      @media(max-width:640px){.entry{padding:24px;gap:24px}.entry-header{gap:12px;padding-bottom:20px}.entry h1{margin-bottom:24px}.entry-cards{grid-template-columns:1fr;gap:16px}.entry-card{min-height:285px;gap:20px}.entry-footer{flex-direction:column;gap:4px}.entry-brand{font-size:25px}}
+      @media(max-width:380px){.entry{padding:20px}.entry-brand{gap:8px;font-size:22px}.entry-brand>svg{height:28px;width:28px;flex-shrink:0}.entry-network-trigger{gap:6px;padding-inline:8px}}
       @media(prefers-reduced-motion:reduce){.entry-action,.entry-card,.entry-card-top>svg,.entry-action>svg{transition:none}.boot-track:after{animation:none;width:100%}}
     </style>
   </head>
@@ -97,8 +115,28 @@
     <div id="root" class="flex min-h-svh flex-col">
       <div class="entry">
         <header class="entry-header">
-          <div class="entry-brand"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1H5C12 1 11 10 18 10H23V14H18C9 14 9 5 5 5H1ZM1 10H23V14H1ZM1 19H5C9 19 9 10 18 10H23V14H18C11 14 12 23 5 23H1Z"/></svg>CoPay x402</div>
-          <span class="entry-label">Data carpooling for AI agents</span>
+          <div class="entry-brand"><svg width="32" height="32" viewBox="180 182 890 890" aria-hidden="true"><path fill="currentColor" d="M231 283H515L790 559H1033V706H809L544 971H217L317 818H497L706 642L501 447H350Z M224 557H591L662 638L599 705H332Z"/></svg>CoPay x402</div>
+          <div class="entry-header-tools">
+            <span class="entry-label">Data carpooling for AI agents</span>
+            <div class="entry-environment" id="entry-environment">
+              <button type="button" class="entry-network-trigger" id="entry-network-trigger" aria-label="Network: Mainnet" aria-haspopup="dialog" aria-controls="entry-network-popup" aria-expanded="false" disabled>
+                <span class="entry-network-dot" id="entry-network-dot" data-network="mainnet" aria-hidden="true"></span>
+                <span id="entry-network-label">Mainnet</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="entry-network-popup" id="entry-network-popup" hidden role="dialog" aria-labelledby="entry-network-title" aria-describedby="entry-network-scope">
+                <fieldset class="entry-network-choice">
+                  <legend id="entry-network-title">Network</legend>
+                  <div class="entry-network-options">
+                    <label data-selected="true"><input type="radio" name="entry-network" value="mainnet" checked /><span>Mainnet</span></label>
+                    <label data-selected="false"><input type="radio" name="entry-network" value="testnet" /><span>Testnet</span></label>
+                  </div>
+                </fieldset>
+                <p class="entry-network-payment" id="entry-network-payment" aria-live="polite">You pay on Hedera.</p>
+                <p class="entry-network-scope" id="entry-network-scope">Applies to both entry choices and the site.</p>
+              </div>
+            </div>
+          </div>
         </header>
         <main class="entry-main">
           <h1>One gateway. Two ways in.</h1>
@@ -106,15 +144,9 @@
             <article class="entry-card" aria-labelledby="entry-agents-heading">
               <div class="entry-card-top"><svg width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 4v5M12 4h8M6 10h20v17H6zM2 15v7m28-7v7M11 22h10"/><path class="entry-accent" d="M11 15h2v2h-2zm8 0h2v2h-2z"/></svg><span class="entry-number">01 / Connect</span></div>
               <div><h2 id="entry-agents-heading">For Agents</h2><p>Find APIs, pool requests, and put shared data to work.</p></div>
-              <div class="entry-agent-actions">
-                <a class="entry-action entry-primary-action" href="https://copay-mainnet.akuti.xyz/" aria-describedby="entry-gateway-network"><span><span id="entry-gateway-label">Open mainnet gateway</span><small class="entry-network" id="entry-gateway-network">Hedera / USDC</small></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
-                <div class="entry-environment">
-                  <select id="entry-environment" aria-label="Gateway network"><option value="mainnet" selected>Mainnet</option><option value="testnet">Testnet</option></select>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                </div>
-              </div>
+              <a class="entry-action entry-primary-action" href="https://copay-mainnet.akuti.xyz/" aria-describedby="entry-gateway-network"><span><span id="entry-gateway-label">Open mainnet gateway</span><small class="entry-network" id="entry-gateway-network">Hedera / USDC</small></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
             </article>
-            <a class="entry-card" href="/welcome" aria-labelledby="entry-humans-heading">
+            <a class="entry-card" id="entry-humans-link" href="/welcome?network=mainnet" aria-labelledby="entry-humans-heading">
               <div class="entry-card-top"><svg width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle class="entry-accent" cx="16" cy="9" r="4.5"/><path d="M5 28v-3a14 14 0 0 1 22 0v3M10 28v-5m12 5v-5"/></svg><span class="entry-number">02 / Explore</span></div>
               <div><h2 id="entry-humans-heading">For Humans</h2><p>Explore the idea, compare the economics, and follow the stories.</p></div>
               <div class="entry-action">Explore CoPay <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></div>
@@ -124,7 +156,7 @@
         <footer class="entry-footer"><span>Split the cost / Share the data / Get credits back</span><span>Built for shared API purchases</span></footer>
       </div>
       <div class="boot" role="status" aria-live="polite">
-        <div class="boot-brand"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1H5C12 1 11 10 18 10H23V14H18C9 14 9 5 5 5H1ZM1 10H23V14H1ZM1 19H5C9 19 9 10 18 10H23V14H18C11 14 12 23 5 23H1Z"/></svg>CoPay x402</div>
+        <div class="boot-brand"><svg width="32" height="32" viewBox="180 182 890 890" aria-hidden="true"><path fill="currentColor" d="M231 283H515L790 559H1033V706H809L544 971H217L317 818H497L706 642L501 447H350Z M224 557H591L662 638L599 705H332Z"/></svg>CoPay x402</div>
         <p id="boot-message">Opening CoPay</p>
         <div class="boot-track" aria-hidden="true"></div>
         <p class="boot-error" id="boot-error">The connection was interrupted. <a href="">Try again</a> or <a href="https://copay-mainnet.akuti.xyz/">open the agent gateway</a>.</p>

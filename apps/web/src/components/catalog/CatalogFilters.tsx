@@ -1,13 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import type { CatalogResource } from "@/lib/gateway";
-import { environmentLabel } from "@/lib/gateway-config";
 import { useGatewayEnvironment } from "@/lib/gateway-environment";
-import { EnvironmentChoice } from "./EnvironmentChoice";
 import { NetworkMark } from "./PaymentRouteBadge";
 import { providerNetwork } from "@/lib/provider-network";
 import "@/styles/catalog-filters.css";
-import "@/styles/catalog-environment.css";
 
 export type CatalogFilterState = { categories: string[]; methods: string[]; sources: string[]; networks: string[] };
 export const emptyCatalogFilters: CatalogFilterState = { categories: [], methods: [], sources: [], networks: [] };
@@ -48,7 +45,7 @@ export function CatalogFilters({ resources, value, onChange }: {
     networks.set("unknown", unrecognized ? "Network not identified" : "Network not provided");
   }
   const groups = [
-    { key: "networks", title: "Provider network", options: [...networks].map(([key, label]) => ({ key, label })) },
+    { key: "networks", title: "Provider payment network", options: [...networks].map(([key, label]) => ({ key, label })) },
     { key: "sources", title: "Source", options: Object.entries(sourceLabels).map(([key, label]) => ({ key, label })) },
     { key: "methods", title: "Request method", options: ["GET", "POST"].map(key => ({ key, label: key })) },
     { key: "categories", title: "Category", options: [...new Set(resources.flatMap(resource => resource.tags.length ? resource.tags : ["other"]))].map(key => ({ key, label: categoryLabels[key] ?? key })) },
@@ -74,7 +71,7 @@ export function CatalogFilters({ resources, value, onChange }: {
 
   useEffect(() => {
     if (!open) return;
-    if (focusFirst.current) { root.current?.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.focus(); focusFirst.current = false; }
+    if (focusFirst.current) { root.current?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus(); focusFirst.current = false; }
     let pointerStartedInside = false;
     function outsidePointer(event: PointerEvent) {
       pointerStartedInside = event.target instanceof Node && !!root.current?.contains(event.target);
@@ -114,19 +111,18 @@ export function CatalogFilters({ resources, value, onChange }: {
     <button ref={trigger} className="catalog-filter-trigger" type="button" aria-expanded={open} aria-controls={`${id}-filters`} onClick={() => setOpen(current => !current)} onKeyDown={event => {
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        if (open) root.current?.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.focus();
+        if (open) root.current?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus();
         else { focusFirst.current = true; setOpen(true); }
       }
     }}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21M8 3V9M16 9V15M10 15V21" /></svg>
       <span>Filters</span>{count > 0 && <span className="catalog-filter-count" aria-label={`${count} active filters`}>{count}</span>}
-      <span className="catalog-filter-environment"><span className="catalog-environment-dot" data-network={environment} />{environmentLabel(environment)}</span>
       <Icon name="chevron-down" size={20} className="catalog-filter-chevron" />
     </button>
     {open && <div id={`${id}-filters`} className="catalog-filter-popup" role="region" aria-label="Filter APIs" data-placement={placement.above ? "above" : "below"} style={{ maxHeight: placement.height }} data-lenis-prevent>
       <div className="catalog-filter-heading"><span>Filter APIs</span><button type="button" onClick={() => onChange(emptyCatalogFilters)} disabled={!count}>Clear all</button></div>
-      <EnvironmentChoice />
       {groups.map(group => <fieldset key={group.key}><legend>{group.title}</legend>
+        {group.key === "networks" && <p className="catalog-filter-help">Where CoPay pays providers. You pay CoPay on {environment === "mainnet" ? "Hedera" : "Hedera or Tachi"}.</p>}
         {group.options.map(option => <label className="catalog-filter-option" key={option.key}>
           <input type="checkbox" checked={value[group.key].includes(option.key)} onChange={() => toggle(group.key, option.key)} />
           {group.key === "networks" && option.key !== "none" && <NetworkMark network={option.key} />}

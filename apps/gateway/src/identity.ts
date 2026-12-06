@@ -142,4 +142,4 @@ export function agentRegistration(i: RegistrationInput) {
 }
 
 /** A plain mark for registries and wallets that show the agent's image. */
-export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#111"/><circle cx="26" cy="32" r="13" fill="none" stroke="#fff" stroke-width="5"/><circle cx="38" cy="32" r="13" fill="none" stroke="#fff" stroke-width="5"/></svg>`;
+export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="180 182 890 890"><rect x="180" y="182" width="890" height="890" rx="195" fill="#111"/><path fill="#fff" d="M231 283H515L790 559H1033V706H809L544 971H217L317 818H497L706 642L501 447H350Z M224 557H591L662 638L599 705H332Z"/></svg>`;

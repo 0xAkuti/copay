@@ -77,17 +77,17 @@ export default function Presentation({ onClose }: { onClose: () => void }) {
       ref={dialogRef}
       id="copay-presentation"
       className="presentation-dialog"
-      aria-label="CoPay presentation"
+      aria-label="CoPay slides"
       data-lenis-prevent
       onKeyDown={handleKeys}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
     >
       <div className="presentation-shell">
         <header className="presentation-topbar">
-          <div className="presentation-brand"><Mark size={24} /><strong>CoPay</strong><span>/ Presentation</span></div>
+          <div className="presentation-brand"><Mark size={24} /><strong>CoPay</strong><span>/ Slides</span></div>
           <span className="presentation-keyboard-hint">← / → to navigate</span>
           <a className="presentation-agent-link" href={`${gateway}/`} title={`${environmentLabel(environment)} agent gateway`} target="_blank" rel="noopener noreferrer">For Agents <Icon name="external" size={20} /></a>
-          <button ref={closeRef} type="button" className="presentation-close" aria-label="Close presentation" title="Close presentation (Esc)" onClick={onClose}>
+          <button ref={closeRef} type="button" className="presentation-close" aria-label="Close slides" title="Close slides (Esc)" onClick={onClose}>
             <span>Close</span><Icon name="close" />
           </button>
         </header>

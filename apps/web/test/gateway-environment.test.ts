@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GATEWAYS, environmentPath, isGatewayEnvironment } from "../src/lib/gateway-config";
 import { gatewayJson, integrationPrompt, resourceUrl, type CatalogResource } from "../src/lib/gateway";
+import { readGatewayPreference, saveGatewayPreference } from "../src/lib/gateway-preference";
 
 const resource: CatalogResource = {
   id: "shared-report",
@@ -21,6 +22,31 @@ const resource: CatalogResource = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("gateway environment isolation", () => {
+  it("shares entry and site preferences while giving explicit URLs priority", () => {
+    const storage = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+    });
+    expect(readGatewayPreference()).toBe("mainnet");
+    saveGatewayPreference("testnet");
+    expect(readGatewayPreference()).toBe("testnet");
+    expect(readGatewayPreference("?network=mainnet&view=activity")).toBe("mainnet");
+    expect(readGatewayPreference("?network=invalid")).toBe("testnet");
+  });
+
+  it("works with blocked browser storage and rejects invalid stored environments", () => {
+    vi.stubGlobal("localStorage", { getItem: () => "dev" });
+    expect(readGatewayPreference()).toBe("mainnet");
+    vi.stubGlobal("localStorage", {
+      getItem: () => { throw new Error("Storage blocked"); },
+      setItem: () => { throw new Error("Storage blocked"); },
+    });
+    expect(readGatewayPreference()).toBe("mainnet");
+    expect(readGatewayPreference("?network=testnet")).toBe("testnet");
+    expect(() => saveGatewayPreference("testnet")).not.toThrow();
+  });
+
   it("accepts only the two configured environment names", () => {
     expect(isGatewayEnvironment("mainnet")).toBe(true);
     expect(isGatewayEnvironment("testnet")).toBe(true);

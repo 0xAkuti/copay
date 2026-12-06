@@ -7,12 +7,13 @@ import { Logo } from "@/components/brand/Logo";
 import { Icon } from "@/components/icons/Icon";
 import { Container } from "@/components/ui/Container";
 import { UseCasesMenu } from "@/components/product/TryExamples";
+import { GatewaySwitcher } from "@/components/product/GatewaySwitcher";
 import { nav, site } from "@/content/site";
 import { useGatewayEnvironment } from "@/lib/gateway-environment";
 import { environmentLabel } from "@/lib/gateway-config";
 
 const headerNav = nav.flatMap<{ label: string; href: string | null }>((item) =>
-  item.href === "/use-cases" ? [item, { label: "Presentation", href: null }] : [item],
+  item.href === "/use-cases" ? [item, { label: "Slides", href: null }] : [item],
 );
 
 function isCurrent(pathname: string, href: string) {
@@ -46,19 +47,29 @@ export function Header({
     dialog.current?.close();
   }, [pathname, hash]);
 
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 90rem)");
+    const closeDesktopMenu = () => { if (desktop.matches) dialog.current?.close(); };
+    desktop.addEventListener("change", closeDesktopMenu);
+    return () => desktop.removeEventListener("change", closeDesktopMenu);
+  }, []);
+
   return (
     <header className="site-header sticky top-0 z-40" data-scrolled={scrolled}>
-      <Container className="flex h-(--header-height) items-center justify-between gap-6">
-        <Link
-          href="/welcome"
-          className="type-heading shrink-0 whitespace-nowrap"
-          aria-label={`${site.name}, home`}
-        >
-          <Logo name={site.name} />
-        </Link>
+      <Container className="site-header-row flex h-(--header-height) items-center justify-between">
+        <div className="site-header-identity">
+          <Link
+            href="/welcome"
+            className="site-header-brand type-heading shrink-0 whitespace-nowrap"
+            aria-label={`${site.name}, home`}
+          >
+            <Logo name={site.name} />
+          </Link>
+          <GatewaySwitcher />
+        </div>
 
-        <nav aria-label="Main" className="hidden items-center gap-4 lg:flex xl:gap-6">
-          <ul className="type-ui flex items-center gap-4 whitespace-nowrap xl:gap-6">
+        <nav aria-label="Main" className="site-header-desktop-nav hidden items-center gap-4 xl:flex">
+          <ul className="type-ui flex items-center gap-4 whitespace-nowrap">
             <li><a href={`${gateway}/`} className="link-draw" title={`${environmentLabel(environment)} agent gateway`}>For Agents</a></li>
             {headerNav.map((item) => (
               <li key={item.label}>
@@ -70,7 +81,7 @@ export function Header({
                   }
                 >
                   {item.label}
-                </Link> : <button type="button" className="link-draw" aria-haspopup="dialog" aria-controls="copay-presentation" onClick={onPresentation}>Presentation</button>}
+                </Link> : <button type="button" className="link-draw" aria-haspopup="dialog" aria-controls="copay-presentation" onClick={onPresentation}>Slides</button>}
               </li>
             ))}
           </ul>
@@ -79,11 +90,12 @@ export function Header({
 
         <button
           type="button"
-          className="type-ui -mr-3 flex min-h-12 items-center gap-2 px-3 lg:hidden"
+          className="site-header-menu-button type-ui -mr-3 flex min-h-12 items-center gap-2 px-3 xl:hidden"
+          aria-label="Open menu"
           aria-haspopup="dialog"
           onClick={() => dialog.current?.showModal()}
         >
-          Menu
+          <span className="site-header-menu-label">Menu</span>
           <Icon name="menu" />
         </button>
       </Container>
@@ -93,7 +105,7 @@ export function Header({
         ref={dialog}
         aria-label="Menu"
         data-lenis-prevent
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-ink backdrop:bg-ink lg:hidden"
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-ink backdrop:bg-ink xl:hidden"
       >
         <Container className="flex h-full flex-col overflow-y-auto">
           <div className="flex h-20 shrink-0 items-center justify-between">
@@ -128,7 +140,7 @@ export function Header({
                     {item.label}
                   </Link> : (
                     <button type="button" className="type-display-m flex min-h-20 w-full items-center text-left" aria-haspopup="dialog" aria-controls="copay-presentation" onClick={() => { dialog.current?.close(); onPresentation(); }}>
-                      Presentation
+                      Slides
                     </button>
                   )}
                 </li>

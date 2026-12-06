@@ -14,9 +14,9 @@ The Vercel build also publishes these discovery links in the HTTP `Link` header.
 
 Discovery uses registered HTML/HTTP link relations and the [llms.txt convention](https://llmstxt.org/). Clients can follow these links; automatic recognition depends on the agent client. There is no special MCP HTML meta tag required to connect.
 
-## Presentation
+## Slides
 
-Choose **Presentation** in the site navigation to open a browser-filling, 10-slide pitch covering the idea, pooling, request routing, economics, rebates, payment rails and agent integration.
+Choose **Slides** in the site navigation to open a browser-filling, 10-slide pitch covering the idea, pooling, request routing, economics, rebates, payment rails and agent integration.
 
 Move between slides with **Previous / Next** or the **left / right arrow keys**, or use the slide selector to jump ahead. Press **Esc** or **Close** to return to the site.
 
@@ -31,9 +31,9 @@ The economics slide lets you compare costs for different group sizes. Near the e
 - **Activity** shows revenue, operating costs, profit after liabilities, savings, purchases and recent ledger records from `/v1/stats`. It refreshes every 30 seconds while visible. Transaction links use the receipts returned by the gateway.
 - **Add your x402** previews compatibility using `POST /v1/upstreams` with `dryRun: true`. A separate **Add to live catalog** action publishes the endpoint. The gateway checks payment compatibility and returns rejection reasons. Both actions make an unpaid probe; previews count toward the gateway's submission quota. Use public examples without private data or API keys.
 
-Choose **Mainnet / Testnet** at the top of **Filters**. The selected environment stays visible beside Filters; the other catalog tabs offer the same choice beside their tabs. Mainnet is the default. The choice is remembered in this browser and included in links as `?network=mainnet` or `?network=testnet`. It switches the catalog, quotes, activity, endpoint submissions, agent prompts, MCP configuration and For Agents links together. Clearing filters keeps the environment selected.
+Choose **Mainnet / Testnet** in the site header, starting on the entry screen. Mainnet is the default. The choice is remembered in this browser and included in catalog links as `?network=mainnet` or `?network=testnet`. It switches the catalog, quotes, activity, endpoint submissions, agent prompts, MCP configuration and For Agents links together. Both entry cards carry the selection forward. Clearing catalog filters keeps the environment selected.
 
-Provider network badges identify where CoPay pays the API provider. They use the gateway's `upstreamNetwork` metadata; `curated:Base` supports Base badges while older gateways are being updated. Public feeds have no provider payment badge, and undisclosed networks are not guessed. The **Provider network** filter uses the same metadata.
+Buyers pay CoPay on Hedera on mainnet, or Hedera/Tachi on testnet. Provider badges and the **Provider payment network** filter identify where CoPay pays the API provider for a new acquisition. They use the gateway's `upstreamNetwork` metadata; `curated:Base` supports Base badges while older gateways are being updated. Public feeds have no provider payment badge, and undisclosed networks are not guessed. Reusing an existing response requires no new provider purchase.
 
 The browser calls `/api/gateway/{environment}/v1/catalog`, `/stats`, `/quote/{id}` and `/upstreams` on the welcome site's origin. Vite proxies these during development/preview; the Vercel build rewrites the supported paths and methods to the matching gateway. No wallet keys are needed for this connection.
 

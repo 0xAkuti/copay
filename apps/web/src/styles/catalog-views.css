@@ -27,7 +27,8 @@
 
 .catalog-page .catalog-listings-table { margin-top: 0; }
 .catalog-table { border-collapse: separate; border-spacing: 0; font: 400 13px/1.5 var(--font-archivo),sans-serif; min-width: 960px; table-layout: fixed; text-align: left; width: 100%; }
-.catalog-table th,.catalog-table td { border-bottom: 1px solid var(--nf-line-soft); padding: 18px 14px; vertical-align: middle; }
+.catalog-table th,.catalog-table td { border: 0; padding: 18px 14px; vertical-align: middle; }
+.catalog-table tbody th,.catalog-table tbody td { border-top: 1px solid var(--nf-line-soft); }
 .catalog-table thead th { color: var(--nf-ink-muted); font-size: 12px; font-weight: 500; line-height: 1.5; padding-block: 10px; white-space: normal; }
 .catalog-table thead th:nth-child(1) { width: 42%; }
 .catalog-table thead th:nth-child(2) { width: 15%; }
@@ -41,7 +42,6 @@
 .catalog-table .catalog-activity-number .activity-sort-button { justify-content: flex-end; }
 .catalog-table tbody tr { cursor: pointer; }
 .catalog-table tbody tr:hover,.catalog-table tbody tr:focus-within { background: var(--nf-surface); }
-.catalog-table tbody tr:last-child>* { border-bottom: 0; }
 .catalog-table tbody th { font-weight: 400; }
 .catalog-table-title { display: block; font-size: 15px; font-weight: 500; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .catalog-table-description { color: var(--nf-ink-muted); display: -webkit-box; font-size: 12px; font-weight: 400; line-height: 1.5; margin-top: 5px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -56,4 +56,11 @@
   .catalog-results-row .catalog-results-meta { flex-basis: 100%; min-width: 0; }
   .catalog-view-toggle { align-self: flex-start; }
   .catalog-view-toggle button { font-size: 12px; gap: 6px; padding-inline: 10px; }
+  .catalog-toolbar .catalog-view-label { display: none; }
+  .catalog-toolbar .catalog-view-toggle button { min-width: 40px; padding-inline: 8px; }
+  .catalog-page .catalog-toolbar .catalog-toolbar-icon { flex-basis: 44px; min-width: 44px; width: 44px; }
+}
+@media (max-width:380px) {
+  .catalog-toolbar .catalog-view-toggle { flex: 1; }
+  .catalog-toolbar .catalog-view-toggle button { flex: 1; }
 }

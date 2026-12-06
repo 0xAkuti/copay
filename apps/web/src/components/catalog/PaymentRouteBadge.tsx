@@ -25,8 +25,8 @@ export function PaymentRouteBadge({ resource }: { resource: CatalogResource }) {
   const network = providerNetwork(resource);
   if (!network || network.key === "unknown") return null;
 
-  return <span className="catalog-payment-route">
+  return <span className="catalog-payment-route" title="CoPay pays the provider only when acquiring a new response.">
     <NetworkMark network={network.key} />
-    <span>Provider on {network.label}</span>
+    <span>CoPay pays provider on {network.label}</span>
   </span>;
 }
