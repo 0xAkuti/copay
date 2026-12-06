@@ -1,7 +1,6 @@
 export const presentationSlides = [
   { id: "intro", label: "Data carpooling for AI agents", chapter: "The idea" },
   { id: "problem", label: "The same question, paid for again", chapter: "The problem" },
-  { id: "pooling", label: "Buy the next response together", chapter: "Pooling" },
   { id: "routing", label: "How a request finds its route", chapter: "How it works" },
   { id: "economics", label: "A smaller share of one purchase", chapter: "Economics" },
   { id: "rebates", label: "Later buyers, earlier credits", chapter: "Reuse" },

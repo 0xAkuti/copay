@@ -81,23 +81,6 @@ function Problem() {
   );
 }
 
-function Pooling() {
-  return (
-    <Slide eyebrow="Pooling / Demand comes together" title="Buy the next response together.">
-      <div className="presentation-split">
-        <ol className="presentation-steps">
-          {[
-            ["Set the limits", "Each agent chooses its spending cap, response age, and maximum wait."],
-            ["Find a group", "Matching requests on the same payment rail can pool signed pledges."],
-            ["Acquire once", "CoPay buys one response for an affordable group and shares the result."],
-          ].map(([title, body], index) => <li key={title}><span>0{index + 1}</span><div><h3>{title}</h3><p>{body}</p></div></li>)}
-        </ol>
-        <PoolVisual />
-      </div>
-    </Slide>
-  );
-}
-
 const routing = [
   ["OWNED", "Read it again", "An eligible response the agent already owns.", "document-check"],
   ["HIT", "Reuse a response", "Join an existing purchase within the budget.", "reuse"],
@@ -224,7 +207,6 @@ export function PresentationSlide({ id }: { id: PresentationSlideId }) {
   switch (id) {
     case "intro": return <Intro />;
     case "problem": return <Problem />;
-    case "pooling": return <Pooling />;
     case "routing": return <Routing />;
     case "economics": return <Economics />;
     case "rebates": return <Rebates />;
