@@ -8,7 +8,8 @@ import { ActivityTransport, ASSET, GATEWAY, NETWORK, RunJournal, confirmSettleme
 const payTo = "0.0.1234";
 const step = (id = "a", expected: Step["expected"] = "BUY_NOW"): Step => ({ id, url: `${GATEWAY}/v1/r/example?pair=HBAR-USDC`, expected, maxAge: expected === "BUY_NOW" ? 0 : 600, buyer: "ALICE" });
 function headers(s: Step, paid = false) {
-  return { "CoPay-Rail": "hedera", "CoPay-Max-Wait": "0", "CoPay-Max-Age": String(s.maxAge), "CoPay-Max-Price": s.expected === "OWNED" ? "0" : "0.02", ...(paid ? { "payment-signature": "dummy-signature" } : {}) };
+  const payload = Buffer.from(JSON.stringify({ accepted: { scheme: "exact", network: NETWORK, asset: ASSET, amount: "20000", payTo } })).toString("base64");
+  return { "CoPay-Rail": "hedera", "CoPay-Max-Wait": "0", "CoPay-Max-Age": String(s.maxAge), "CoPay-Max-Price": s.expected === "OWNED" ? "0" : "0.02", ...(paid ? { "payment-signature": payload } : {}) };
 }
 function offer(overrides: Record<string, unknown> = {}, expected: Step["expected"] = "BUY_NOW") {
   return { accepts: [{ scheme: "exact", network: NETWORK, asset: ASSET, amount: "20000", payTo, ...overrides }], extensions: { copay: { decisions: { hedera: { decision: expected } } } } };
@@ -70,6 +71,7 @@ test("intent and payment submission are journaled before transport; SDK retries 
   await transport.begin(s);
   await transport.fetch(s.url, { headers: headers(s) });
   await transport.fetch(s.url, { headers: headers(s, true) });
+  assert.equal(transport.paymentAtomic, 20_000n);
   await assert.rejects(() => transport.fetch(s.url, { headers: headers(s, true) }), /retries/);
   assert.deepEqual(events, ["intent:", "submitting:false", "fetch", "submitting:true", "fetch"]);
 });
@@ -110,4 +112,52 @@ test("wrong asset, network, payee, cap, or changed decision is rejected before s
   const changed = new ActivityTransport(payTo, async () => {}, async () => Response.json(offer(), { status: 402 }));
   await changed.begin(bob);
   await assert.rejects(() => changed.fetch(bob.url, { headers: headers(bob) }), /Decision changed/);
+});
+
+test("Bob rejects another purchase or missing purchase metadata before returning a signing challenge", async () => {
+  const purchaseId = `0x${"a".repeat(64)}`;
+  const bob = { ...step("bob", "HIT"), purchaseId };
+  for (const purchase of [undefined, { id: `0x${"b".repeat(64)}` }]) {
+    let signed = 0;
+    const transport = new ActivityTransport(payTo, async () => {}, async input => {
+      if (new Request(input).headers.has("payment-signature")) signed++;
+      const challenge = offer({}, "HIT");
+      return Response.json({ ...challenge, extensions: { copay: { decisions: { hedera: { decision: "HIT", purchase } } } } }, { status: 402 });
+    });
+    await transport.begin(bob);
+    await assert.rejects(() => transport.fetch(bob.url, { headers: headers(bob) }), /purchase|object/);
+    assert.equal(signed, 0);
+  }
+  const accepted = new ActivityTransport(payTo, async () => {}, async () => Response.json({ ...offer({}, "HIT"), extensions: { copay: { decisions: { hedera: { decision: "HIT", purchase: { id: purchaseId } } } } } }, { status: 402 }));
+  await accepted.begin(bob);
+  assert.equal((await accepted.fetch(bob.url, { headers: headers(bob) })).status, 402);
+});
+
+test("a role's two-call cap also reserves credit-covered calls and does not block free owned checks", async () => {
+  const transport = new ActivityTransport(payTo, async () => {}, async () => Response.json({}), 2);
+  for (let n = 0; n < 2; n++) {
+    const s = step(String(n));
+    await transport.begin(s);
+    await transport.fetch(s.url, { headers: headers(s) });
+    transport.end();
+  }
+  await assert.rejects(() => transport.begin(step("third")), /budget exhausted/);
+  const owned = step("owned", "OWNED");
+  await transport.begin(owned);
+  assert.equal((await transport.fetch(owned.url, { headers: headers(owned) })).status, 200);
+  for (const cap of [0, 5, 1.5]) assert.throws(() => new ActivityTransport(payTo, async () => {}, fetch, cap));
+});
+
+test("the signed payment must match the validated native USDC offer", async () => {
+  for (const changed of [{ amount: "20001" }, { payTo: "0.0.5678" }, { asset: "0.0.1" }]) {
+    let calls = 0;
+    const transport = new ActivityTransport(payTo, async () => {}, async () => { calls++; return Response.json(offer(), { status: 402 }); });
+    const s = step();
+    await transport.begin(s);
+    await transport.fetch(s.url, { headers: headers(s) });
+    const payload = Buffer.from(JSON.stringify({ accepted: { scheme: "exact", network: NETWORK, asset: ASSET, amount: "20000", payTo, ...changed } })).toString("base64");
+    await assert.rejects(() => transport.fetch(s.url, { headers: { ...headers(s), "payment-signature": payload } }), /does not match/);
+    assert.equal(calls, 1);
+    assert.equal(transport.paymentAtomic, 0n);
+  }
 });

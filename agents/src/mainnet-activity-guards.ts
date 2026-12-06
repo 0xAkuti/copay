@@ -65,29 +65,32 @@ export class RunJournal {
   async close() { await this.file.close(); }
 }
 
-export type Step = { id: string; url: string; expected: "BUY_NOW" | "HIT" | "OWNED"; maxAge: number; buyer: string };
+export type Step = { id: string; url: string; expected: "BUY_NOW" | "HIT" | "OWNED"; maxAge: number; buyer: string; purchaseId?: string };
 type RecordEvent = (entry: Record<string, unknown>) => Promise<void>;
 
 /** One unsigned request and at most one signed payment per explicitly journaled step. */
 export class ActivityTransport {
-  private active?: Step & { requests: number; payments: number };
+  private active?: Step & { requests: number; payments: number; offeredAmounts: string[]; paymentAtomic: bigint };
   private paidCalls = 0;
   private seen = new Set<string>();
-  constructor(private payTo: string, private record: RecordEvent, private send: typeof fetch = fetch) {}
+  constructor(private payTo: string, private record: RecordEvent, private send: typeof fetch = fetch, private maxPaidCalls = MAX_CALLS) {
+    ensure(Number.isInteger(maxPaidCalls) && maxPaidCalls > 0 && maxPaidCalls <= MAX_CALLS, "Invalid paid-call budget.");
+  }
 
   async begin(step: Step) {
     ensure(!this.active && !this.seen.has(step.id), "Step already submitted or still active.");
     ensure(new URL(step.url).origin === GATEWAY && new URL(step.url).pathname.startsWith("/v1/r/"), "Unexpected resource URL.");
     if (step.expected !== "OWNED") {
-      ensure(this.paidCalls < MAX_CALLS && BigInt(this.paidCalls + 1) * PER_CALL <= MAX_RUN, "Run budget exhausted.");
+      ensure(this.paidCalls < this.maxPaidCalls && BigInt(this.paidCalls + 1) * PER_CALL <= MAX_RUN, "Run budget exhausted.");
       this.paidCalls++;
     }
     this.seen.add(step.id);
     await this.record({ event: "intent", ...step, maxPriceUsd: step.expected === "OWNED" ? "0" : PER_CALL_USD, reservedUsd: String(this.paidCalls * 0.02) });
-    this.active = { ...step, requests: 0, payments: 0 };
+    this.active = { ...step, requests: 0, payments: 0, offeredAmounts: [], paymentAtomic: 0n };
   }
   end() { this.active = undefined; }
   get paymentSubmitted() { return (this.active?.payments ?? 0) > 0; }
+  get paymentAtomic() { return this.active?.paymentAtomic ?? 0n; }
 
   readonly fetch: typeof fetch = async (input, init) => {
     const req = new Request(input, init);
@@ -103,10 +106,17 @@ export class ActivityTransport {
       ensure(req.headers.get("copay-max-price") === (step.expected === "OWNED" ? "0" : PER_CALL_USD), "Request price cap missing or changed.");
       if (signed) {
         ensure(step.expected !== "OWNED" && step.requests === 1 && step.payments === 0, "Payment retries and paid OWNED checks are disabled.");
+        let payload: Record<string, unknown>;
+        try { payload = object(JSON.parse(Buffer.from(req.headers.get("payment-signature") ?? req.headers.get("x-payment")!, "base64").toString("utf8"))); }
+        catch { throw new ActivityError("Cannot verify signed payment metadata."); }
+        const accepted = object(payload.accepted);
+        ensure(accepted.scheme === "exact" && accepted.network === NETWORK && accepted.asset === ASSET && accepted.payTo === this.payTo &&
+          typeof accepted.amount === "string" && step.offeredAmounts.includes(accepted.amount), "Signed payment does not match the checked offer.");
+        step.paymentAtomic = BigInt(accepted.amount);
         step.payments++;
       } else ensure(step.requests === 0, "Request retries are disabled.");
       step.requests++;
-      await this.record({ event: "submitting", step: step.id, payment: signed });
+      await this.record({ event: "submitting", step: step.id, payment: signed, ...(signed ? { paymentAtomic: step.paymentAtomic.toString() } : {}) });
     } else {
       ensure(!signed && (url.pathname === "/" || url.pathname === "/v1/catalog" || url.pathname === "/v1/stats" || /^\/v1\/(quote|account)\/[^/]+$/.test(url.pathname)), "Endpoint not permitted by this runner.");
     }
@@ -123,7 +133,12 @@ export class ActivityTransport {
         ensure(typeof a.amount === "string" && /^\d+$/.test(a.amount) && BigInt(a.amount) <= PER_CALL, "Payment exceeds the per-call cap.");
       }
       const decisions = object(object(object(offer.extensions).copay).decisions);
-      ensure(object(decisions.hedera).decision === this.active?.expected, "Decision changed; refusing an unexpected purchase.");
+      const decision = object(decisions.hedera);
+      ensure(decision.decision === this.active?.expected, "Decision changed; refusing an unexpected purchase.");
+      if (this.active?.purchaseId) {
+        ensure(object(decision.purchase).id === this.active.purchaseId, "Shared purchase changed; refusing payment for a different response.");
+      }
+      this.active!.offeredAmounts = accepts.map(item => object(item).amount as string);
     }
     return response;
   };
