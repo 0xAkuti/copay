@@ -92,7 +92,7 @@ describe("gateway over x402 (Tachi stand-in, standard x402 EVM client)", () => {
     h.up.fail = true;
     const before = await h.bal(h.A.erin!);
     const r = await payer(h.A.erin!)(`${BASE}/v1/r/btc-risk?asset=SOL`).finally(() => (h.up.fail = false));
-    expect(r.status).toBe(502);
+    expect(r.status).toBe(503);
     expect(((await r.json()) as { charged: boolean }).charged).toBe(false);
     expect(await h.bal(h.A.erin!)).toBe(before);
   });
@@ -193,7 +193,7 @@ describe("gateway over x402 (Tachi stand-in, standard x402 EVM client)", () => {
     h.up.fail = true;
     const calls = h.up.calls;
     try {
-      for (const a of ["F1", "F2", "F3"]) expect((await payer(h.A.erin!)(`${BASE}/v1/r/btc-risk?asset=${a}`)).status).toBe(502);
+      for (const a of ["F1", "F2", "F3"]) expect((await payer(h.A.erin!)(`${BASE}/v1/r/btc-risk?asset=${a}`)).status).toBe(503);
       const r = await h.gw.app.request(`${BASE}/v1/r/btc-risk?asset=F4`);
       expect(r.status).toBe(503);
       expect(await r.json()).toMatchObject({ error: "upstream_unavailable", charged: false });

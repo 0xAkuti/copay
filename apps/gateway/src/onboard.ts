@@ -79,7 +79,7 @@ export function mountOnboarding(
       try {
         return c.json({ rail: c.req.param("rail"), ...(await x.r.prepare(owner)) });
       } catch (e) {
-        return c.json({ error: badInput(e) ? "cannot_onboard" : "onboarding_unavailable", reason: (e as Error).message }, badInput(e) ? 400 : 502);
+        return c.json({ error: badInput(e) ? "cannot_onboard" : "onboarding_unavailable", reason: (e as Error).message }, badInput(e) ? 400 : 503);
       }
     }
     const [nonce, balance, allowance] = await Promise.all([read(x.s, "nonces", [owner]), read(x.s, "balanceOf", [owner]), read(x.s, "allowance", [owner, x.s.rail.settlement])]);
@@ -133,7 +133,7 @@ export function mountOnboarding(
         recent.delete(`${railId}:${owner}`);
         used.splice(used.lastIndexOf(o.now()), 1);
         if (badInput(e)) return c.json({ error: "invalid_transaction", reason: (e as Error).message }, 400);
-        return c.json({ error: "onboarding_failed", reason: (e as Error).message }, 502);
+        return c.json({ error: "onboarding_failed", reason: (e as Error).message }, 503);
       }
     }
     const deadline = BigInt(body.deadline!);
@@ -158,7 +158,7 @@ export function mountOnboarding(
     } catch (e) {
       recent.delete(`${railId}:${owner}`);
       used.splice(used.lastIndexOf(o.now()), 1);
-      return c.json({ error: "onboarding_failed", reason: (e as Error).message, txs }, 502);
+      return c.json({ error: "onboarding_failed", reason: (e as Error).message, txs }, 503);
     }
     o.log("onboarded", { rail: railId, agent: owner, ...txs });
     return c.json({ ok: true, txs, explorer: t.explorerTx ? Object.fromEntries(Object.entries(txs).map(([k, h]) => [k, t.explorerTx!(h as Hex)])) : undefined });

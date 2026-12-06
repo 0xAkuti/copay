@@ -552,7 +552,8 @@ export function createGateway(d: GatewayDeps) {
       } catch (e) {
         if (e instanceof BudgetExceeded) return json(c, 503, { error: "daily_budget_reached", reason: e.message, charged: false, retryAfterSeconds: 3600 });
         log("upstream_failed", { resource: r.id, error: (e as Error).message });
-        return json(c, 502, { error: "upstream_failed", reason: (e as Error).message, upstreamStatus: e instanceof UpstreamError ? e.status : undefined, charged: false });
+        // 503, not 502: Cloudflare replaces an origin's 502/504 body with its own HTML page, and agents need this JSON.
+        return json(c, 503, { error: "upstream_failed", reason: (e as Error).message, upstreamStatus: e instanceof UpstreamError ? e.status : undefined, charged: false });
       }
       const settled = await settleIfPaid(rail, pay);
       if (!settled.ok) return json(c, 402, { error: "settlement_failed", reason: settled.reason });
@@ -642,7 +643,7 @@ export function createGateway(d: GatewayDeps) {
     }
     if (outcome.status === "hit_available") return hitOffer(c, r, prep, rail, agent, o.maxAgeMs);
     if (outcome.status === "expired") return json(c, 408, { error: "pool_not_formed", charged: false, pledgeId: pledge.id });
-    return json(c, 502, { error: "pool_failed", reason: outcome.reason, charged: false });
+    return json(c, 503, { error: "pool_failed", reason: outcome.reason, charged: false });
   }
 
   function resolvePledge(id: string, outcome: PledgeOutcome) {
@@ -818,7 +819,7 @@ export function createGateway(d: GatewayDeps) {
       return json(c, 200, { paidUsd: formatUsd(amount), tx, explorer: rail.explorerTx(tx) });
     } catch (e) {
       log("withdraw_failed", { rail: rail.id, agent, error: (e as Error).message });
-      return json(c, 502, { error: "withdraw_failed", reason: (e as Error).message, credited: true });
+      return json(c, 503, { error: "withdraw_failed", reason: (e as Error).message, credited: true });
     } finally {
       withdrawing.delete(lock);
     }

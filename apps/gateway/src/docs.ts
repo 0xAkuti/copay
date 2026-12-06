@@ -85,7 +85,7 @@ need is a wallet your x402 client can sign with.
    - (\`OWNED\`: you already paid for a fresh-enough copy; with signed requests it is served free, no 402.)
 3. Pay the \`exact\` requirement with your x402 client and resend with \`PAYMENT-SIGNATURE\`.
 4. The response is the upstream's response. The \`CoPay-Receipt\` header has the decision, price, data age and
-   settlement tx. If the upstream fails you get \`502\` with \`"charged": false\`.
+   settlement tx. If the upstream fails you get \`503\` with \`"charged": false\`.
 
 Payment rails (choose with \`CoPay-Rail\`, or pay whichever \`accepts\` entry your wallet supports):
 
@@ -167,7 +167,7 @@ export function openapi(d: GatewayDeps): Record<string, unknown> {
       },
       "402": { description: "x402 v2 PaymentRequired. extensions.copay.decisions explains the offer per rail." },
       "408": { description: "Pledge lapsed: the pool did not form in time. Not charged." },
-      "502": { description: "Upstream failed. Not charged." },
+      "503": { description: "Upstream failed, suspended or daily budget reached. Not charged." },
     },
   };
   return {

@@ -89,7 +89,7 @@ describe("@copay/sdk against the gateway", () => {
     await h.gw.runPools();
     const [f, b, c] = await Promise.all(p);
     expect(b!.ok).toBe(false);
-    expect(b!.status).toBe(502);
+    expect(b!.status).toBe(503);
     for (const r of [f!, c!]) expect(r.receipt).toMatchObject({ decision: "JOIN", groupSize: 2, paidUsd: "0.02875" });
   });
 
