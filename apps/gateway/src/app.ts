@@ -9,10 +9,10 @@ import {
   quoteJoin,
   requestKey,
   usd,
+  Purchase,
   type Decision,
   type Micros,
   type Pledge,
-  type Purchase,
   type Quote,
 } from "@copay/core";
 import {
@@ -34,6 +34,7 @@ import { openapi, skillMd } from "./docs.ts";
 import { mountHostedMcp } from "./mcp.ts";
 import { ICON_SVG, agentRegistration, type RegistrationInput } from "./identity.ts";
 import { buildRequest, PayeeMismatch, UpstreamError, UpstreamInputError, type Catalog, type Resource, type Upstream } from "./upstream.ts";
+import { PurchaseReceiptIndex, ledgerExplorer } from "./activity-receipts.ts";
 
 export interface GatewayDeps {
   engine: CoPayEngine;
@@ -158,6 +159,8 @@ export function createGateway(d: GatewayDeps) {
     d.engine.onPurchase((p) => st.upsertPurchase(p.snapshot()));
     log("store_restored", { path: st.path, ...restored });
   }
+  const purchaseReceipts = new PurchaseReceiptIndex(d.engine.ledger.entries(), d.rails);
+  d.engine.ledger.onRecord(record => purchaseReceipts.add(record));
 
   /** Keep a purchased response until its TTL, plus the grace period requests decided before expiry need. */
   function remember(p: { id: Hex; fetchedAt: number; ttlMs: number }, r: StoredResponse) {
@@ -589,7 +592,7 @@ export function createGateway(d: GatewayDeps) {
       const settled = await settleIfPaid(rail, pay);
       if (!settled.ok) return json(c, 402, { error: "settlement_failed", reason: settled.reason });
       const p = d.engine.commitBuyNow(
-        { agent, rail: rail.id, key: prep.key, cost: up.res.cost, ttlMs: r.ttlMs, fetchedAt: up.fetchedAt, upstreamTx: up.res.tx },
+        { agent, rail: rail.id, key: prep.key, cost: up.res.cost, ttlMs: r.ttlMs, fetchedAt: up.fetchedAt, upstreamTx: up.res.tx, upstreamTxNetwork: up.res.txNetwork },
         { cash: pay.cash, credit: pay.credit, tx: settled.tx },
       );
       remember(p, { resource: r.id, status: up.res.status, contentType: up.res.contentType, body: up.res.body });
@@ -775,7 +778,7 @@ export function createGateway(d: GatewayDeps) {
             const rcpt = await settle(s, keccakId(purchaseIdSeed), pool.key, quote.total * BigInt(members.length), charges);
             // Book exactly the gas share that was charged ({base: 0, perMember: share} reproduces it).
             const gas = { base: 0n, perMember: quote.gas };
-            const p = d.engine.commitGroup({ pool, members, cost: up.cost, ttlMs: first.resource.ttlMs, fetchedAt: now(), upstreamTx: up.tx, settleTx: rcpt.hash, gas });
+            const p = d.engine.commitGroup({ pool, members, cost: up.cost, ttlMs: first.resource.ttlMs, fetchedAt: now(), upstreamTx: up.tx, upstreamTxNetwork: up.txNetwork, settleTx: rcpt.hash, gas });
             remember(p, { resource: first.resource.id, status: up.status, contentType: up.contentType, body: up.body });
             const buyNow = p.cost + feeOf(d.engine, p.cost);
             for (const m of members) {
@@ -864,6 +867,9 @@ export function createGateway(d: GatewayDeps) {
     // The engine holds live purchases only; the store has the lifetime totals.
     const purchases = [...d.engine.purchases.values()];
     const totals = d.store?.purchaseTotals() ?? { purchases: purchases.length, consumers: purchases.reduce((s, p) => s + p.consumers.length, 0) };
+    const history = d.store
+      ? d.store.recentPurchases().map(({ snapshot, resource }) => ({ purchase: Purchase.restore(snapshot), resource }))
+      : purchases.sort((a, b) => b.fetchedAt - a.fetchedAt).slice(0, 15).map(purchase => ({ purchase, resource: responses.resource(purchase.id) }));
     return json(c, 200, {
       audit: d.audit,
       rails: d.rails.all().map((r) => {
@@ -880,24 +886,23 @@ export function createGateway(d: GatewayDeps) {
       consumers: totals.consumers,
       openPools: [...d.engine.pools.values()].map((p) => ({ rail: p.rail, key: p.key, pledges: p.size })),
       savingsUsd: formatUsd(savings.total),
-      recentPurchases: purchases
-        .sort((a, b) => b.fetchedAt - a.fetchedAt)
-        .slice(0, 15)
-        .map((p) => ({
+      recentPurchases: history
+        .map(({ purchase: p, resource }) => ({
           id: p.id,
-          resource: responses.resource(p.id),
+          resource,
           rail: p.rail,
-          ageSeconds: Math.round((now() - p.fetchedAt) / 1000),
+          ageSeconds: Math.max(0, Math.round((now() - p.fetchedAt) / 1000)),
           consumers: p.consumers.length,
           costUsd: formatUsd(p.cost),
           collectedUsd: formatUsd(p.totalNet() + p.totalFees()),
           marginUsd: formatUsd(p.margin()),
+          ...purchaseReceipts.forPurchase(p.id, p.rail),
         })),
       recent: d.engine.ledger
         .entries()
-        .slice(-40)
+        .slice(-100)
         .reverse()
-        .map((e) => ({ ...e, amountUsd: formatUsd(e.amount), explorer: "tx" in e && e.tx ? railsFor(e.rail)[0]?.explorerTx(e.tx) : undefined })),
+        .map((e) => ({ ...e, amountUsd: formatUsd(e.amount), explorer: ledgerExplorer(e, d.rails) })),
     });
   });
 

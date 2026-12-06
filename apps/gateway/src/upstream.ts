@@ -53,6 +53,8 @@ export interface UpstreamResult {
   cost: Micros;
   /** Upstream payment transaction, if any. */
   tx?: string;
+  /** Network reported by the upstream settlement receipt, never inferred from the buyer's rail. */
+  txNetwork?: string;
 }
 
 export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
@@ -142,17 +144,19 @@ export class Upstream {
     if (!res.ok) throw new UpstreamError(`upstream ${res.status}: ${new TextDecoder().decode(body.slice(0, 300))}`, res.status);
     let cost = r.cost;
     let tx: string | undefined;
+    let txNetwork: string | undefined;
     const pr = res.headers.get("payment-response") ?? res.headers.get("x-payment-response");
     if (pr) {
       try {
-        const s = decodePaymentResponseHeader(pr) as { transaction?: string; amount?: string };
-        tx = s.transaction;
+        const s = decodePaymentResponseHeader(pr) as { transaction?: string; network?: string; amount?: string };
+        tx = typeof s.transaction === "string" && s.transaction.trim() ? s.transaction : undefined;
+        if (tx && typeof s.network === "string" && /^[a-z0-9-]+:[a-zA-Z0-9_-]+$/.test(s.network)) txNetwork = s.network;
         if (s.amount) cost = (r.upstreamNetwork && r.upstreamAsset ? this.pay?.usd(r.upstreamNetwork, r.upstreamAsset, BigInt(s.amount)) : BigInt(s.amount)) ?? cost;
       } catch {
         /* keep catalog cost */
       }
     }
-    return { status: res.status, contentType: res.headers.get("content-type") ?? "application/octet-stream", body, cost, tx };
+    return { status: res.status, contentType: res.headers.get("content-type") ?? "application/octet-stream", body, cost, tx, txNetwork };
   }
 }
 

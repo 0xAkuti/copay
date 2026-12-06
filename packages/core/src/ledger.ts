@@ -8,7 +8,7 @@ export type LedgerEntry =
   | { type: "rebate"; rail: RailId; agent: string; amount: Micros; ref: string }
   | { type: "adjustment"; rail: RailId; agent: string; amount: Micros; ref: string; note: string }
   | { type: "payout"; rail: RailId; agent: string; amount: Micros; ref: string; tx?: string }
-  | { type: "cost"; rail: RailId; category: CostCategory; amount: Micros; ref: string; tx?: string; note?: string };
+  | { type: "cost"; rail: RailId; category: CostCategory; amount: Micros; ref: string; tx?: string; txNetwork?: string; note?: string };
 
 export type CostCategory = "upstream" | "inference" | "gas" | "hcs" | "other";
 
