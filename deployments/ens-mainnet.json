@@ -1,0 +1,43 @@
+{
+  "chain": "mainnet",
+  "chainId": 1,
+  "fork": false,
+  "name": "copayagent.eth",
+  "owner": "0x703e31bbf0A2Cc37dCb4aDF65d401707e054C5BD",
+  "expiry": 1801457987,
+  "resolver": "0xb8331f23cD6F35511c64e31cb5Bc6565e8BA1794",
+  "registry": "0x7C7fc4637d8CE0d1EA1e9A1182726e1f125455f5",
+  "instances": {
+    "testnet.copayagent.eth": {
+      "label": "testnet",
+      "gateway": "https://copay.akuti.xyz",
+      "resolver": "0x824c91BD9a78f4b4C8f7A9EfDe7cd9bb25b92d87",
+      "registry": "0x31A456DAF17303a51ee00d46c5449403afE8417B",
+      "operator": "0x5550C07534655Fd3145b947CEcd513d74A159545",
+      "pool": "pool.testnet.copayagent.eth",
+      "fleet": {
+        "resolver": "0x52fD7A907A1205d86275849e4f6D488AC6eA8938",
+        "providers": "0xd84A8676B80105Ae0f2aBA32a17ac20340990Ca4"
+      },
+      "services": {
+        "resolver": "0x2fd0b929d66fa4cda3107b137e9be6246fdc38ab",
+        "url": "https://copay.akuti.xyz/v1/ens/ccip"
+      }
+    }
+  },
+  "lastRun": {
+    "at": "2026-12-06T08:24:52.388Z",
+    "gas": "3826158",
+    "costEth": "0.000390020402729884",
+    "txs": {
+      "deploy providers resolver (testnet)": "0xac05d8a8842b89bdca7b0b6eccc958f57065ead097121842197bf0664b521d25",
+      "deploy providers registry (testnet)": "0xd55d898aaabe27e5ba176dcf926326bd7d6d1408ccd0ded2d1f045bc69e232e8",
+      "register providers.testnet": "0x1769649d5b6dbcbc364fc5e762fd781334f75606ba3ae2b0c2500e3d22e2e8ad",
+      "deploy ccip resolver (testnet)": "0x0ab913270ff7196c96be254649ee2a5e8b3afb5752545c1d364b9d54ff1f549e",
+      "register services.testnet": "0xdfe0bd1f46a9dda8fcca1d284727a905b70b53c780ceeba0fc13411f34526e68",
+      "records providers.testnet": "0x472ce224ad763f74fdc5e21c9b6e4153c9858af0af0255af4680a5e81c1069c5",
+      "records testnet": "0xd46224591e5edd4ccc17d77c592694bdc570ed6b333f444030448c24280f4504",
+      "records pool.testnet": "0x02bdede4aeb98ce1f48c7b53be4c66d9cf265b1e46858197c1f80f8b97a9c64b"
+    }
+  }
+}
