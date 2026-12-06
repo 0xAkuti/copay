@@ -108,8 +108,21 @@ if (agentId === undefined) {
   }
   if (agentId === undefined) throw new Error("no Registered event");
   console.log(`agentId ${agentId}`);
+  // Persist at once: a re-run after a later failure must not register a second agent.
+  writeFileSync(out, `${JSON.stringify({ ...prev, agentId: agentId.toString(), txs }, null, 2)}\n`);
 } else if ((await pub.readContract({ address: N.identity, abi, functionName: "tokenURI", args: [agentId] })) !== agentURI) {
   await send("setAgentURI", "setAgentURI", [agentId, agentURI]);
+}
+
+// Hashio reads from the mirror node, which trails consensus by a few seconds: wait until the entry is visible.
+for (let i = 0; ; i++) {
+  try {
+    await pub.readContract({ address: N.identity, abi, functionName: "ownerOf", args: [agentId] });
+    break;
+  } catch (e) {
+    if (i >= 30) throw e;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
 }
 
 // 3. agentWallet = CoPay's key, proven by its EIP-712 signature.
