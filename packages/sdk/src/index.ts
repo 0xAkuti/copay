@@ -206,11 +206,16 @@ export class CoPay {
   }
 
   /**
-   * One-time, gasless setup for pools on a rail: approve CoPay's settlement contract and let CoPay
-   * submit the approval and pay the gas (EVM: an EIP-2612 permit, and with `faucet` test tokens;
+   * One-time setup for pools on a rail: approve CoPay's settlement contract. Normally gasless: CoPay
+   * submits the approval and pays the gas (EVM: an EIP-2612 permit, and with `faucet` test tokens;
    * Hedera: a native USDC allowance with CoPay as fee payer, signed with `hederaKey`).
+   * On Hedera, `payFee: "self"` submits the allowance from the agent's own account (it pays the ~$0.05
+   * HBAR fee); the default `"auto"` does that only when CoPay declines to pay (`onboarding_not_sponsored`).
    */
-  async onboard(rail: string, opts: { faucet?: boolean } = {}): Promise<{ ok: boolean; txs: Record<string, string>; explorer?: Record<string, string> }> {
+  async onboard(
+    rail: string,
+    opts: { faucet?: boolean; payFee?: "copay" | "self" | "auto" } = {},
+  ): Promise<{ ok: boolean; txs: Record<string, string>; explorer?: Record<string, string>; feePaidBy?: "copay" | "agent" }> {
     const a = this.o.account;
     if (!a) throw new Error("onboarding needs an account");
     const info = await this.getJson<OnboardInfo>(`/v1/onboard/${encodeURIComponent(rail)}?address=${a.address}`);
@@ -225,7 +230,18 @@ export class CoPay {
     if (info.kind === "hedera-allowance") {
       if (BigInt(info.allowance) >= 100_000_000n) return { ok: true, txs: {} };
       if (!this.o.hederaKey) throw new Error("onboarding on Hedera needs the hederaKey option");
+      const network = (info.network ?? hederaNetworkOf(rail)).replace(/^hedera:/, "");
+      if (opts.payFee === "self") return submitHederaAllowance(info, this.o.hederaKey, network);
       body = { address: a.address, transaction: await signHederaAllowance(info, this.o.hederaKey) };
+      const res = await this.f(`${this.url}/v1/onboard/${encodeURIComponent(rail)}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const out = (await parse(res)) as { error?: string };
+      if (res.ok) return { ...(out as { ok: boolean; txs: Record<string, string> }), feePaidBy: "copay" };
+      if (out?.error === "onboarding_not_sponsored" && opts.payFee !== "copay") return submitHederaAllowance(info, this.o.hederaKey, network);
+      throw new CoPayError(`onboarding failed (${res.status})`, res.status, out);
     } else {
       if (BigInt(info.allowance) > 10n ** 30n && !opts.faucet) return { ok: true, txs: {} };
       if (!a.signTypedData) throw new Error("onboarding needs an account that can sign typed data");
@@ -410,6 +426,32 @@ interface HederaAllowanceInfo {
   nodeAccountIds: string[];
   maxTransactionFeeHbar: number;
   allowance: string;
+}
+
+/** Submit the USDC allowance from the agent's own account, which pays the HBAR fee. */
+async function submitHederaAllowance(
+  i: HederaAllowanceInfo,
+  keyHex: string,
+  network: string,
+): Promise<{ ok: boolean; txs: Record<string, string>; explorer: Record<string, string>; feePaidBy: "agent" }> {
+  const h = await import("@hiero-ledger/sdk");
+  const client = (network === "mainnet" ? h.Client.forMainnet() : h.Client.forTestnet()).setOperator(
+    h.AccountId.fromString(i.account),
+    h.PrivateKey.fromStringECDSA(keyHex.replace(/^0x/, "")),
+  );
+  try {
+    // A payer must cover the max fee; an allowance costs ~$0.05, so 2 HBAR is a generous bound.
+    const res = await new h.AccountAllowanceApproveTransaction()
+      .approveTokenAllowance(i.token, i.account, i.spender, BigInt(i.amount))
+      .setMaxTransactionFee(new h.Hbar(Math.min(i.maxTransactionFeeHbar, 2)))
+      .execute(client);
+    const receipt = await res.getReceipt(client);
+    if (receipt.status.toString() !== "SUCCESS") throw new Error(`allowance ${receipt.status.toString()}`);
+    const id = res.transactionId.toString();
+    return { ok: true, txs: { allowance: id }, explorer: { allowance: `https://hashscan.io/${network}/transaction/${id}` }, feePaidBy: "agent" };
+  } finally {
+    client.close();
+  }
 }
 
 /** Sign the USDC allowance CoPay asked for; CoPay is the fee payer and submits it. */
