@@ -31,11 +31,11 @@ export function skillMd(d: GatewayDeps): string {
 ## For API providers: add your endpoint
 
 Sell data over x402 (\`exact\`, ${s.pay.summary()})? List it with CoPay and every agent that uses CoPay can buy it;
-CoPay pays your price for every upstream purchase.${d.ensName ? `
+CoPay pays your price for every upstream purchase.${d.ens ? `
 
 - With your ENS name (\`"ens": "you.eth"\`): its \`agent-endpoint[x402]\` must cover the URL and its \`addr\` for the
   402's network must be your \`payTo\` (Hedera: coin type 3030). Up to $${formatUsd(s.pay.maxCost)} per call, always paid to that address.
-- Without one: up to $${formatUsd(s.pay.autoMaxCost)} per call. CoPay pins the \`payTo\` it saw at \`<id>.providers.${d.ensName}\`
+- Without one: up to $${formatUsd(s.pay.autoMaxCost)} per call. CoPay pins the \`payTo\` it saw at \`<id>.providers.${d.ens.name}\`
   and pays only that (an EVM payee owns the name).` : ` Up to $${formatUsd(s.pay.maxCost)} per call.`}
 
 \`\`\`bash

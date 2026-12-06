@@ -116,6 +116,15 @@ describe("submissions vouched for by ENS", () => {
     expect(listed.payeeBy).toBe("ens");
   });
 
+  it("without ENS on the gateway, unnamed submissions keep the full cap", async () => {
+    const noFetch = (async () => new Response("unused")) as unknown as typeof fetch;
+    const catalog = new Catalog();
+    const gw = createGateway({ engine: new CoPayEngine(), rails: new Rails([]), catalog, upstream: new Upstream(noFetch, noFetch), settlements: new Map(), publicUrl: "https://copay.test", submissions: { pay, probe } });
+    const r = await gw.app.request("https://copay.test/v1/upstreams", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: "https://signals.example.com/v1/funding" }) });
+    expect(r.status).toBe(201);
+    expect(catalog.list()[0]!.ens).toBeUndefined();
+  });
+
   it("rejects a name that doesn't publish the endpoint's payee", async () => {
     const { catalog, submit } = gateway({ name: "x.eth", verifyProvider: async () => ({ ok: false, reason: "the endpoint asks to be paid to 0.0.1234, but signals.eth says 0.0.7" }), nameProvider: async () => undefined });
     const r = await submit({ url: "https://signals.example.com/v1/funding", ens: "signals.eth" });
