@@ -6,12 +6,13 @@
   "agentId": "493",
   "owner": "0x703e31bbf0A2Cc37dCb4aDF65d401707e054C5BD",
   "agentWallet": "0x5550C07534655Fd3145b947CEcd513d74A159545",
-  "agentURI": "https://copay.akuti.xyz/.well-known/agent-registration.json",
+  "agentURI": "https://copay-testnet.akuti.xyz/.well-known/agent-registration.json",
   "uaid": "uaid:aid:9nPfwpV1BFnM2WzNnLhLECdNdwzQoLHtsvm4NWXvU6cY8Ws7TZbz1gx8PnZ3gyasYc;uid=0;registry=erc-8004;proto=x402;nativeId=296:493",
   "txs": {
     "fundOwner": "0.0.11744463@1796533549.602993305",
     "register": "0x4178a29d9f477196463717c8333b03b95e0aa2a55330bc4f0ac09c1321316943",
     "setAgentWallet": "0xf8ad9e3fc3d6f3bfee51b98a55630cf9fec63ea209f629d8ac1d9db9b94f1d7c",
-    "setMetadata:uaid": "0x1b1fc45fdc58b943dd1ac730f4a5b19cbf04b04f57f717525a0bdd530529d4dd"
+    "setMetadata:uaid": "0x1b1fc45fdc58b943dd1ac730f4a5b19cbf04b04f57f717525a0bdd530529d4dd",
+    "setAgentURI": "0x509e27ed9cab3d13354ad51957c78dfa07bd156a493edc97d4ceb1ab3aef29da"
   }
 }
