@@ -140,7 +140,7 @@ if (mixed > 0) {
           await new Promise((ok) => setTimeout(ok, 1000 + Math.random() * 4000));
           const h = await a.c.fetch(api.id, q, { maxAgeSeconds: 600, maxWaitSeconds: 0 });
           out.push(`${a.name.split(" ")[0]} ${tag(h)}`);
-          if (h.receipt?.decision !== "HIT") failures++;
+          if (h.receipt?.decision !== "HIT" && h.receipt?.decision !== "OWNED") failures++; // OWNED: it already had a fresh copy
         }
         // Sometimes the buyer asks again: its own copy comes back free.
         if (Math.random() < 0.4) out.push(`${buyer.name.split(" ")[0]} again ${tag(await buyer.c.fetch(api.id, q, { maxAgeSeconds: 600, maxWaitSeconds: 0 }))}`);
