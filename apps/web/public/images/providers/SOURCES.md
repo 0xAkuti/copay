@@ -19,6 +19,10 @@ PaidCheck, Rhizo, Alternative.me, and CitePay explicitly advertise these icons i
 
 Each logo file is under 16 KB. SVGs contain no scripts, event handlers, embedded images, or external references; Spread's gradients and clip paths reference only IDs within its own file. Assets are served locally, without third-party image proxies or runtime requests to provider websites.
 
-Providers without a verified logo use the interface's service icons in `ProviderServiceIcon.tsx`. These original outline symbols describe market data, news, audits, risk reports, payments, security checks, opportunities, swaps, inference, and creative APIs. They are not presented as provider logos, and they also replace logos that fail to load.
+Providers without a verified logo use the existing `/images/brands/hedera.svg` network mark when their title, description, or tags explicitly mention Hedera, HBAR, HCS, or SaucerSwap. This indicates network relevance, not Hedera ownership or endorsement. Provider logos take precedence, including for services that support multiple networks.
+
+Known CoPay-routed resource IDs preserve their original provider logos: `spot-price` (Binance), `coin-markets` (CoinGecko), `fear-greed` (Alternative.me), `rhizo-chat-completions` (Rhizo), `paidcheck-check` / `paidcheck-probe` (PaidCheck), and `spread-agent-signal-divergence` (Spread). These IDs and direct upstream hosts were verified against the testnet gateway's `/v1/catalog` on 2026-12-06. Matching is restricted to `/v1/r/{id}` on `copay-testnet.akuti.xyz`, `copay-mainnet.akuti.xyz`, and legacy `copay.akuti.xyz` URLs still present in catalog records. The latter now serves the website.
+
+Remaining endpoints use the interface's service icons in `ProviderServiceIcon.tsx`. These original outline symbols describe market data, news, audits, risk reports, payments, security checks, opportunities, swaps, inference, and creative APIs. They are not presented as provider logos. Failed images fall back to a relevant network mark, then a service icon.
 
 Public homepages, standard favicon paths, linked documentation, and agent metadata were checked for the remaining catalog providers. Generic Next.js and ngrok favicons were rejected. Several services expose only API responses, text branding, or unavailable endpoints; their hosting platform's logo is not used as the provider identity.
