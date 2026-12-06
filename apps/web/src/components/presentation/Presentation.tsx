@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons/Icon";
 import { AgentDemo } from "@/components/product/demo/AgentDemo";
 import { demoScenarios } from "@/content/agent-demo";
 import { presentationSlides } from "@/content/presentation";
+import { presentationNarration } from "@/content/presentation-narration";
 import { PresentationSlide } from "./PresentationSlides";
 import { useGatewayEnvironment } from "@/lib/gateway-environment";
 import { environmentLabel } from "@/lib/gateway-config";
@@ -102,9 +103,13 @@ export default function Presentation({ onClose }: { onClose: () => void }) {
             aria-roledescription="slide"
             aria-label={`${index + 1} of ${presentationSlides.length}: ${slide.label}`}
           >
-            {slide.id === "stories" ? (
+            <div className="presentation-slide-body">{slide.id === "stories" ? (
               <AgentDemo mode="presentation" scenario={scenario} scenarios={demoScenarios} onScenarioChange={setScenarioId} speed={speed} onSpeedChange={setSpeed} />
-            ) : <PresentationSlide id={slide.id} />}
+            ) : <PresentationSlide id={slide.id} />}</div>
+            <aside className="presentation-narration" aria-label="Slide narration">
+              <span aria-hidden="true">Narration</span>
+              <p>{presentationNarration[slide.id]}</p>
+            </aside>
           </div>
         </main>
 
