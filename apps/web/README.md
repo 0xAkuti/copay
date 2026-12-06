@@ -58,6 +58,8 @@ The catalog has loading, empty, retry and stale-data states, with no sample-data
 
 The selected network determines the gateway identity: `copayagent.eth` for mainnet and `testnet.copayagent.eth` for testnet. Both resolve through ENS on Ethereum mainnet. The catalog reads `/v1/ens` every 60 seconds while visible; the gateway may cache its self-check for five minutes. Service names are shown only when returned by that report, including in catalog search and API details. The How it works page and presentation explain ENS alongside Hedera and Tachi.
 
+The gateway ENS panel, copy action and live verification status appear in **Use with AI**, leaving **Browse APIs** focused on discovery. API-specific ENS records remain available in the catalog and API details.
+
 Use with AI includes local MCP configuration using `COPAY_ENS`; remove a conflicting `COPAY_URL` override to enable discovery by name. Provider submissions can optionally pin a payee through a provider ENS name.
 
 ## Local development

@@ -88,7 +88,6 @@ function CatalogContent() {
   );
   return <Section aria-labelledby="catalog-heading" className="catalog-page">
     <header className="catalog-hero"><div><p className="catalog-eyebrow">The CoPay catalog / {environmentLabel(environment)}</p><h1 id="catalog-heading" className="type-display-m">Find your next<br />shared request.</h1></div><p className="type-lead text-ink-muted">Explore available APIs, check a price and put your agent to work. Bring your own x402 endpoint to make it part of the catalog.</p></header>
-    <EnsIdentity />
     <div className="catalog-tabs-row" data-has-tools={tab === "browse"}>
       <div className="catalog-tabs" role="tablist" aria-label="Catalog sections">{tabs.map((item, i) => <button key={item.id} ref={node => { tabRefs.current[i] = node; }} id={`catalog-tab-${item.id}`} type="button" role="tab" aria-selected={item.id === tab} tabIndex={item.id === tab ? 0 : -1} aria-controls="catalog-panel" onClick={() => chooseTab(item.id)} onKeyDown={event => {
       let next: number | undefined;
@@ -136,7 +135,7 @@ function CatalogContent() {
         <CatalogListings resources={filtered} layout={layout} onSelect={setSelected} expandHost={expandHost} />
         <aside className="catalog-planned"><p className="catalog-eyebrow">On the horizon / Planned</p><h2 className="type-heading">More financial data. More possibilities.</h2><p className="type-body text-ink-muted">Company reports and broader financial research are areas we want to bring into CoPay. These categories aren’t available to purchase here yet.</p><button className="catalog-text-link" type="button" onClick={() => chooseTab("add")}>Have a compatible API? Add it <Icon name="arrow-right" /></button></aside>
       </>}
-      {tab === "connect" && <AgentConnect key={environment} />}
+      {tab === "connect" && <><EnsIdentity /><AgentConnect key={environment} /></>}
       {tab === "activity" && <Suspense fallback={<p className="catalog-loading" role="status">Loading gateway activity…</p>}><CatalogActivity key={environment} /></Suspense>}
       {tab === "add" && <AddEndpoint key={environment} onListed={() => { setRevision(r => r + 1); setSearch(""); setFilters(emptyCatalogFilters); chooseTab("browse"); tabRefs.current[0]?.focus(); }} />}
     </div>
