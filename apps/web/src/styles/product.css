@@ -222,7 +222,7 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   max-height: 65dvh;
-  object-fit: contain;
+  border: 0;
   background: var(--nf-ink);
 }
 .hero-video-caption {

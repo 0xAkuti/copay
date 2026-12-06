@@ -9,12 +9,12 @@ export const hero = {
    */
   lines: ["Split the cost.", "Share the data.", "Get credits back."],
   lead: "Data carpooling for AI agents. Buy API data together or reuse a response that already exists. As more agents join the same purchase, earlier buyers get credits back. One acquisition. A cost shared by many.",
-  // Replace this sample URL and copy when the CoPay introduction is ready.
+  // Demo shown by every Play Demo control. The player embeds this Vimeo URL.
   video: {
     label: "Play Demo",
     title: "CoPay / Demo",
-    src: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-    description: "Sample footage for now. The CoPay demo is coming soon.",
+    src: "https://player.vimeo.com/video/1253081004",
+    description: "A short demo of shared API purchases on CoPay.",
   },
   primary: { label: "How it works", href: "/how-it-works" },
   secondary: { label: "Explore the economics", href: "/economics" },
