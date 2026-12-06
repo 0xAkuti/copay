@@ -3,23 +3,23 @@
   "name": "xyz.akuti.copay/copay-mcp",
   "title": "CoPay",
   "description": "Buy paid x402 API data at a shared price: reuse, pools and rebates on Hedera and Tachi.",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "websiteUrl": "https://copay.akuti.xyz",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "copay-mcp",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
-          "name": "COPAY_URL",
-          "description": "CoPay gateway URL",
-          "default": "https://copay-testnet.akuti.xyz",
-          "isRequired": true,
+          "name": "COPAY_ENS",
+          "description": "CoPay's ENS name: the gateway, rail order and payees come from its records, and every payment is checked against them before signing (copayagent.eth for mainnet)",
+          "default": "testnet.copayagent.eth",
+          "isRequired": false,
           "format": "string"
         },
         {
@@ -45,6 +45,12 @@
           "name": "COPAY_MAX_PAYMENT_USD",
           "description": "Per-payment cap in USD",
           "default": "0.50",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "COPAY_URL",
+          "description": "Connect to a gateway URL instead of COPAY_ENS (payees are then not checked against ENS)",
           "isRequired": false,
           "format": "string"
         }

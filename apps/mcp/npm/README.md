@@ -14,7 +14,7 @@ it. Payments are x402 on Hedera (USDC) and Tachi (Bitcoin Signet). Agents never 
       "command": "npx",
       "args": ["-y", "copay-mcp"],
       "env": {
-        "COPAY_URL": "https://copay-testnet.akuti.xyz",
+        "COPAY_ENS": "testnet.copayagent.eth",
         "COPAY_AGENT_KEY": "0x…"
       }
     }
@@ -22,7 +22,10 @@ it. Payments are x402 on Hedera (USDC) and Tachi (Bitcoin Signet). Agents never 
 }
 ```
 
-Needs Node 22 or newer. Claude Code: `claude mcp add copay -e COPAY_URL=https://copay-testnet.akuti.xyz -e COPAY_AGENT_KEY=0x… -- npx -y copay-mcp`.
+Needs Node 22 or newer. Claude Code: `claude mcp add copay -e COPAY_ENS=testnet.copayagent.eth -e COPAY_AGENT_KEY=0x… -- npx -y copay-mcp`.
+
+The server finds the gateway from CoPay's ENS name and checks every payment and pool approval against the name's
+records before signing. Use `copayagent.eth` for the mainnet gateway (Hedera USDC, with `COPAY_HEDERA_ACCOUNT_ID`).
 
 **Use a dedicated agent wallet with a small balance.** The key stays on your machine; it signs payments and pool
 authorizations locally. Every payment is capped (`COPAY_MAX_PAYMENT_USD`, default $0.50) and every fetch can carry a
