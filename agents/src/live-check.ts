@@ -40,17 +40,24 @@ function check(label: string, r: CoPayResult, want: string[], sameAs?: CoPayResu
 
 const vq = { pair: "HBAR-USDC" };
 console.log(`gateway ${url}, rail ${rail.id}\n`);
+const down = (r: CoPayResult) => r.status === 503 && (r.data as { charged?: boolean })?.charged === false;
+const skip = (label: string, r: CoPayResult) => console.log(`skip ${label}: provider down (${(r.data as { reason?: string }).reason}); not charged`);
 const a1 = await alice.fetch("usevouch-price", vq, { maxAgeSeconds: 1 });
-check("alice usevouch-price, max-age 1s", a1, ["BUY_NOW", "HIT"]);
-const b1 = await bob.fetch("usevouch-price", vq, { maxAgeSeconds: 86_400 });
-check("bob same, max-age 24h", b1, ["HIT"], a1);
-const a2 = await alice.fetch("usevouch-price", vq, { maxAgeSeconds: 86_400 });
-check("alice again (already paid)", a2, ["OWNED", "HIT"], a1);
+const vouchDown = down(a1);
+if (vouchDown) skip("usevouch-price", a1);
+else {
+  check("alice usevouch-price, max-age 1s", a1, ["BUY_NOW", "HIT"]);
+  // Bob gets Alice's purchase as a HIT, or an older one he already owns (free).
+  const b1 = await bob.fetch("usevouch-price", vq, { maxAgeSeconds: 86_400 });
+  check("bob same, max-age 24h", b1, ["HIT", "OWNED"], b1.receipt?.decision === "HIT" ? a1 : undefined);
+  const a2 = await alice.fetch("usevouch-price", vq, { maxAgeSeconds: 86_400 });
+  check("alice again (already paid)", a2, ["OWNED"], a1);
+}
 
 const s1 = await alice.fetch("spread-agent-signal-divergence", {}, { maxAgeSeconds: 1 });
 // A provider outage is not a CoPay failure: CoPay must answer JSON with charged: false (not a proxy's HTML page).
-const spreadDown = s1.status === 503 && (s1.data as { charged?: boolean })?.charged === false;
-if (spreadDown) console.log(`skip alice spread divergence: provider down (${(s1.data as { reason?: string }).reason}); not charged`);
+const spreadDown = down(s1);
+if (spreadDown) skip("spread divergence", s1);
 else check("alice spread divergence (CoPay pays HBAR)", s1, ["BUY_NOW", "HIT"]);
 const boughtAt = Date.now();
 
@@ -69,13 +76,15 @@ if (wait > 0) {
   await new Promise((r) => setTimeout(r, wait));
 }
 
-const c1 = await carol.fetch("usevouch-price", vq, { maxAgeSeconds: 86_400 });
-check(`carol usevouch-price${args.restart ? " after restart" : ""}`, c1, ["HIT"], a1);
-const a3 = await alice.fetch("usevouch-price", vq, { maxAgeSeconds: 86_400 });
-check(`alice again${args.restart ? " after restart" : ""}`, a3, ["OWNED"], a1);
+if (!vouchDown) {
+  const c1 = await carol.fetch("usevouch-price", vq, { maxAgeSeconds: 86_400 });
+  check(`carol usevouch-price${args.restart ? " after restart" : ""}`, c1, ["HIT", "OWNED"], c1.receipt?.decision === "HIT" ? a1 : undefined);
+  const a3 = await alice.fetch("usevouch-price", vq, { maxAgeSeconds: 86_400 });
+  check(`alice again${args.restart ? " after restart" : ""}`, a3, ["OWNED"], a1);
+}
 if (!spreadDown) {
   const s2 = await bob.fetch("spread-agent-signal-divergence", {}, { maxAgeSeconds: 3600 });
-  check("bob spread, response > 120s old, max-age 1h", s2, ["HIT"], s1);
+  check("bob spread, response > 120s old, max-age 1h", s2, ["HIT", "OWNED"], s2.receipt?.decision === "HIT" ? s1 : undefined);
   const s3 = await carol.fetch("spread-agent-signal-divergence", {}, { maxAgeSeconds: 60 });
   check("carol spread, max-age 60s (too old → buy)", s3, ["BUY_NOW"]);
 }
