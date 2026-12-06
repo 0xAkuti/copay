@@ -59,18 +59,35 @@ charge every member atomically or nobody. For pricing, worked examples and measu
 
 ## Architecture
 
-```
-agents ──HTTP x402 / hosted MCP / local MCP / SDK──▶  CoPay gateway (apps/gateway)
-                                                     │  engine (packages/core): OWNED · HIT · JOIN · BUY_NOW,
-                                                     │  equal-split pricing, pool solver, ledger + credits
-                                                     │  SQLite store · HCS audit mirror · dashboard
-             ┌───────────────────────────────────────┼──────────────────────────────┐
-   Hedera rail (USDC)                         Tachi rail (tUSD)               upstream x402 APIs
-   x402 exact via Blocky402                   x402 exact / batch-settlement   Blocky402 bazaar (USDC/HBAR),
-   pools: CoPaySettlement                     / auth-capture, CoPay settles   Base USDC (curated),
-   withdrawals: HTS transfer                  pools: CoPaySettlement          provider submissions
-   audit: HCS topic                           gas: CoPay's sats
-             identity: ENS name (defines every payee) · ERC-8004 agent on Hedera · HCS-14 UAID
+```mermaid
+flowchart LR
+  A["AI agents<br/>HTTP x402 · hosted MCP · copay-mcp · SDK"]
+  subgraph G["CoPay gateway (apps/gateway)"]
+    E["Engine (packages/core)<br/>OWNED · HIT · JOIN · BUY_NOW<br/>equal split · pool solver · ledger + credits"]
+    S[("SQLite store<br/>purchases · cache · credits")]
+    E --- S
+  end
+  subgraph H["Hedera rail (USDC)"]
+    H1["x402 exact via Blocky402"]
+    H2["CoPaySettlement pools"]
+    H3["HCS audit topic"]
+  end
+  subgraph T["Tachi rail (tUSD, Bitcoin Signet)"]
+    T1["x402 exact · batch-settlement · auth-capture"]
+    T2["CoPaySettlement pools"]
+  end
+  subgraph U["Upstream x402 APIs"]
+    U1["Blocky402 bazaar (USDC/HBAR)"]
+    U2["Base USDC APIs (curated)"]
+    U3["Provider submissions"]
+  end
+  N["ENS name<br/>endpoint · payees · pool spender · listing names"]
+  A -- "request + payment" --> G
+  G -- "settles" --> H
+  G -- "settles" --> T
+  G -- "buys once, shares" --> U
+  A -. "checks payees before signing" .-> N
+  G -. "self-check, pays providers only to their name" .-> N
 ```
 
 - **Engine.** An agent's request becomes a canonical request key. The pure engine (`packages/core`, no I/O) serves a
