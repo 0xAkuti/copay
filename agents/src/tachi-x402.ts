@@ -4,7 +4,7 @@
  * after the first), the other pays through the auth-capture escrow. Prints explorer links.
  * The gateway claims and settles the batch-settlement vouchers on its own interval (X402_CLAIM_INTERVAL_SECS).
  *
- *   node --import tsx agents/src/tachi-x402.ts [--url https://copay.akuti.xyz]
+ *   node --import tsx agents/src/tachi-x402.ts [--url https://copay-testnet.akuti.xyz]
  */
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,7 +14,7 @@ import { CoPay, type CoPayResult } from "@copay/sdk";
 import { createPayer, type EvmScheme } from "@copay/sdk/payers";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
-const { values: args } = parseArgs({ options: { url: { type: "string", default: "https://copay.akuti.xyz" } } });
+const { values: args } = parseArgs({ options: { url: { type: "string", default: "https://copay-testnet.akuti.xyz" } } });
 const url = args.url!.replace(/\/$/, "");
 const RAIL = "tachi";
 const tx = (h?: string) => (h ? `https://signet.tachibtcscan.com/tx/${h.replace(/^0x/, "")}` : "-");

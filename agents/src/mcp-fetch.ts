@@ -9,7 +9,7 @@ import { wrapMCPClientWithPayment } from "@x402/mcp";
 import { createPayer } from "@copay/sdk/payers";
 
 const [name = "ALICE", resource = "spread-agent-signal-divergence", maxAge = "3600", ...kv] = process.argv.slice(2);
-const url = process.env.COPAY_MCP_URL ?? "https://copay.akuti.xyz/mcp";
+const url = process.env.COPAY_MCP_URL ?? "https://copay-testnet.akuti.xyz/mcp";
 const pay = await createPayer({
   hedera: { accountId: process.env[`${name}_HEDERA_ACCOUNT`]!, privateKeyHex: process.env[`${name}_PRIVATE_KEY`]!, network: "testnet" },
   maxPerPaymentAtomic: "50000", // $0.05

@@ -3,7 +3,7 @@
  * HBAR-paid upstream reused past its old 2 min window; and (with --restart) the same responses
  * served again after the container restarts, from SQLite.
  *
- *   node --env-file=../.secrets/keys.env --import tsx agents/src/live-check.ts [--url https://copay.akuti.xyz] [--restart]
+ *   node --env-file=../.secrets/keys.env --import tsx agents/src/live-check.ts [--url https://copay-testnet.akuti.xyz] [--restart]
  */
 import { execSync } from "node:child_process";
 import { parseArgs } from "node:util";
@@ -12,7 +12,7 @@ import { createPayer } from "@copay/sdk/payers";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Hex } from "viem";
 
-const { values: args } = parseArgs({ options: { url: { type: "string", default: "https://copay.akuti.xyz" }, restart: { type: "boolean", default: false } } });
+const { values: args } = parseArgs({ options: { url: { type: "string", default: "https://copay-testnet.akuti.xyz" }, restart: { type: "boolean", default: false } } });
 const url = args.url!;
 const desc = (await (await fetch(url)).json()) as { rails: Array<{ id: string; network: string }> };
 const rail = desc.rails.find((r) => r.network.startsWith("hedera:"))!;

@@ -4,7 +4,7 @@
  * request per resource (Hedera USDC, from the first agent that doesn't already own a fresh copy),
  * then checks the facilitator's discovery endpoint.
  *
- *   node --env-file=../.secrets/keys.env --import tsx agents/src/bazaar-list.ts --url https://copay.akuti.xyz [id ...]
+ *   node --env-file=../.secrets/keys.env --import tsx agents/src/bazaar-list.ts --url https://copay-testnet.akuti.xyz [id ...]
  */
 import { parseArgs } from "node:util";
 import { CoPay } from "@copay/sdk";
