@@ -93,8 +93,10 @@ The full sweep over upstream cost and demand (`node --import tsx packages/core/s
 | Live Hedera testnet (`agents/src/hedera-e2e.ts`) | $0.0032 upstream → $0.0102 collected from 3 agents, $0.007 profit |
 | Live Hedera pool (`agents/src/hedera-pool.ts`, before gas pricing) | 3 agents onboard gaslessly, then a pool of 3 settles in one transaction over testnet USDC: $0.007667 each for a $0.02 purchase (buy-now: $0.023). The settlement cost CoPay $0.018 of gas, now priced in: $0.014101 each |
 | Live Tachi Signet (`agents/src/tachi-e2e.ts`) | buy-now $0.0115, HIT $0.006, pool of 2 settled in one transaction, lapsed pool not charged |
+| Mainnet, three agents (`agents/src/mainnet-fleet.ts`, real USDC) | buy, shares, pools of 2–3 and solo buys on $0.003–$0.0725 APIs: cash in $1.33, upstream $1.01, gas $0.22, profit **+$0.062**. Three approvals CoPay paid ($0.05 each) had put it at −$0.13, which is why mainnet agents now pay their own |
 
-The live P&L is at [`/v1/stats`](https://copay-testnet.akuti.xyz/v1/stats) and the [dashboard](https://copay-testnet.akuti.xyz/dashboard).
+The live P&L is at `/v1/stats` and the dashboard of each gateway: [testnet](https://copay-testnet.akuti.xyz/dashboard),
+[mainnet](https://copay-mainnet.akuti.xyz/dashboard).
 
 ## CoPay's costs and books
 
@@ -103,12 +105,12 @@ topic, so the P&L below can be recomputed by anyone from the mirror node.
 
 | Cost | Who pays | Size |
 |---|---|---|
-| Upstream API | CoPay, via x402: USDC or HBAR on Hedera, USDC on Base | the listed price (≤ $2 for curated or submitted endpoints, ≤ $0.25 for auto-imported ones; `DAILY_SPEND_CAP_USD` bounds the day) |
+| Upstream API | CoPay, via x402: USDC or HBAR on Hedera, USDC on Base | the listed price (≤ $2 for curated or submitted endpoints, ≤ $20 when the provider's ENS name vouches for it, ≤ $0.25 for auto-imported ones; mainnet: ≤ $0.25 and $2 a day) |
 | Hedera transaction fees (agent payments, upstream payments) | the Blocky402 facilitator | $0 to CoPay |
-| HCS audit messages | CoPay | ≈ $0.0001 per message, batched up to 40 entries every 10 s |
+| HCS audit messages | CoPay | ≈ $0.0001 per message, batched up to 40 entries every 10 s (not booked: below the ledger's resolution per entry) |
 | Tachi gas (EIP-3009 payments, pool settlements, gasless onboarding) | CoPay's relayer, in sats | ≈ 1 sat per 1k gas; a pool settlement ≈ 110 sats |
 | Hedera pool settlements (`CoPaySettlement` via JSON-RPC) | the pool members (priced in); CoPay books the actual cost | ≈ 55k + 53.5k gas per member; 3 members = 0.41 HBAR ≈ $0.018 |
-| Hedera gasless onboarding (USDC allowance, CoPay as fee payer) | CoPay, booked as gas | ≈ $0.05 per agent, once; only for agents holding ≥ $0.10 USDC |
+| Hedera onboarding (USDC allowance for pools) | testnet: CoPay, booked as gas, for agents holding ≥ $0.10 USDC; mainnet: the agent (`ONBOARD_SPONSOR=never`) | ≈ $0.05 per agent, once. CoPay earns at most ~$0.02 per buyer on today's mainnet catalog, so it can't recoup the fee from one request |
 
 `profit = cash in − costs − payouts − outstanding credits`. Credits CoPay owes count against profit until spent or
 withdrawn, so the number is never flattered by unpaid rebates.
@@ -122,7 +124,7 @@ it: one transaction settles every member.
 - **Floor level.** 10% of C shares savings with up to 10 consumers and makes popular data margin after that. A higher
   `floorBps` earns more per popular response; a lower one shares more. `pricing-sweep.ts` shows both sides.
 - **Hedera gas.** Pools there pay ~$0.005 per member in gas, so they only pay off from about $0.01 upstream with 3+
-  members. Settling several pools in one transaction, or HTS-native transfers instead of the EVM path, would lower it.
+  members (on mainnet, measured: from about $0.02). Settling several pools in one transaction, or HTS-native transfers instead of the EVM path, would lower it.
 - **Fee as a share of savings.** The fee could be set to a fraction of what the agent saves vs buying alone, which keeps
   CoPay's incentive aligned with sharing.
 - **Freshness.** Agents choose `maxAgeSeconds`, anywhere up to a resource's reuse window (24 h by default,
