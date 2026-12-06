@@ -11,7 +11,7 @@ providers' names before it pays them. If a server or DNS record is compromised, 
 | [`copayagent.eth`](https://app.ens.domains/copayagent.eth) | the mainnet gateway, https://copay-mainnet.akuti.xyz (Hedera USDC) |
 | [`testnet.copayagent.eth`](https://app.ens.domains/testnet.copayagent.eth) | the testnet gateway, https://copay-testnet.akuti.xyz (Hedera testnet, Tachi) |
 | `pool.<instance>` | the spender agents approve for pools |
-| `<id>.providers.<instance>` | pins a provider's `payTo`: issued when an upstream provider is first verified, within a daily gas budget (none issued yet) |
+| `<id>.providers.<instance>` | pins a provider's `payTo`: issued when an upstream provider is first verified, within a daily gas budget |
 | `<id>.services.<instance>` | one name per catalog listing, served via CCIP-Read (46 on mainnet), e.g. `usevouch-price.services.copayagent.eth` |
 
 Addresses and setup transactions are in [`deployments/ens-mainnet.json`](../deployments/ens-mainnet.json). The CCIP
@@ -81,8 +81,7 @@ For the Sepolia-fork end-to-end tests, set `ENS_E2E=1` and run `pnpm test`. Thes
   - USDC is great for agents: registration cost about $1.25 for 57 days.
   - But a wallet holding only ETH has to go through the v1 controller and gets a v1 name.
   - Accepting ETH, or a clear error or docs hint, would help.
-- **Records are where the gas goes.** The root's ~20 records cost 1.5M gas in one multicall. One instance costs about
-  3.4–3.8M gas, and everything on mainnet so far, registration included, about 8.7M gas (≈0.0015 ETH).
+- **Records are where the gas goes.** The root's ~20 records cost 1.5M gas in one multicall.
   - An on-chain name per listing was ~645k gas, so 31 listings would have cost ~20M. That's why listing names moved to
     CCIP-Read.
   - A stock signed offchain or wildcard resolver for v2 subtrees (deploy, set URL and signers) would save every agent
