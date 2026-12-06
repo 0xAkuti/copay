@@ -16,6 +16,12 @@
 .catalog-activity-rail-toggles button[aria-disabled=true]:hover { background: var(--nf-ink); border-color: var(--nf-ink); color: var(--nf-paper); cursor: default; }
 .catalog-activity .catalog-activity-rail-toggles button:focus-visible { outline: 1px solid var(--nf-ink); outline-offset: 3px; }
 .catalog-activity-rail-toggles img { background: var(--nf-paper); height: 24px; padding: 2px; width: 24px; }
+.catalog-activity-rail-toggles .catalog-activity-testnet { display: inline-flex; margin: 0; position: relative; }
+.catalog-activity-testnet button { border-style: dashed; gap: 10px; }
+.catalog-activity-testnet small { border: 1px solid var(--nf-line-soft); font-size: 10px; padding: 2px 5px; }
+.catalog-activity-testnet-tooltip { background: var(--nf-ink); bottom: calc(100% + 8px); color: var(--nf-paper); font: 400 12px/1.4 var(--font-archivo),sans-serif; left: 50%; opacity: 0; padding: 6px 10px; pointer-events: none; position: absolute; transform: translateX(-50%); visibility: hidden; white-space: nowrap; z-index: 2; }
+.catalog-activity-testnet:hover .catalog-activity-testnet-tooltip,
+.catalog-activity-testnet:focus-within .catalog-activity-testnet-tooltip { opacity: 1; visibility: visible; }
 .catalog-activity-error { align-items: flex-start; border: 1px solid var(--nf-ink); display: flex; gap: 14px; margin-top: 24px; padding: 20px; }
 .catalog-activity-error svg { flex-shrink: 0; margin-top: 2px; }
 .catalog-activity-error .type-small { color: var(--nf-ink-muted); margin-top: 8px; }

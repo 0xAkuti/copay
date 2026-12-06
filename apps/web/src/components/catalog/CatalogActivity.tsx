@@ -1,8 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/icons/Icon";
 import { gatewayJson } from "@/lib/gateway";
 import { useGatewayEnvironment } from "@/lib/gateway-environment";
+import { selectActivityRails } from "@/lib/activity-rails";
 import { SortHeader, useTableSort } from "./ActivitySort";
 import { ActivityTableFrame } from "./ActivityTableFrame";
 import "@/styles/catalog-activity.css";
@@ -174,6 +176,8 @@ const ledgerColumns = {
 
 export function CatalogActivity() {
   const { environment, gateway } = useGatewayEnvironment();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tachiOnly = environment === "testnet" && searchParams.get("rail") === "tachi";
   const [stats, setStats] = useState<Stats | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -233,11 +237,9 @@ export function CatalogActivity() {
     };
   }, [attempt, environment]);
 
-  const chosenRails = stats?.rails.filter(rail => !hiddenRails.includes(rail.id)) ?? [];
-  // If a refresh removes the sole selected rail, fall back to the available rails.
-  const selectedRails = chosenRails.length ? chosenRails : stats?.rails ?? [];
+  const selectedRails = selectActivityRails(stats?.rails ?? [], hiddenRails, tachiOnly);
   const selectedIds = new Set(selectedRails.map(rail => rail.id));
-  const allRails = selectedRails.length === stats?.rails.length;
+  const allRails = !tachiOnly && selectedRails.length === stats?.rails.length;
   const matchesRail = (id: string) => allRails || selectedIds.has(id);
   const pools = stats?.pools.filter(pool => matchesRail(pool.rail)) ?? [];
   const purchases = stats?.purchasesRecent.filter(purchase => matchesRail(purchase.rail)).map(purchase => ({
@@ -251,10 +253,24 @@ export function CatalogActivity() {
   function toggleRail(id: string) {
     if (selectedIds.has(id) && selectedRails.length === 1) return;
     setHiddenRails((stats?.rails ?? []).filter(rail => rail.id === id ? selectedIds.has(id) : !selectedIds.has(rail.id)).map(rail => rail.id));
+    if (searchParams.has("rail")) setSearchParams(params => { params.delete("rail"); return params; }, { replace: true });
+  }
+  function showTachiActivity() {
+    setSearchParams(params => {
+      params.set("network", "testnet");
+      params.set("rail", "tachi");
+      return params;
+    }, { replace: true });
   }
   const railControls = stats && stats.rails.length > 0 ? <div className="catalog-activity-rail-toggles" role="group" aria-label="Payment rails">
     <span className="type-small text-ink-muted">Payment rails</span>
     {stats.rails.map(rail => <button key={rail.id} type="button" aria-pressed={selectedIds.has(rail.id)} aria-disabled={selectedIds.has(rail.id) && selectedRails.length === 1} onClick={() => toggleRail(rail.id)}><RailLabel id={rail.id} /></button>)}
+    {environment === "mainnet" && <span className="catalog-activity-testnet">
+      <button type="button" aria-label="Tachi — Only Testnet. View Tachi activity" onClick={showTachiActivity}>
+        <RailLabel id="tachi" /><small>Testnet</small>
+      </button>
+      <span className="catalog-activity-testnet-tooltip" role="tooltip" aria-hidden="true">Only Testnet</span>
+    </span>}
   </div> : undefined;
   const metrics = stats ? [
     ["Revenue", usd(sum("cashIn")), "Cash received from agents."],
@@ -280,6 +296,7 @@ export function CatalogActivity() {
       {!stats && loading && <p className="catalog-activity-empty type-body" role="status">Loading activity from the gateway…</p>}
       {stats && <>
         {stats.rails.length > 0 && <div className="catalog-activity-filters">{railControls}</div>}
+        {tachiOnly && selectedRails.length === 0 && <p className="catalog-activity-empty type-body" role="status">No Tachi activity is available from the testnet gateway yet.</p>}
         <dl className="catalog-activity-metrics">{metrics.map(([label, value, detail]) => <div key={label} className={label === "Agents saved" ? "catalog-activity-saved" : undefined}><dt>{label}</dt><dd><strong>{value}</strong><span>{detail}</span></dd></div>)}</dl>
         <dl className="catalog-activity-counts">
           <div><dt>Purchases</dt><dd>{stats.purchases.toLocaleString()}<span>Lifetime acquisitions / All rails</span></dd></div>
