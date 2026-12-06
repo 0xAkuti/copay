@@ -6,6 +6,7 @@ import { AuthCaptureEvmScheme } from "@x402/evm/auth-capture/client";
 import { wrapFetchWithPayment } from "@x402/fetch";
 import type { PrivateKeyAccount } from "viem/accounts";
 import { TACHI_CHAIN_ID } from "@copay/rails";
+import { CoPay } from "@copay/sdk";
 import { X402_DEPLOYMENTS, createPayer } from "@copay/sdk/payers";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,7 +24,7 @@ const authCapturePayer = (a: PrivateKeyAccount) =>
   wrapFetchWithPayment(h.appFetch, x402Client.fromConfig({ schemes: [{ network: "eip155:*", client: new AuthCaptureEvmScheme(signer(a)) as never }], spendControls: { allowedAssets: allowed() } }));
 
 beforeAll(async () => {
-  h = await startHarness(["erin", "frank", "gina", "hana"], { x402Schemes: true });
+  h = await startHarness(["erin", "frank", "gina", "hana", "ivan"], { x402Schemes: true });
 }, 120_000);
 afterAll(() => h?.stop());
 
@@ -99,6 +100,18 @@ describe("x402 batch-settlement and auth-capture rails", () => {
       const r2 = await (await freshPayer())(`${BASE}/v1/r/btc-risk?asset=SDK-R2`, { headers: { "CoPay-Max-Wait": "0" } });
       expect(r2.status, (await r2.clone().text()).slice(0, 500)).toBe(200);
       expect(await h.bal(h.A.hana!)).toBe(afterDeposit);
+
+      // CoPay.fetch (not wrapFetchWithPayment) keeps the channel in step too: deposit once, then vouchers.
+      const ivan = new CoPay({
+        url: BASE,
+        account: h.A.ivan!,
+        fetch: h.appFetch,
+        x402: await createPayer({ evm: { account: h.A.ivan!, tokens: [{ chainId: TACHI_CHAIN_ID, token: h.rail.token }], prefer: ["batch-settlement"] } }),
+      });
+      for (const asset of ["CP1", "CP2", "CP3"]) {
+        const r = await ivan.fetch("btc-risk", { asset }, { maxAgeSeconds: 0, maxWaitSeconds: 0 });
+        expect(r.status, r.summary).toBe(200);
+      }
     } finally {
       X402_DEPLOYMENTS[TACHI_CHAIN_ID] = signet!;
     }
