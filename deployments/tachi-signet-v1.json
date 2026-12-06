@@ -1,0 +1,17 @@
+{
+  "network": "tachi-signet",
+  "rail": "tachi",
+  "chainId": 1413695561,
+  "settlement": "0x96BD70DF55d2ef9abF4672B08CeBeb9C368570eB",
+  "token": "0xaf7616694731f22Ca05EdA8bec2E287Cb76BC274",
+  "tokenSymbol": "tUSD",
+  "tokenIsTestUSD": true,
+  "owner": "0x5523822946E7cf09dDaB18474fc49109E4F35912",
+  "relayer": "0x5523822946E7cf09dDaB18474fc49109E4F35912",
+  "treasury": "0x5523822946E7cf09dDaB18474fc49109E4F35912",
+  "deployedAt": "2026-12-05T12:31:03.028Z",
+  "txs": {
+    "testUSD": "0x9305c3f9a91e3e378c94e867ba029121d49be0fced2d2a9a89519857ab65021d",
+    "settlement": "0xbc283228b733dd2b919d856eb4c6789ce05e7eb4d802d8cbf1053049d241ff87"
+  }
+}

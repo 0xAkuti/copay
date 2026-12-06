@@ -1,0 +1,92 @@
+{
+  "network": "tachi-signet",
+  "chainId": 1413695561,
+  "token": "0x27033584c40F32666E2578457Ad8ce47c67308a2",
+  "batchSettlement": {
+    "facets": {
+      "BatchDepositFacet": "0xe3E161d2e5E62f0D168323d7A2bD4F593F3E74C4",
+      "BatchWithdrawFacet": "0xC5ec2530b9d5434410D04CF3C8C5EfeE411929C6",
+      "BatchClaimFacet": "0x1267167029a4acDFAA7d64A7B3ebC6E114b39a50",
+      "BatchClaimSigFacet": "0x2142f718b24C72daa560A41f9E9E409b575aD535",
+      "BatchRefundFacet": "0x80154C78dAdcBcc276D78A3e1f38653289Fec3fD",
+      "BatchViewFacet": "0x86E8fae766DFE855C176840a71e0788451Ca1F09"
+    },
+    "router": "0x7A27F8A718D1C4cbb9b77B69824B0b0B9805a0F2",
+    "erc3009DepositCollector": "0x9Acdc7Ff184372C2e656820E7EB180F5D5C01886"
+  },
+  "authCapture": {
+    "facets": {
+      "EscrowAuthFacet": "0x125027cEAeD90127ef0dC5B99740928EAA177C89",
+      "EscrowRefundFacet": "0xFF603b9E22B8E39e4dd53EF8D91aDDEF902c2b3a",
+      "EscrowCaptureFacet": "0x1d033af8998E56829d641Ca5d7923852C542e319"
+    },
+    "tokenStoreImplementation": "0xEF82549b4696EB7e1EbdcF01d853dB795902931f",
+    "escrow": "0x159318b17D5a8221aaF861A4793873057EC70d37",
+    "eip3009Collector": "0x258404331C32bD349e1aD7Ceec137b82D35504F4",
+    "operatorRefundCollector": "0xfA829209D13a23b449591990BaC29BcD1c7dd52d"
+  },
+  "deployer": "0x5523822946E7cf09dDaB18474fc49109E4F35912",
+  "deployedAt": "2026-12-06T07:29:30.359Z",
+  "txs": {
+    "BatchDepositFacet": {
+      "hash": "0x5653584603cdc98ffe389eb40cdbe1cf444d03ec7e2c5fc5d0d3b95906d63b7b",
+      "gasUsed": "669966"
+    },
+    "BatchWithdrawFacet": {
+      "hash": "0x9ffa19ec888c6a06e14e6fe3ee865d38ec2e11b5753b5f64ac683a151693cc45",
+      "gasUsed": "703266"
+    },
+    "BatchClaimFacet": {
+      "hash": "0x1d8df32280ade8d7f73d2c5f4c7d7628a1a70f8bb632a0e9a0fcd128301f809c",
+      "gasUsed": "851129"
+    },
+    "BatchClaimSigFacet": {
+      "hash": "0x9212092d234c8d785f08f790ace3bc860aed1c4d071342eb736bf15e21ffb1d2",
+      "gasUsed": "875271"
+    },
+    "BatchRefundFacet": {
+      "hash": "0x683741821767c4540530e53280796407cb9c5db99ff5e7b24c4a8e4dc3e531cc",
+      "gasUsed": "750786"
+    },
+    "BatchViewFacet": {
+      "hash": "0x69e76253d2405d75aa286f09d5944971223ecd63cf1573e70d98c4fefb86b7d5",
+      "gasUsed": "923283"
+    },
+    "BatchSettlementRouter": {
+      "hash": "0xee77e4a7039618f107c061ae7f8e96487c0e4d9a69bfb4a6d518473dad2c7564",
+      "gasUsed": "357672"
+    },
+    "ERC3009DepositCollector": {
+      "hash": "0x35baa873d6d928f7db4cd72c2d9406b89a7e1d54331f334332dc0540c23843d8",
+      "gasUsed": "238692"
+    },
+    "TokenStore": {
+      "hash": "0x0b6b2ac0e8f8ed04611241ba3ac24804e8f2a2ff2e0faced9822f7bc0921fcc7",
+      "gasUsed": "143377"
+    },
+    "EscrowAuthFacet": {
+      "hash": "0xb7b5dafc57ce7c2c672f9c29c818af27e93a492417cd1c996e30c5648d755031",
+      "gasUsed": "935508"
+    },
+    "EscrowRefundFacet": {
+      "hash": "0xfb7e573ff98872321e8ed097367f5ca1648569a0fdb203e4bd08782fcc7800c9",
+      "gasUsed": "590038"
+    },
+    "EscrowCaptureFacet": {
+      "hash": "0x5dd503c9bb009ae6f2b9b78f54688be3b99fb4c9ffb27eeabffb17f5a27403c5",
+      "gasUsed": "762395"
+    },
+    "AuthCaptureEscrowRouter": {
+      "hash": "0x3cf3a833e39c76d2748b1952a76c3716c1c8df4fab8eaed53c5dc5a3f0160e2c",
+      "gasUsed": "208825"
+    },
+    "ERC3009PaymentCollector": {
+      "hash": "0x3c946a0f38706dade261071122c2987239ad6884651d7907cdfa3301d532e177",
+      "gasUsed": "715663"
+    },
+    "OperatorRefundCollector": {
+      "hash": "0x5130d69c53219e344a3cc368966feda3b01b280453166a937c7300c63f042242",
+      "gasUsed": "170940"
+    }
+  }
+}
