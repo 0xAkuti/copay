@@ -5,10 +5,12 @@
  *
  * Our workspace packages (@copay/sdk, @copay/ens, @copay/core) are bundled into one file; third-party
  * packages stay regular npm dependencies (listed in npm/package.json, versions pinned to this repo's).
+ * Except @x402/evm, which is bundled too: it carries our patch (patches/) for Tachi's x402 deployments.
  */
 import { readFileSync, chmodSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { builtinModules } from "node:module";
 import { build } from "esbuild";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -20,8 +22,9 @@ const externalize = {
   setup(b) {
     b.onResolve({ filter: /^[^./]/ }, (a) => {
       if (a.path.startsWith("@copay/")) return undefined; // bundle our own packages
+      if (a.path === "@x402/evm" || a.path.startsWith("@x402/evm/")) return undefined; // patched: bundle it
       const name = a.path.startsWith("@") ? a.path.split("/").slice(0, 2).join("/") : a.path.split("/")[0];
-      if (a.path.startsWith("node:")) return { external: true };
+      if (a.path.startsWith("node:") || builtinModules.includes(name)) return { external: true };
       if (!pkg.dependencies[name]) throw new Error(`${name} is imported but not a dependency in npm/package.json`);
       return { external: true };
     });

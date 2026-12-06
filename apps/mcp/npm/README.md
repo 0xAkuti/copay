@@ -55,6 +55,8 @@ one-time approval for pools, paying the gas. Then `copay_catalog` → `copay_quo
 | `COPAY_HEDERA_ACCOUNT_ID` | Optional: Hedera account paying USDC (key = `COPAY_AGENT_KEY` unless `COPAY_HEDERA_KEY` is set; ECDSA) |
 | `COPAY_HEDERA_NETWORK` | `testnet` or `mainnet` (default: the gateway's) |
 | `COPAY_EVM_TOKENS` | `chainId:token,…` you allow paying with (default: what the gateway advertises) |
+| `COPAY_EVM_SCHEMES` | x402 schemes for EVM tokens, most preferred first (default `exact`). On Tachi also `batch-settlement` (deposit once, then a signed voucher per request) and `auth-capture` (held in escrow until the data is served), e.g. `batch-settlement,exact` |
+| `COPAY_CHANNEL_DIR` | where batch-settlement keeps its channel state (default `~/.copay/channels`) |
 | `COPAY_MAX_PAYMENT_USD` | Per-payment cap (default 0.50) |
 | `COPAY_MAX_AGE`, `COPAY_MAX_WAIT`, `COPAY_MAX_PRICE` | Defaults for every fetch |
 

@@ -12,12 +12,17 @@
  *   COPAY_HEDERA_ACCOUNT_ID   Hedera account paying USDC (key defaults to COPAY_AGENT_KEY; set COPAY_HEDERA_KEY to override)
  *   COPAY_HEDERA_NETWORK      testnet | mainnet (default: the gateway's)
  *   COPAY_EVM_TOKENS          comma list of chainId:token to allow paying with (default: the EVM tokens the gateway advertises)
+ *   COPAY_EVM_SCHEMES         x402 schemes to pay EVM tokens with, most preferred first, where the gateway offers them
+ *                             (default exact; on Tachi also batch-settlement and auth-capture, e.g. "batch-settlement,exact")
+ *   COPAY_CHANNEL_DIR         where batch-settlement keeps its channel state (default ~/.copay/channels)
  *   COPAY_MAX_PAYMENT_USD     per-payment cap (default 0.50)
  *   COPAY_MAX_AGE / COPAY_MAX_WAIT / COPAY_MAX_PRICE   defaults for every fetch
  */
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CoPay, toMicros } from "@copay/sdk";
-import { createPayer } from "@copay/sdk/payers";
+import { createPayer, type EvmScheme } from "@copay/sdk/payers";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Hex } from "viem";
 import { createPublicClient, http, type PublicClient } from "viem";
@@ -53,7 +58,15 @@ const x402 =
         hedera: env.COPAY_HEDERA_ACCOUNT_ID
           ? { accountId: env.COPAY_HEDERA_ACCOUNT_ID, privateKeyHex: env.COPAY_HEDERA_KEY ?? key!, network: hederaNetwork as "testnet" | "mainnet" }
           : undefined,
-        evm: account && tokens.length ? { account, tokens } : undefined,
+        evm:
+          account && tokens.length
+            ? {
+                account,
+                tokens,
+                prefer: env.COPAY_EVM_SCHEMES?.split(",").map((s) => s.trim()).filter(Boolean) as EvmScheme[] | undefined,
+                channelDir: env.COPAY_CHANNEL_DIR ?? join(homedir(), ".copay", "channels"),
+              }
+            : undefined,
         maxPerPaymentAtomic: toMicros(env.COPAY_MAX_PAYMENT_USD ?? "0.50").toString(),
       })
     : undefined;
