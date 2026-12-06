@@ -3,6 +3,7 @@ import { Heading } from "@/components/ui/Heading";
 import { CtaBand } from "@/components/sections/CtaBand";
 import { RequestRouting } from "@/components/product/RequestRouting";
 import { SettlementRails } from "@/components/product/SettlementRails";
+import { EnsIntegration } from "@/components/product/EnsIntegration";
 import { CrossNetworkAccess } from "@/components/product/CrossNetworkAccess";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/icons/Icon";
@@ -14,6 +15,7 @@ export default function HowItWorksPage() {
       <RequestRouting />
       <CrossNetworkAccess />
       <SettlementRails />
+      <EnsIntegration />
       <Section aria-labelledby="connect-heading">
         <div className="grid-page gap-y-8">
           <div className="col-span-full md:col-span-5">

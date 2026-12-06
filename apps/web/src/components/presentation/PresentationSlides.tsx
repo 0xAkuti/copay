@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import { Mark } from "@/components/brand/Logo";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import type { PresentationSlideId } from "@/content/presentation";
+import { GATEWAY_ENS } from "@/lib/gateway-config";
 import { useGatewayEnvironment } from "@/lib/gateway-environment";
 import { DEFAULT_POLICY, EXAMPLE_COST, floorFor, money, quoteGroup, quoteJoin, rebateHorizon } from "@/lib/pricing";
 import "@/styles/presentation-slides.css";
@@ -185,15 +186,26 @@ function Rails() {
 }
 
 function Integration() {
-  const { gateway } = useGatewayEnvironment();
+  const { gateway, environment } = useGatewayEnvironment();
   return (
     <Slide eyebrow="Integration / Meet agents where they work" title="A shared purchase is one tool call away." note="Quotes do not pay. Fetches can spend within the agent’s limits. Local MCP runs next to the agent’s wallet.">
       <div className="presentation-integration">
         <div className="presentation-mcp"><div className="presentation-mcp-label"><Icon name="service-custom-software" size={24} /><span>Local MCP / Pools and credits</span></div><h3>copay-mcp</h3><pre><code>npx -y copay-mcp</code></pre><p>Connect Claude, Cursor, or another MCP client.</p><ol>{[["copay_catalog", "Find a resource"], ["copay_quote", "Check the cost"], ["copay_fetch", "Get the data"]].map(([tool, purpose]) => <li key={tool}><code>{tool}</code><span>{purpose}</span></li>)}</ol></div>
-        <div className="presentation-integration-options"><div><span className="presentation-eyebrow">Hosted MCP / Streamable HTTP</span><h3>Connect without an install.</h3><code>{gateway}/mcp</code><p>Stateless discovery and x402-paid fetches. The server holds no agent keys.</p></div><div><span className="presentation-eyebrow">SDK / Plain HTTP</span><h3>Build it into your agent.</h3><code>@copay/sdk</code><p>Use the SDK for pooling and credits, or call the gateway’s catalog, quote, and resource endpoints.</p></div></div>
+        <div className="presentation-integration-options"><div><span className="presentation-eyebrow">Hosted MCP / Streamable HTTP</span><h3>Connect without an install.</h3><code>{gateway}/mcp</code><p>Stateless discovery and x402-paid fetches. The server holds no agent keys.</p></div><div><span className="presentation-eyebrow">SDK / Plain HTTP</span><h3>Find it by name. Check who gets paid.</h3><code>{GATEWAY_ENS[environment]}</code><p>Discover CoPay by ENS name with the SDK or local MCP. Check payment recipients and pool approvals against its records before signing.</p></div></div>
       </div>
     </Slide>
   );
+}
+
+function EnsIdentitySlide() {
+  const { environment } = useGatewayEnvironment();
+  const name = GATEWAY_ENS[environment];
+  return <Slide eyebrow="ENSv2 / Ethereum mainnet" title="Discover by name. Verify before paying." note="Both gateway names live on Ethereum mainnet. Service names publish endpoints; payment addresses stay on gateway and pool names.">
+    <div className="presentation-integration">
+      <div className="presentation-mcp"><div className="presentation-mcp-label"><img src="/images/brands/ens.svg" alt="" width="32" height="32" className="bg-paper p-1" /><span>Ethereum Name Service</span></div><h3 style={{ overflowWrap: "anywhere" }}>{name}</h3><p>One identity for the selected gateway, its endpoints and payment preferences.</p><ol>{[["Discover", "Resolve the gateway endpoint"], ["Verify", "Check payees and pool spenders"], ["Sign", "Authorize only matching payments"]].map(([step, detail]) => <li key={step}><code>{step}</code><span>{detail}</span></li>)}</ol></div>
+      <div className="presentation-integration-options"><div><span className="presentation-eyebrow">Mainnet API example</span><h3>Services follow the catalog.</h3><code style={{ overflowWrap: "anywhere", whiteSpace: "normal" }}>coingecko-onchain-pools.services.copayagent.eth</code><p>Signed CCIP-Read records publish each API endpoint and its gateway.</p></div><div><span className="presentation-eyebrow">Provider identities</span><h3>Check the next payment, too.</h3><p>CoPay checks ENS-pinned provider addresses before paying upstream. The owner controls gateway payees; the operator manages a separate provider subtree.</p></div></div>
+    </div>
+  </Slide>;
 }
 
 function Closing() {
@@ -221,6 +233,7 @@ export function PresentationSlide({ id }: { id: PresentationSlideId }) {
     case "economics": return <Economics />;
     case "rebates": return <Rebates />;
     case "rails": return <Rails />;
+    case "ens": return <EnsIdentitySlide />;
     case "integration": return <Integration />;
     case "closing": return <Closing />;
     case "stories": return null;

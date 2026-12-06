@@ -30,12 +30,29 @@ For pools and rebate-credit operations with local signing, use the copay-mcp pac
 - [Testing agent skill](https://copay-testnet.akuti.xyz/SKILL.md): Setup and payment instructions for those test networks.
 - [Testing hosted MCP](https://copay-testnet.akuti.xyz/mcp): Streamable HTTP endpoint for testing.
 
-The website's Catalog and Activity pages currently connect to this testnet gateway. Their listings, quotes, example requests, endpoint submissions and activity belong to the testing environment. Check the mainnet resource catalog for mainnet availability and prices.
+The website network toggle selects mainnet or testnet for listings, quotes, example requests, endpoint submissions, ENS identity and activity. Mainnet is the default; an explicit network URL parameter or a saved preference selects the environment. Tachi is testnet only.
+
+## ENS identity and discovery
+
+Both gateway names use ENSv2 on Ethereum mainnet:
+- Mainnet: copayagent.eth resolves to https://copay-mainnet.akuti.xyz.
+- Testnet: testnet.copayagent.eth resolves to https://copay-testnet.akuti.xyz.
+- Pool approvals use pool.<gateway-name>.
+- Each API listing has <resource-id>.services.<gateway-name>, served with signed CCIP-Read records. These publish the API endpoint and copay.gateway; service names carry no payees.
+
+Set COPAY_ENS to the selected name and ENS_CHAIN=mainnet in local copay-mcp, without a COPAY_URL override. The SDK also supports CoPay.fromEns(name). ENS-connected clients check payment recipients and pool spenders before signing. Configure wallet keys and spending limits locally before purchases.
+
+- [Mainnet ENS status](https://copay-mainnet.akuti.xyz/v1/ens): Gateway self-check and actual service names.
+- [Testnet ENS status](https://copay-testnet.akuti.xyz/v1/ens): Testnet gateway identity and service names.
+- [Mainnet verification](https://copay-mainnet.akuti.xyz/v1/verify/copayagent.eth): Full agent-name report; also available through local MCP as copay_verify.
+
+Providers may submit an optional ens name through /v1/upstreams. Its agent-endpoint[x402] must cover the submitted URL and its network address must match the payment recipient. Preview uses dryRun and makes no payment.
 
 ## Human experience
 
-- [API catalog / testnet](https://copay.akuti.xyz/catalog): Testnet API listings, free quote previews, endpoint registration and AI setup.
-- [Gateway activity / testnet](https://copay.akuti.xyz/catalog/activity): Revenue, costs, savings and recent transactions from the testnet gateway.
+- [API catalog / mainnet](https://copay.akuti.xyz/catalog?network=mainnet): Mainnet API listings, ENS service names, free quotes and AI setup.
+- [API catalog / testnet](https://copay.akuti.xyz/catalog?network=testnet): Hedera testnet and Tachi Signet.
+- [Gateway activity](https://copay.akuti.xyz/catalog/activity?network=mainnet): Revenue, costs, savings and recent transactions for the selected environment.
 - [Welcome](https://copay.akuti.xyz/welcome): Project introduction and browser-filling Presentation mode.
 - [How it works](https://copay.akuti.xyz/how-it-works): Matching, request routing and payment flows.
 - [Economics](https://copay.akuti.xyz/economics): Shared-price calculator and rebate examples.

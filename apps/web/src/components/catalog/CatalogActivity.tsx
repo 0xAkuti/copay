@@ -234,6 +234,8 @@ export function CatalogActivity() {
     };
   }, [attempt, environment]);
 
+  const refreshActivity = () => setAttempt(current => current + 1);
+
   const selectedRails = selectActivityRails(stats?.rails ?? [], hiddenRails, tachiOnly);
   const selectedIds = new Set(selectedRails.map(rail => rail.id));
   const allRails = !tachiOnly && selectedRails.length === stats?.rails.length;
@@ -278,7 +280,7 @@ export function CatalogActivity() {
     <section className="catalog-activity" aria-labelledby="catalog-activity-heading">
       <div className="catalog-activity-heading">
         <div><p className="type-small text-ink-muted">Activity / Gateway records</p><h2 id="catalog-activity-heading" className="type-heading">The shared purchases behind the numbers.</h2></div>
-        <Button variant="secondary" onClick={() => setAttempt((current) => current + 1)} disabled={loading}>{loading ? "Refreshing…" : error ? "Retry activity" : "Refresh activity"}</Button>
+        <Button variant="secondary" onClick={refreshActivity} disabled={loading}>{loading ? "Refreshing…" : error ? "Retry activity" : "Refresh activity"}</Button>
       </div>
       <div className="catalog-activity-updated type-small text-ink-muted">
         <p>
@@ -298,7 +300,7 @@ export function CatalogActivity() {
           <div><dt>Consumer participations</dt><dd>{stats.consumers.toLocaleString()}<span>Purchases joined / All rails / Not unique agents</span></dd></div>
           <div><dt>Open pools</dt><dd>{pools.length.toLocaleString()}<span>{pools.reduce((total, pool) => total + pool.pledges, 0).toLocaleString()} pledges waiting / {allRails ? "All rails" : "Selected rails"}</span></dd></div>
         </dl>
-        <ActivityTableFrame title="Books by payment rail" description="Revenue − costs − payouts − owed credits = profit" controls={railControls} hasRows={booksTable.rows.length > 0} empty={<p className="catalog-activity-empty type-body">No payment-rail records yet.</p>}>
+        <ActivityTableFrame title="Books by payment rail" description="Revenue − costs − payouts − owed credits = profit" controls={railControls} onRefresh={refreshActivity} refreshing={loading} hasRows={booksTable.rows.length > 0} empty={<p className="catalog-activity-empty type-body">No payment-rail records yet.</p>}>
           <table><thead><tr>
             <SortHeader column="rail" label="Rail / Asset" sort={booksTable.sort} onSort={booksTable.toggle} />
             <SortHeader column="revenue" label="Revenue" sort={booksTable.sort} onSort={booksTable.toggle} numeric />
@@ -311,7 +313,7 @@ export function CatalogActivity() {
             <td className="catalog-activity-number">{usd(rail.books.cashIn)}</td><td className="catalog-activity-number">{usd(rail.books.costs)}</td><td className="catalog-activity-number">{usd(rail.books.liabilities)}</td><td className="catalog-activity-number">{usd(rail.books.payouts)}</td><td className="catalog-activity-number">{usd(rail.books.profit)}</td>
           </tr>)}</tbody></table>
         </ActivityTableFrame>
-        <ActivityTableFrame title="Recent purchases" description={<>Showing {purchases.length} of {stats.purchasesRecent.length} recent purchases</>} controls={railControls} hasRows={purchasesTable.rows.length > 0} empty={<p className="catalog-activity-empty type-body">{allRails ? "No purchases to show yet." : "No purchases for the selected rails in the latest activity."}</p>}>
+        <ActivityTableFrame title="Recent purchases" description={<>Showing {purchases.length} of {stats.purchasesRecent.length} recent purchases</>} controls={railControls} onRefresh={refreshActivity} refreshing={loading} hasRows={purchasesTable.rows.length > 0} empty={<p className="catalog-activity-empty type-body">{allRails ? "No purchases to show yet." : "No purchases for the selected rails in the latest activity."}</p>}>
           <table><thead><tr>
             <SortHeader column="resource" label="Resource" sort={purchasesTable.sort} onSort={purchasesTable.toggle} />
             <SortHeader column="rail" label="Rail" sort={purchasesTable.sort} onSort={purchasesTable.toggle} />
@@ -327,7 +329,7 @@ export function CatalogActivity() {
             <td className="catalog-activity-nowrap">{age(purchase.ageSeconds)}</td><td className="catalog-activity-number">{purchase.consumers}</td><td className="catalog-activity-number">{usd(purchase.cost)}</td><td className="catalog-activity-number">{usd(purchase.collected)}</td>
           </tr>)}</tbody></table>
         </ActivityTableFrame>
-        <ActivityTableFrame title="Recent ledger activity" description={<>Payments, costs, and credits / Showing {entries.length} of {stats.entries.length} recent records</>} controls={railControls} hasRows={ledgerTable.rows.length > 0} empty={<p className="catalog-activity-empty type-body">{allRails ? "No ledger activity recorded yet." : "No records for the selected rails in the latest ledger activity."}</p>}>
+        <ActivityTableFrame title="Recent ledger activity" description={<>Payments, costs, and credits / Showing {entries.length} of {stats.entries.length} recent records</>} controls={railControls} onRefresh={refreshActivity} refreshing={loading} hasRows={ledgerTable.rows.length > 0} empty={<p className="catalog-activity-empty type-body">{allRails ? "No ledger activity recorded yet." : "No records for the selected rails in the latest ledger activity."}</p>}>
           <table><thead><tr>
             <SortHeader column="event" label="Event" sort={ledgerTable.sort} onSort={ledgerTable.toggle} />
             <SortHeader column="rail" label="Rail" sort={ledgerTable.sort} onSort={ledgerTable.toggle} />

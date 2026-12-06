@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { Icon } from "@/components/icons/Icon";
-import { environmentLabel, type GatewayEnvironment } from "@/lib/gateway-config";
+import { GATEWAY_ENS, ensProfileUrl, environmentLabel, type GatewayEnvironment } from "@/lib/gateway-config";
 import { useGatewayEnvironment } from "@/lib/gateway-environment";
 import "@/styles/gateway-switcher.css";
 
@@ -77,6 +77,7 @@ export function GatewaySwitcher() {
         </label>)}</div>
       </fieldset>
       <p className="gateway-switcher-payment" aria-live="polite">{environment === "mainnet" ? "You pay on Hedera." : "You pay on Hedera or Tachi."}</p>
+      <p className="gateway-switcher-scope"><a className="link-draw" href={ensProfileUrl(GATEWAY_ENS[environment])} target="_blank" rel="noopener noreferrer">{GATEWAY_ENS[environment]}</a><br />ENS records on Ethereum mainnet</p>
       <p id={`${id}-scope`} className="gateway-switcher-scope">Applies to catalog, activity and agent setup.</p>
     </div>}
   </div>;

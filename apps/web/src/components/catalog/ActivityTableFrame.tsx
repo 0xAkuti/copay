@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { Icon } from "@/components/icons/Icon";
 import "@/styles/activity-table-frame.css";
 
 type SavedStyle = { value: string; priority: string };
@@ -20,7 +21,7 @@ function ExpandIcon({ expanded = false }: { expanded?: boolean }) {
   </svg>;
 }
 
-export function ActivityTableFrame({ id, className = "", title, description, controls, children, empty, hasRows = true, expandHost }: {
+export function ActivityTableFrame({ id, className = "", title, description, controls, children, empty, hasRows = true, expandHost, onRefresh, refreshing = false }: {
   id?: string;
   className?: string;
   title: string;
@@ -30,6 +31,8 @@ export function ActivityTableFrame({ id, className = "", title, description, con
   empty?: ReactNode;
   hasRows?: boolean;
   expandHost?: HTMLElement | null;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }) {
   const headingId = useId();
   const dialogHeadingId = `${headingId}-expanded`;
@@ -120,6 +123,7 @@ export function ActivityTableFrame({ id, className = "", title, description, con
   }
 
   const relocateExpand = expandHost !== undefined;
+  const refreshButton = onRefresh && <button type="button" className="catalog-activity-table-toggle" aria-label={`${refreshing ? "Refreshing" : "Refresh"} ${title}`} title={refreshing ? "Refreshing activity…" : "Refresh activity now · Auto-updates every 30 seconds while visible"} disabled={refreshing} onClick={onRefresh}><span className={refreshing ? "catalog-activity-refresh-spinning" : undefined}><Icon name="reuse" /></span></button>;
   const expandButton = <button ref={expandRef} type="button" className={`catalog-activity-table-toggle${relocateExpand ? " catalog-toolbar-icon" : ""}`} aria-label={`Expand ${title}`} title={`Expand ${title}`} aria-haspopup="dialog" aria-expanded={expanded} disabled={!hasRows} onClick={expand}><ExpandIcon /></button>;
 
   return <section id={id} className={`catalog-activity-section catalog-activity-table-frame ${className}`} aria-labelledby={headingId}>
@@ -131,7 +135,7 @@ export function ActivityTableFrame({ id, className = "", title, description, con
         <h3 id={headingId} className="type-heading">{title}</h3>
         {description && <div className="type-small text-ink-muted">{description}</div>}
       </div>
-      {expandButton}
+      <div className="catalog-activity-table-actions">{refreshButton}{expandButton}</div>
     </div>}
     <div ref={inlineRef} className="catalog-activity-table-region" role="region" aria-label={title} tabIndex={0} data-lenis-prevent>
       {hasRows ? children : empty}
@@ -154,7 +158,10 @@ export function ActivityTableFrame({ id, className = "", title, description, con
           {description && <div id={descriptionId} className="type-small text-ink-muted">{description}</div>}
         </div>
         {controls && <div className="catalog-activity-table-controls">{controls}</div>}
-        <button ref={closeRef} type="button" className="catalog-activity-table-toggle" aria-label={`Close expanded ${title}`} title={`Close expanded ${title} (Esc)`} onClick={() => setExpanded(false)}><ExpandIcon expanded /></button>
+        <div className="catalog-activity-table-actions">
+          {refreshButton}
+          <button ref={closeRef} type="button" className="catalog-activity-table-toggle" aria-label={`Close expanded ${title}`} title={`Close expanded ${title} (Esc)`} onClick={() => setExpanded(false)}><ExpandIcon expanded /></button>
+        </div>
       </div>
       <div ref={expandedRef} className="catalog-activity-table-region" role="region" aria-label={title} tabIndex={0} data-lenis-prevent>
         {hasRows ? children : empty}

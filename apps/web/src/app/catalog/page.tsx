@@ -4,6 +4,8 @@ import { Section } from "@/components/ui/Section";
 import { Icon } from "@/components/icons/Icon";
 import { AddEndpoint } from "@/components/catalog/AddEndpoint";
 import { AgentConnect } from "@/components/catalog/AgentConnect";
+import { GatewayEnsProvider, useGatewayEns } from "@/components/catalog/GatewayEnsProvider";
+import { EnsIdentity } from "@/components/catalog/EnsIdentity";
 import { ResourceDetails } from "@/components/catalog/ResourceDetails";
 import { CatalogListings, CatalogViewToggle, type CatalogLayout } from "@/components/catalog/CatalogListings";
 import { CatalogFilters, emptyCatalogFilters, matchesCatalogFilters } from "@/components/catalog/CatalogFilters";
@@ -22,6 +24,12 @@ const tabs = [
 
 export default function CatalogPage() {
   const { environment } = useGatewayEnvironment();
+  return <GatewayEnsProvider key={environment}><CatalogContent /></GatewayEnsProvider>;
+}
+
+function CatalogContent() {
+  const { environment } = useGatewayEnvironment();
+  const { report } = useGatewayEns();
   const [params] = useSearchParams();
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
@@ -76,10 +84,11 @@ export default function CatalogPage() {
   const currentResources = loadedEnvironment === environment ? resources : [];
   const filtered = currentResources.filter(r =>
     matchesCatalogFilters(r, filters) &&
-    (!needle || `${r.title} ${r.description} ${r.id} ${providerHost(r.upstream)} ${r.tags.join(" ")}`.toLowerCase().includes(needle)),
+    (!needle || `${r.title} ${r.description} ${r.id} ${providerHost(r.upstream)} ${r.tags.join(" ")} ${report?.services.find(service => service.resource === r.id)?.name ?? ""}`.toLowerCase().includes(needle)),
   );
   return <Section aria-labelledby="catalog-heading" className="catalog-page">
     <header className="catalog-hero"><div><p className="catalog-eyebrow">The CoPay catalog / {environmentLabel(environment)}</p><h1 id="catalog-heading" className="type-display-m">Find your next<br />shared request.</h1></div><p className="type-lead text-ink-muted">Explore available APIs, check a price and put your agent to work. Bring your own x402 endpoint to make it part of the catalog.</p></header>
+    <EnsIdentity />
     <div className="catalog-tabs-row" data-has-tools={tab === "browse"}>
       <div className="catalog-tabs" role="tablist" aria-label="Catalog sections">{tabs.map((item, i) => <button key={item.id} ref={node => { tabRefs.current[i] = node; }} id={`catalog-tab-${item.id}`} type="button" role="tab" aria-selected={item.id === tab} tabIndex={item.id === tab ? 0 : -1} aria-controls="catalog-panel" onClick={() => chooseTab(item.id)} onKeyDown={event => {
       let next: number | undefined;

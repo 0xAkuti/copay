@@ -5,6 +5,7 @@ import { SortHeader, useTableSort } from "./ActivitySort";
 import { ActivityTableFrame } from "./ActivityTableFrame";
 import { PaymentRouteBadge } from "./PaymentRouteBadge";
 import { ProviderLogo } from "./ProviderLogo";
+import { ResourceEnsLink } from "./EnsIdentity";
 import "@/styles/catalog-views.css";
 
 export type CatalogLayout = "cards" | "table";
@@ -78,6 +79,7 @@ function CatalogCard({ resource, onSelect }: Pick<Props, "onSelect"> & { resourc
       <ProviderLogo url={resource.upstream} title={resource.title} description={resource.description} tags={resource.tags} className="catalog-listing-logo" />
       <div><p className="catalog-provider">{providerHost(resource.upstream)}</p><PaymentRouteBadge resource={resource} /><h2 className="type-heading" title={resource.title}>{resource.title}</h2></div>
     </div>
+    <ResourceEnsLink resourceId={resource.id} />
     <p className="catalog-description type-body text-ink-muted">{resource.description}</p>
     <div className="catalog-resource-price"><div><span>Buy now / per call</span><strong>{dollars(resource.buyNowPriceUsd)}</strong></div><span>Includes CoPay fee</span></div>
     <div className="catalog-resource-footer">
@@ -119,7 +121,7 @@ export function CatalogListings({ resources, layout, onSelect, expandHost }: Pro
       <tbody>{table.rows.map(resource => <tr key={resource.id} onClick={event => selectRow(event, resource)}>
         <th scope="row"><div className="catalog-table-identity">
           <ProviderLogo url={resource.upstream} title={resource.title} description={resource.description} tags={resource.tags} className="catalog-listing-logo" />
-          <div><span className="catalog-table-title" title={resource.title}>{resource.title}</span><span className="catalog-table-description">{resource.description}</span></div>
+          <div><span className="catalog-table-title" title={resource.title}>{resource.title}</span><span className="catalog-table-description">{resource.description}</span><ResourceEnsLink resourceId={resource.id} /></div>
         </div></th>
         <td className="catalog-table-provider"><div>{providerHost(resource.upstream)}</div><PaymentRouteBadge resource={resource} /></td>
         <td><span className="catalog-method">{resource.method}</span></td>

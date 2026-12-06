@@ -39,6 +39,29 @@
   min-width: 0;
 }
 
+.catalog-activity-table-actions {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.catalog-activity-table-actions button > span {
+  display: inline-flex;
+}
+
+.catalog-activity-refresh-spinning {
+  animation: catalog-activity-refresh-spin 1s linear infinite;
+}
+
+@keyframes catalog-activity-refresh-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-activity-refresh-spinning { animation: none; }
+}
+
 .catalog-activity-table-toggle {
   align-items: center;
   background: var(--nf-paper);
@@ -182,7 +205,7 @@
     padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 16px max(20px, env(safe-area-inset-left));
   }
 
-  .catalog-activity-table-dialog .catalog-activity-table-toggle {
+  .catalog-activity-table-dialog .catalog-activity-table-actions {
     grid-column: 2;
     grid-row: 1;
   }

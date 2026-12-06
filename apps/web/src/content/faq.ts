@@ -7,6 +7,23 @@ export const faqPage = {
 
 export const faqGroups = [
   {
+    title: "ENS identity & discovery",
+    items: [
+      {
+        question: "What does ENS do in CoPay?",
+        answer: "ENS publishes gateway endpoints, payment addresses and payment preferences under a readable name. ENS-connected copay-mcp and SDK clients check payment recipients and pool approvals against those records before signing. CoPay also checks ENS-pinned upstream payees before paying providers.",
+      },
+      {
+        question: "Which ENS name should I use?",
+        answer: "Use copayagent.eth for the mainnet gateway and testnet.copayagent.eth for the testnet gateway. Both names live on Ethereum mainnet. The website’s network toggle updates the gateway, activity, ENS identity and agent setup together. Hedera supports mainnet and testnet; Tachi is Signet testnet only.",
+      },
+      {
+        question: "Does every API have an ENS name?",
+        answer: "The gateway publishes one service name per catalog listing, such as coingecko-onchain-pools.services.copayagent.eth. Its signed CCIP-Read records describe the API and point to its endpoint and gateway. Service names carry no payment addresses: clients check payees on the gateway name and pool spenders on its pool subname.",
+      },
+    ],
+  },
+  {
     title: "The idea",
     items: [
       {
