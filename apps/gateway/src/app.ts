@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader } from "@x402/core/http";
-import type { PaymentPayload, PaymentRequired, PaymentRequirements } from "@x402/core/types";
+import type { PaymentPayload, PaymentRequired, PaymentRequirements, SettleResponse } from "@x402/core/types";
 import { getAddress, keccak256, toBytes, verifyMessage, type Address, type Hex } from "viem";
 import {
   CoPayEngine,
@@ -25,7 +25,7 @@ import {
   type SignedAuthorization,
   type TxReceipt,
 } from "@copay/rails";
-import type { PaymentRail, Rails } from "./payments.ts";
+import type { PaymentRail, Rails, SettleResult } from "./payments.ts";
 import { dashboardHtml } from "./dashboard.ts";
 import type { Store } from "./store.ts";
 import { mountOnboarding, type OnboardingRail } from "./onboard.ts";
@@ -262,6 +262,9 @@ export function createGateway(d: GatewayDeps) {
       : undefined;
   };
 
+  /** Every x402 requirement a rail accepts for `amount` (exact, plus batch-settlement / auth-capture where enabled). */
+  const offersOf = (rail: PaymentRail, amount: Micros) => rail.offers?.(amount) ?? [rail.requirements(amount)];
+
   function railsFor(pref?: string): PaymentRail[] {
     if (!pref) return [...d.rails.all()];
     const r = d.rails.byId(pref) ?? d.rails.byNetwork(pref);
@@ -466,10 +469,10 @@ export function createGateway(d: GatewayDeps) {
       if ((dec.kind === "HIT" || dec.kind === "BUY_NOW") && dec.due === 0n && authAgent) {
         return fulfil(c, r, prep, rail, dec, authAgent, { cash: 0n, credit: dec.credit });
       }
-      if (dec.kind === "HIT" || dec.kind === "BUY_NOW") accepts.push(rail.requirements(dec.due));
+      if (dec.kind === "HIT" || dec.kind === "BUY_NOW") accepts.push(...offersOf(rail, dec.due));
       if (dec.kind === "JOIN" || dec.kind === "REJECT") {
         const buyNow = d.engine.decide({ agent, rail: rail.id, key: prep.key, cost: r.cost, maxAgeMs: o.maxAgeMs, maxWaitMs: 0 });
-        if (buyNow.kind === "BUY_NOW" || buyNow.kind === "HIT") accepts.push(rail.requirements(buyNow.due));
+        if (buyNow.kind === "BUY_NOW" || buyNow.kind === "HIT") accepts.push(...offersOf(rail, buyNow.due));
         const s = d.settlements.get(rail.id);
         if (dec.kind === "JOIN" && s) accepts.push(pledgeRequirement(rail, s, prep.key, dec.quote, dec.deadline));
       }
@@ -499,7 +502,7 @@ export function createGateway(d: GatewayDeps) {
     if (dec.kind === "OWNED") return serve(c, dec.purchase, { decision: "OWNED", rail: rail.id });
     if (dec.kind !== "HIT" && dec.kind !== "BUY_NOW") return json(c, 408, { error: "pool_not_formed", charged: false });
     const decisions = { [rail.id]: { ...describe(dec), explain: `This data was bought while you waited. Pay the HIT price via x402 ("exact"); your pledge was not charged.` } };
-    return paymentRequired(c, r, prep, [rail.requirements(dec.due)], decisions);
+    return paymentRequired(c, r, prep, offersOf(rail, dec.due), decisions);
   }
 
   async function handlePaid(c: Context, r: Resource, prep: Prepared, o: ReturnType<typeof opts>, header: string) {
@@ -514,7 +517,7 @@ export function createGateway(d: GatewayDeps) {
     const rail = d.rails.byNetwork(payload.accepted?.network);
     if (!rail) return json(c, 400, { error: "unsupported_network", network: payload.accepted?.network });
     const paid = BigInt(payload.accepted.amount);
-    const req = rail.requirements(paid);
+    const req = rail.requirementsFor?.(payload.accepted.scheme, paid) ?? rail.requirements(paid);
     if (payload.accepted.payTo.toLowerCase() !== req.payTo.toLowerCase() || payload.accepted.asset.toLowerCase() !== req.asset.toLowerCase()) {
       return json(c, 400, { error: "payment_terms_mismatch", expected: req });
     }
@@ -558,7 +561,7 @@ export function createGateway(d: GatewayDeps) {
       const res = d.engine.commitHit(agent, decision.purchase.id, { cash: pay.cash, credit: pay.credit, tx: settled.tx });
       addSavings(rail.id, decision.purchase.cost + feeOf(d.engine, decision.purchase.cost), res.quote.total);
       log("hit", { rail: rail.id, resource: r.id, agent, paid: formatUsd(res.quote.total), rebates: res.rebates.length });
-      return serve(c, decision.purchase, { decision: "HIT", rail: rail.id, position: res.quote.position, paidUsd: formatUsd(res.quote.total), creditUsedUsd: formatUsd(pay.credit), tx: settled.tx, rebatesTo: res.rebates.length }, paymentResponse(rail, settled.tx, agent));
+      return serve(c, decision.purchase, { decision: "HIT", rail: rail.id, position: res.quote.position, paidUsd: formatUsd(res.quote.total), creditUsedUsd: formatUsd(pay.credit), tx: settled.tx, rebatesTo: res.rebates.length }, paymentResponse(rail, settled.tx, agent, settled.response));
     }
     if (decision.kind !== "BUY_NOW") return json(c, 409, { error: "unexpected_decision", decision: decision.kind });
 
@@ -584,20 +587,22 @@ export function createGateway(d: GatewayDeps) {
       );
       remember(p, { resource: r.id, status: up.res.status, contentType: up.res.contentType, body: up.res.body });
       log("buy_now", { rail: rail.id, resource: r.id, agent, paid: formatUsd(decision.quote.total), upstreamCost: formatUsd(up.res.cost) });
-      return serve(c, p, { decision: "BUY_NOW", rail: rail.id, position: 1, paidUsd: formatUsd(decision.quote.total), creditUsedUsd: formatUsd(pay.credit), tx: settled.tx, upstreamTx: up.res.tx }, paymentResponse(rail, settled.tx, agent));
+      return serve(c, p, { decision: "BUY_NOW", rail: rail.id, position: 1, paidUsd: formatUsd(decision.quote.total), creditUsedUsd: formatUsd(pay.credit), tx: settled.tx, upstreamTx: up.res.tx }, paymentResponse(rail, settled.tx, agent, settled.response));
     } finally {
       inflight.delete(flightKey);
       release();
     }
   }
 
-  async function settleIfPaid(rail: PaymentRail, pay: { cash: Micros; payload?: PaymentPayload; req?: PaymentRequirements }) {
-    if (pay.cash === 0n || !pay.payload || !pay.req) return { ok: true as const, tx: undefined };
+  async function settleIfPaid(rail: PaymentRail, pay: { cash: Micros; payload?: PaymentPayload; req?: PaymentRequirements }): Promise<SettleResult> {
+    if (pay.cash === 0n || !pay.payload || !pay.req) return { ok: true, tx: undefined };
     const s = await rail.settle(pay.payload, pay.req);
     return s;
   }
 
-  function paymentResponse(rail: PaymentRail, tx: string | undefined, payer: string): Record<string, string> {
+  function paymentResponse(rail: PaymentRail, tx: string | undefined, payer: string, response?: SettleResponse): Record<string, string> {
+    // batch-settlement vouchers settle without a transaction, but the client needs the response's channel state.
+    if (response) return { "payment-response": encodePaymentResponseHeader({ ...response, payer: response.payer ?? payer }) };
     if (!tx) return {};
     return { "payment-response": encodePaymentResponseHeader({ success: true, transaction: tx, network: rail.network as never, payer }) };
   }

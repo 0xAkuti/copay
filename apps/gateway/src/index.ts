@@ -22,6 +22,9 @@
  *   UPSTREAM_EVM_KEY         key paying Base upstreams (default COPAY_PRIVATE_KEY)
  *   DAILY_SPEND_CAP_USD      most CoPay spends (upstreams + gas) in any 24 h; new purchases pause past it (default: no cap)
  *   ENABLE_TACHI             1 to add the Tachi rail when deployments/tachi-signet.json exists
+ *   TACHI_X402_SCHEMES       0 to offer only x402 `exact` on Tachi (default: also batch-settlement and auth-capture
+ *                            when deployments/tachi-signet-x402.json exists)
+ *   X402_CLAIM_INTERVAL_SECS how often batch-settlement vouchers are claimed and settled on chain (default 600)
  *   COPAY_DB                 SQLite file (default ./data/copay.sqlite): ledger, purchases, responses survive restarts
  *   INCLUDE_PUBLIC_FEEDS     1 to also resell free public market feeds (test networks / demo)
  *   ONBOARD_MAX_PER_HOUR     gasless onboardings relayed per hour, all agents together (default 30)
@@ -35,7 +38,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { CoPayEngine, usd } from "@copay/core";
-import { SettlementClient, networkByName, transportFor, type Deployment, type NetworkName } from "@copay/rails";
+import { SettlementClient, networkByName, transportFor, type Deployment, type NetworkName, type X402Deployment } from "@copay/rails";
 import { createPublicClient, createWalletClient, http, parseEther, type Hex, type PublicClient } from "viem";
 import { mainnet, sepolia } from "viem/chains";
 import { ensChain, type GatewayDescriptor } from "@copay/ens";
@@ -47,6 +50,7 @@ import { HcsMirror, hederaClient } from "./hcs.ts";
 import { Store } from "./store.ts";
 import { HEDERA, facilitatorFeePayer, hederaGas, hederaOnboarding, hederaPayOptions, hederaUpstreamScheme, hederaUsdcPayout, mirrorResolver, type HederaNet } from "./hedera.ts";
 import { EvmExactRail, HederaExactRail, Rails, type PaymentRail } from "./payments.ts";
+import { X402SchemeRails } from "./x402Schemes.ts";
 import { PUBLIC_FEEDS } from "./feeds.ts";
 import type { OnboardingRail } from "./onboard.ts";
 import { Catalog, Upstream, UpstreamPayments, type CuratedListing } from "./upstream.ts";
@@ -114,7 +118,26 @@ const tachiDep = deployment("tachi-signet");
 if (env("ENABLE_TACHI") === "1" && tachiDep) {
   const tachi = networkByName("tachi-signet");
   const t = transportFor(tachi, key);
-  rails.push(new EvmExactRail({ id: tachi.rail, chainId: tachi.chainId, token: tachiDep.token, tokenName: "CoPay Test USD", tokenSymbol: tachiDep.tokenSymbol, transport: t }));
+  const exact = new EvmExactRail({ id: tachi.rail, chainId: tachi.chainId, token: tachiDep.token, tokenName: "CoPay Test USD", tokenSymbol: tachiDep.tokenSymbol, transport: t });
+  // x402 batch-settlement (deposit once, pay per request with vouchers) and auth-capture (escrow hold,
+  // captured once the data is in hand), on CoPay's facet-split deployment of the stock contracts.
+  const x402File = join(root, "deployments", "tachi-signet-x402.json");
+  if (env("TACHI_X402_SCHEMES") !== "0" && existsSync(x402File)) {
+    const schemes = await X402SchemeRails.create({
+      id: tachi.rail,
+      chainId: tachi.chainId,
+      token: tachiDep.token,
+      tokenName: "CoPay Test USD",
+      tokenSymbol: tachiDep.tokenSymbol,
+      transport: t,
+      authorizer: privateKeyToAccount(key),
+      deployment: JSON.parse(readFileSync(x402File, "utf8")) as X402Deployment,
+      claimIntervalSecs: Number(env("X402_CLAIM_INTERVAL_SECS", "600")),
+      explorerTx: (tx) => tachi.explorerTx(tx as Hex),
+      log,
+    });
+    rails.push(schemes.wrap(exact));
+  } else rails.push(exact);
   settlements.set(tachi.rail, new SettlementClient({ id: tachi.rail, chainId: tachiDep.chainId, settlement: tachiDep.settlement, token: tachiDep.token, tokenSymbol: tachiDep.tokenSymbol, decimals: 6 }, t));
   if (tachiDep.tokenIsTestUSD) onboarding.set(tachi.rail, { tokenName: "CoPay Test USD", faucet: true, maxPerHour: Number(env("ONBOARD_MAX_PER_HOUR", "30")) });
 }

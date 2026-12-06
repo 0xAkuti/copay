@@ -1,5 +1,5 @@
 import { HTTPFacilitatorClient } from "@x402/core/server";
-import type { PaymentPayload, PaymentRequirements } from "@x402/core/types";
+import type { PaymentPayload, PaymentRequirements, SettleResponse } from "@x402/core/types";
 import { TestUSDAbi, type Transport } from "@copay/rails";
 import { decodeFunctionResult, encodeFunctionData, getAddress, recoverTypedDataAddress, type Address, type Hex } from "viem";
 import type { Micros } from "@copay/core";
@@ -17,6 +17,8 @@ export interface SettleResult {
   ok: boolean;
   tx?: string;
   reason?: string;
+  /** The scheme's full x402 settle response, when the client needs its `extra` (batch-settlement channel state). */
+  response?: SettleResponse;
 }
 
 /** One way agents can pay CoPay per request (x402 `exact`). */
@@ -27,6 +29,10 @@ export interface PaymentRail {
   readonly network: Caip2;
   readonly tokenSymbol: string;
   requirements(amount: Micros): PaymentRequirements;
+  /** Every way to pay `amount` on this rail (one per x402 scheme); defaults to [requirements(amount)]. */
+  offers?(amount: Micros): PaymentRequirements[];
+  /** The requirement for a given scheme, when the rail accepts several. */
+  requirementsFor?(scheme: string, amount: Micros): PaymentRequirements | undefined;
   verify(payload: PaymentPayload, req: PaymentRequirements): Promise<VerifyResult>;
   settle(payload: PaymentPayload, req: PaymentRequirements): Promise<SettleResult>;
   explorerTx(tx: string): string;
