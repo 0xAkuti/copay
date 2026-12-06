@@ -48,7 +48,7 @@ const need = (k: string) => process.env[k] ?? (() => { throw new Error(`missing 
 const owner = privateKeyToAccount(need("DEPLOYER_PRIVATE_KEY") as Hex);
 const agent = privateKeyToAccount(need("COPAY_PRIVATE_KEY") as Hex);
 const copayAccount = need("COPAY_HEDERA_ACCOUNT");
-const publicUrl = (process.env.PUBLIC_URL ?? "https://copay.akuti.xyz").replace(/\/$/, "");
+const publicUrl = (process.env.PUBLIC_URL ?? "https://copay-testnet.akuti.xyz").replace(/\/$/, "");
 const agentURI = `${publicUrl}/.well-known/agent-registration.json`;
 const out = join(dirname(fileURLToPath(import.meta.url)), "../../../deployments", `erc8004-hedera-${netName}.json`);
 
