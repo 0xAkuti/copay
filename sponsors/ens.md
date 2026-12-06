@@ -31,10 +31,21 @@ resolver for mainnet `services.` is
   rails from the name. Before signing, it checks each x402 `payTo` against the name's `addr` for that network
   (Hedera: coin type 3030). It checks each pool approval against `pool.<name>`. On a mismatch it signs nothing
   ([`packages/ens/src/verify.ts`](../packages/ens/src/verify.ts), [`packages/sdk`](../packages/sdk)).
-- **CoPay → providers.** A provider that lists its endpoint with its own name is paid only to that name's `addr`,
-  resolved live and failing closed. In return, CoPay raises its per-call cap for that provider from $2 to $20.
-  Providers without a name get a `providers.` subname that pins the `payTo` CoPay saw first
-  ([`apps/gateway/src/ens.ts`](../apps/gateway/src/ens.ts)).
+- **CoPay → providers.** In x402 the payee (`payTo`) arrives in an unauthenticated HTTP 402. Whoever controls a
+  provider's server, DNS or CDN can change it, and CoPay pays many providers from pooled money. So CoPay pays an
+  upstream only to the address an ENS name publishes:
+  - **The provider has a name.** It submits `POST /v1/upstreams {"url": …, "ens": "provider.eth"}`. CoPay probes the
+    endpoint and requires the name's `agent-endpoint[x402]` to cover the URL and its `addr` for the payment network to
+    equal the 402's `payTo`. Verified providers get a $20 per-call cap instead of $2.
+  - **The provider has no name**, like most x402 APIs today. CoPay registers `<id>.providers.<instance>` holding the
+    `payTo` it saw at the first probe, so the payee is pinned in public. An EOA payee owns that name and can change its
+    payee with its own key. Contract and Hedera payees stay held by CoPay. This is trust on first use: it stops a
+    later swap, not one already in place when the provider is listed.
+  - **Every payment** checks the name again (cached for 10 min). Payment options with another `payTo` are dropped
+    before signing. On a mismatch nothing is paid, the buyer gets `503 payee_mismatch` with `charged: false`, and the
+    listing is suspended for 6 h. Code: [`ens.ts`](../apps/gateway/src/ens.ts),
+    [`upstream.ts`](../apps/gateway/src/upstream.ts), [`submit.ts`](../apps/gateway/src/submit.ts). Test:
+    [`ensPayee.test.ts`](../apps/gateway/test/ensPayee.test.ts).
 - **Discovery.** Every catalog listing resolves as a name pointing to its endpoint, with a description and a link back
   to the instance. [`CoPayOffchainResolver`](../contracts/src/CoPayOffchainResolver.sol) is a wildcard CCIP-Read
   resolver (ENSIP-10, ERC-3668). It forwards lookups to the gateway's `/v1/ens/ccip` and accepts only answers signed
