@@ -31,7 +31,10 @@ HCS topic, so anyone can audit its profit and loss.
     APIs in Base USDC ([`base-mainnet.json`](../apps/gateway/catalogs/base-mainnet.json),
     [`upstreamPay.ts`](../apps/gateway/src/upstreamPay.ts)), while agents still pay CoPay on Hedera.
   - **Gas.** Settlement gas is paid in HBAR and booked as a cost.
-  - **Onboarding.** CoPay pays the fee on new agents' USDC allowances ([`onboard.ts`](../apps/gateway/src/onboard.ts)).
+  - **Onboarding.** On testnet CoPay pays the fee on new agents' USDC allowances. On mainnet the ~$0.05 fee
+    is more than CoPay earns on any single request, so agents pay it themselves: the SDK and `copay-mcp` submit the
+    approval from the agent's account ([`onboard.ts`](../apps/gateway/src/onboard.ts)). Only pools need it; paying per
+    request doesn't.
 - **Why it stays profitable.** When a response is resold (HIT, JOIN), the upstream cost is already covered and the
   whole fee is margin. CoPay buys upstream first and charges after, so it never sells data it couldn't get.
   - On mainnet, each purchase is capped at $0.25, and a daily spend cap of $2 limits total spending.

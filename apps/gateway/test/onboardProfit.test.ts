@@ -5,7 +5,7 @@ import { mountOnboarding, type NativeOnboarding } from "../src/onboard.ts";
 
 const AGENT = "0x00000000000000000000000000000000000000a1";
 
-function setup(profit: { v: bigint }) {
+function setup(profit: { v: bigint }, sponsor: "always" | "profit" | "never" = "profit") {
   const app = new Hono();
   const booked: bigint[] = [];
   let submitted = 0;
@@ -29,6 +29,7 @@ function setup(profit: { v: bigint }) {
       booked.push(amount);
       profit.v -= amount;
     },
+    sponsor,
     sponsorFrom: () => profit.v,
   });
   const onboard = (address = AGENT) =>
@@ -49,5 +50,13 @@ describe("onboarding paid out of profit", () => {
     expect(s.submitted()).toBe(1);
     profit.v += 40_000n;
     expect((await s.onboard("0x00000000000000000000000000000000000000b2")).status).toBe(200);
+  });
+
+  it("never sponsors when set to never, however profitable", async () => {
+    const s = setup({ v: 10_000_000n }, "never");
+    const res = await s.onboard();
+    expect(res.status).toBe(402);
+    expect(((await res.json()) as { error: string }).error).toBe("onboarding_not_sponsored");
+    expect(s.submitted()).toBe(0);
   });
 });

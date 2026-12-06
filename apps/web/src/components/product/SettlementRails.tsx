@@ -16,7 +16,7 @@ const rails = [
     details: [
       ["Agent payments", "x402 exact payments through the Blocky402 facilitator."],
       ["Pooled settlement", "CoPaySettlement checks each signed authorization and charges the group in one transaction."],
-      ["Agent setup", "The agent signs a native USDC allowance; CoPay submits it and pays the HBAR fee."],
+      ["Agent setup", "Pools need a native USDC allowance. Agents pay the onboarding fee on mainnet; CoPay covers it on testnet."],
     ],
     deployment: `${repository}/deployments/hedera-testnet.json`,
     integration: `${repository}/apps/gateway/src/hedera.ts`,

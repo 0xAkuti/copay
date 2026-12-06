@@ -48,9 +48,11 @@ export function mountOnboarding(
     /** Book gas CoPay paid (micro-USD). */
     bookCost?: (rail: string, amount: bigint, ref: string, tx: string) => void;
     /**
-     * Sponsor native onboardings only out of profit: the rail's current profit (micro-USD) must cover
-     * the expected fee (the last one paid, or `sponsorEstimate`). Unset: always sponsor.
+     * Who pays native (Hedera) onboarding fees. always (default): CoPay. never: the agent submits the
+     * allowance itself. profit: CoPay, while `sponsorFrom` (the rail's profit, micro-USD) covers the expected
+     * fee (the last one paid, or `sponsorEstimate`).
      */
+    sponsor?: "always" | "profit" | "never";
     sponsorFrom?: (rail: string) => bigint;
     /** Expected fee of one native onboarding before any was paid (micro-USD). Default $0.05. */
     sponsorEstimate?: bigint;
@@ -131,11 +133,16 @@ export function mountOnboarding(
     const t = x.s.transport;
     if (r.kind === "hedera") {
       const fee = lastCost.get(railId) ?? o.sponsorEstimate ?? 50_000n;
-      if (o.sponsorFrom && o.sponsorFrom(railId) < fee)
+      const mode = o.sponsor ?? (o.sponsorFrom ? "profit" : "always");
+      if (mode === "never" || (mode === "profit" && (o.sponsorFrom?.(railId) ?? 0n) < fee))
         return c.json(
           {
             error: "onboarding_not_sponsored",
-            reason: `CoPay pays approval fees only out of profit, and its profit on ${railId} is below the ~$${Number(fee) / 1e6} fee right now. Submit the allowance yourself (prepare shows it) or pay per request with x402.`,
+            reason:
+              (mode === "never"
+                ? `CoPay doesn't pay approval fees on ${railId} (~$${Number(fee) / 1e6}).`
+                : `CoPay pays approval fees only out of profit, and its profit on ${railId} is below the ~$${Number(fee) / 1e6} fee right now.`) +
+              " Submit the allowance yourself from your account (the SDK and copay-mcp do this with payFee auto), or pay per request with x402: only pools need the approval.",
           },
           402,
         );

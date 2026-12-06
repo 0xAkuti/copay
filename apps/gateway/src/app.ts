@@ -58,8 +58,8 @@ export interface GatewayDeps {
   maxWaitSeconds?: number;
   /** Most CoPay spends of its own money (upstreams + gas) in any 24 h, in micro-USD; past it, new purchases pause. */
   dailySpendCap?: bigint;
-  /** Pay agents' native onboarding fees only out of the rail's profit. */
-  onboardFromProfit?: boolean;
+  /** Who pays agents' native (Hedera) onboarding fees: always (default), profit (only out of the rail's profit) or never. */
+  onboardSponsor?: "always" | "profit" | "never";
   /** ENS agent (ens.ts): payee checks, self-check, fleet, name verification. */
   ens?: SubmissionEns & { status(): Promise<unknown>; verify(name: string): Promise<{ ok: boolean }>; ccip?(sender: string, data: Hex): Promise<Hex> };
   /** "Add your endpoint": providers submit x402 URLs at POST /v1/upstreams. */
@@ -918,7 +918,8 @@ export function createGateway(d: GatewayDeps) {
       now,
       log,
       bookCost: (rail, amount, ref, tx) => d.engine.recordCost(rail, "gas", amount, ref, tx),
-      sponsorFrom: d.onboardFromProfit ? (rail) => d.engine.ledger.books(rail).profit : undefined,
+      sponsor: d.onboardSponsor,
+      sponsorFrom: (rail) => d.engine.ledger.books(rail).profit,
     });
   const registration = () => agentRegistration({ ...d.identity, publicUrl: d.publicUrl, ensName: d.ensName, mcp: d.hostedMcp !== false });
   app.get("/.well-known/agent-registration.json", (c) => c.json(registration(), 200, { "access-control-allow-origin": "*", "cache-control": "max-age=300" }));

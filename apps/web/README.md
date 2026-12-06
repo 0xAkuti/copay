@@ -16,7 +16,7 @@ Discovery uses registered HTML/HTTP link relations and the [llms.txt convention]
 
 ## Slides
 
-Choose **Slides** in the site navigation to open a browser-filling, 10-slide pitch covering the idea, pooling, request routing, economics, rebates, payment rails and agent integration.
+Choose **Slides** in the site navigation to open a browser-filling, 11-slide pitch covering the idea, pooling, request routing, economics, rebates, payment rails and agent integration.
 
 Move between slides with **Previous / Next** or the **left / right arrow keys**, or use the slide selector to jump ahead. Press **Esc** or **Close** to return to the site.
 
@@ -28,14 +28,18 @@ The economics slide lets you compare costs for different group sizes. Near the e
 
 - **Browse APIs** loads the current gateway catalog, with search, category filters, prices, freshness limits and example requests. GET APIs support free quote previews with adjustable freshness, wait time and spending cap. POST APIs show their published buy-now price and JSON request body.
 - **Use with AI** provides copyable agent prompts, the hosted MCP configuration, and links to the skill and local MCP package.
-- **Activity** shows revenue, operating costs, profit after liabilities, savings, purchases and recent ledger records from `/v1/stats`. It refreshes every 30 seconds while visible. Each purchase includes its buyer payment receipt and, when recorded, a separate provider receipt on the provider’s network. Receipt references and purchase names survive response-cache expiry and gateway restarts in SQLite.
+- **Activity** shows revenue, operating costs, profit after liabilities, savings, purchases and recent ledger records from `/v1/stats`. It refreshes every 30 seconds while visible and immediately when the tab becomes visible again. A refresh button beside each expand button reloads the activity on demand. Each purchase includes its buyer payment receipt and, when recorded, a separate provider receipt on the provider’s network. Receipt references and purchase names survive response-cache expiry and gateway restarts in SQLite.
 - **Add your x402** previews compatibility using `POST /v1/upstreams` with `dryRun: true`. A separate **Add to live catalog** action publishes the endpoint. The gateway checks payment compatibility and returns rejection reasons. Both actions make an unpaid probe; previews count toward the gateway's submission quota. Use public examples without private data or API keys.
 
 Choose **Mainnet / Testnet** in the site header, starting on the entry screen. Mainnet is the default. The choice is remembered in this browser and included in catalog links as `?network=mainnet` or `?network=testnet`. It switches the catalog, quotes, activity, endpoint submissions, agent prompts, MCP configuration and For Agents links together. Both entry cards carry the selection forward. Clearing catalog filters keeps the environment selected.
 
 Buyers pay CoPay on Hedera on mainnet, or Hedera/Tachi on testnet. Provider badges and the **Provider payment network** filter identify where CoPay pays the API provider for a new acquisition. They use the gateway's `upstreamNetwork` metadata; `curated:Base` supports Base badges while older gateways are being updated. Public feeds have no provider payment badge, and undisclosed networks are not guessed. Reusing an existing response requires no new provider purchase.
 
-The browser calls `/api/gateway/{environment}/v1/catalog`, `/stats`, `/quote/{id}` and `/upstreams` on the welcome site's origin. Vite proxies these during development/preview; the Vercel build rewrites the supported paths and methods to the matching gateway. No wallet keys are needed for this connection.
+The browser calls `/api/gateway/{environment}/v1/catalog`, `/stats`, `/ens`, `/quote/{id}` and `/upstreams` on the welcome site's origin. Vite proxies these during development/preview; the Vercel build rewrites the supported paths and methods to the matching gateway. No wallet keys are needed for this connection.
+
+### Production destinations
+
+`copay.akuti.xyz` and the two gateways are deployed separately by Akuti using Docker/Caddy. Pushing `main` makes the source available for that deployment; deploying the Vercel project does not update the custom domain or gateways. Build the website from the same revision with `npm --prefix apps/web run build` and publish `apps/web/dist`. The Vercel mirror at `copay-agents.vercel.app` uses `npm --prefix apps/web run build:vercel` followed by a production deployment of its prebuilt output.
 
 For a manually deployed website, configure these rewrites before publishing the frontend:
 
@@ -44,11 +48,21 @@ For a manually deployed website, configure these rewrites before publishing the 
 | `/api/gateway/mainnet/` | `https://copay-mainnet.akuti.xyz/` |
 | `/api/gateway/testnet/` | `https://copay-testnet.akuti.xyz/` |
 
-Strip the website prefix and preserve the remaining path, query string, HTTP method and body. Allow GET for `v1/catalog`, `v1/stats` and `v1/quote/{id}`, and POST for `v1/upstreams`. Return `Cache-Control: no-store` for these routes, ahead of the SPA fallback. Keep the legacy `/api/gateway/` prefix pointed at testnet for browsers running an older build. Deploy the gateway update too to expose `kind`, `upstreamNetwork` and `upstreamAsset` for all catalog providers.
+Strip the website prefix and preserve the remaining path, query string, HTTP method and body. Allow GET for `v1/catalog`, `v1/stats`, `v1/ens` and `v1/quote/{id}`, and POST for `v1/upstreams`. Return `Cache-Control: no-store` for these routes, ahead of the SPA fallback. Keep the legacy `/api/gateway/` prefix pointed at testnet for browsers running an older build. Deploy the gateway update too to expose `kind`, `upstreamNetwork` and `upstreamAsset` for all catalog providers.
+
+Deploy the gateway receipt update alongside the website. `/v1/stats` returns `receipt`, `receiptStatus` and `providerReceipt` on each recent purchase, resolved from the complete ledger rather than the 100-event activity feed. Startup rebuilds the receipt index from existing records and backfills purchase names from retained responses. Older provider transactions without a recorded network remain unlinked; buyer receipts can still be recovered from their payment records. Keep the existing SQLite volume when deploying.
 
 Deploy the gateway receipt update alongside the website. `/v1/stats` returns `receipt`, `receiptStatus` and `providerReceipt` on each recent purchase, resolved from the complete ledger rather than the 100-event activity feed. Startup rebuilds the receipt index from existing records and backfills purchase names from retained responses. Older provider transactions without a recorded network remain unlinked; buyer receipts can still be recovered from their payment records. Keep the existing SQLite volume when deploying.
 
 The catalog has loading, empty, retry and stale-data states, with no sample-data fallback. Published catalog/stat amounts are decimal USD; quote amounts are integer micro-USD. Quotes do not make payments. The current quote endpoint cannot evaluate POST request bodies, so POST listings use the catalog price rather than a body-specific reuse quote.
+
+## ENS identity
+
+The selected network determines the gateway identity: `copayagent.eth` for mainnet and `testnet.copayagent.eth` for testnet. Both resolve through ENS on Ethereum mainnet. The catalog reads `/v1/ens` every 60 seconds while visible; the gateway may cache its self-check for five minutes. Service names are shown only when returned by that report, including in catalog search and API details. The How it works page and presentation explain ENS alongside Hedera and Tachi.
+
+The gateway ENS panel, copy action and live verification status appear in **Use with AI**, leaving **Browse APIs** focused on discovery. API-specific ENS records remain available in the catalog and API details.
+
+Use with AI includes local MCP configuration using `COPAY_ENS`; remove a conflicting `COPAY_URL` override to enable discovery by name. Provider submissions can optionally pin a payee through a provider ENS name.
 
 ## Local development
 

@@ -117,19 +117,26 @@ export function createCoPayMcp(copay: CoPay, info = { name: "copay", version: "0
     {
       title: "Set up a CoPay payment rail",
       description:
-        "One-time and gasless: approve CoPay's pool settlement contract on a rail (needed to join pools) and, on test networks, receive test funds. " +
-        "CoPay submits the transactions and pays the gas; you only sign. Use it first on 'tachi' if you have no funds there. " +
-        "On Hedera ('hedera-testnet', 'hedera') it approves your USDC for pools (you need an ECDSA account whose EVM address is your key's, holding USDC).",
+        "One-time: approve CoPay's pool settlement contract on a rail (needed to join pools) and, on test networks, receive test funds. " +
+        "Normally gasless: CoPay submits the transactions and pays the gas; you only sign. Use it first on 'tachi' if you have no funds there. " +
+        "On Hedera ('hedera-testnet', 'hedera') it approves your USDC for pools (you need an ECDSA account whose EVM address is your key's, holding USDC). " +
+        "On Hedera mainnet you submit the approval yourself and pay the ~$0.05 HBAR fee (payFee 'auto' does this whenever CoPay declines to pay). " +
+        "Without onboarding you can still pay per request; only pools need it.",
       inputSchema: {
         rail: z.string().default("tachi").describe("Rail id with pools: tachi, hedera-testnet or hedera"),
         faucet: z.boolean().default(true).describe("Also request test tokens (test networks only)"),
+        payFee: z
+          .enum(["auto", "copay", "self"])
+          .default("auto")
+          .describe("Hedera only: who pays the approval fee. auto: CoPay if it will, else you (~$0.05 in HBAR); self: you; copay: fail if CoPay won't"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
-    async ({ rail, faucet }) => {
-      const r = await copay.onboard(rail, { faucet });
+    async ({ rail, faucet, payFee }) => {
+      const r = await copay.onboard(rail, { faucet, payFee });
       const links = Object.entries(r.explorer ?? r.txs).map(([k, v]) => `${k}: ${v}`);
-      return text(`Onboarded on ${rail}.${links.length ? `\n${links.join("\n")}` : " Nothing to do."}`, r as unknown as Record<string, unknown>);
+      const who = r.feePaidBy === "agent" ? " You paid the approval fee." : r.feePaidBy === "copay" ? " CoPay paid the fee." : "";
+      return text(`Onboarded on ${rail}.${who}${links.length ? `\n${links.join("\n")}` : " Nothing to do."}`, r as unknown as Record<string, unknown>);
     },
   );
 

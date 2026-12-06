@@ -34,8 +34,9 @@ the API sees the same request many times. CoPay sits between them as an ordinary
   agents nothing. A pool settles for every member in one transaction, or not at all.
   - Pool pledges are bound to one request, a maximum amount and a deadline.
   - Every payee is checked against CoPay's ENS name before the agent signs.
-- **Agents need nothing new.** Any x402 client works, there's no gas or account to set up, and onboarding is
-  gasless. CoPay is reachable over plain HTTP, hosted MCP, the local `copay-mcp`, or the SDK.
+- **Agents need nothing new.** Any x402 client works and paying per request needs no gas. Only pools need a one-time
+  approval: gasless on testnets, about $0.05 in HBAR on Hedera mainnet. CoPay is reachable over plain HTTP, hosted MCP,
+  the local `copay-mcp`, or the SDK.
 - **Providers get more distribution.** One call lists an x402 API in CoPay's catalog. CoPay pays the provider per
   call, and a provider's own ENS name makes it a verified payee.
 - **The books are public.** Every payment, rebate, cost and payout is mirrored to HCS, so anyone can check CoPay's
@@ -54,7 +55,7 @@ For every request, CoPay makes one of four decisions. It bases the decision on t
 | **BUY_NOW** | Nobody to share with, or no patience | the full upstream cost + fee (rebated later as others reuse it) |
 
 Single payments are plain x402. Pools use a signed, scoped EIP-712 authorization instead, so `CoPaySettlement` can
-charge every member atomically or nobody. For pricing, worked examples and measured savings, see
+charge every member atomically or nobody. For the pricing math, how CoPay makes money and worked examples, see
 [ECONOMICS.md](ECONOMICS.md). For what an agent can lose, key custody and limitations, see [SECURITY.md](SECURITY.md).
 
 ## Architecture
@@ -93,8 +94,8 @@ flowchart LR
 - **Engine.** An agent's request becomes a canonical request key. The pure engine (`packages/core`, no I/O) serves a
   fresh enough purchase, forms or joins a pool, or buys upstream.
 - **Rails are pluggable.** Each rail implements one interface for x402 offers, verification and settlement
-  ([`payments.ts`](apps/gateway/src/payments.ts)). Purchases and credits never mix across rails. Agents never need
-  gas on either rail.
+  ([`payments.ts`](apps/gateway/src/payments.ts)). Purchases and credits never mix across rails. Agents never pay
+  gas per request on either rail.
 
   | | Hedera | Tachi (Bitcoin Signet) |
   |---|---|---|
