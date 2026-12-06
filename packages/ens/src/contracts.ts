@@ -99,6 +99,7 @@ export const permissionedResolverAbi = parseAbi([
 
 export const universalResolverAbi = parseAbi([
   "function resolve(bytes name, bytes data) view returns (bytes result, address resolver)",
+  "function resolveWithGateways(bytes name, bytes data, string[] gateways) view returns (bytes result, address resolver)",
   "function findResolver(bytes name) view returns (address resolver, bytes32 node, uint256 offset)",
 ]);
 

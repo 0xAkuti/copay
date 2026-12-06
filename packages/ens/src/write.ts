@@ -2,9 +2,10 @@
  * Writing to ENSv2: deterministic resolver/registry proxies, subname registration, record
  * multicalls. Shared by the setup script (the human owner) and the gateway (the agent operator).
  */
-import { encodeFunctionData, keccak256, labelhash, toHex, type Account, type Address, type Chain, type Hex, type PublicClient, type Transport, type WalletClient } from "viem";
+import { encodeFunctionData, keccak256, labelhash, toHex, zeroAddress, type Account, type Address, type Chain, type Hex, type PublicClient, type Transport, type WalletClient } from "viem";
 import { permissionedResolverAbi, registryAbi, verifiableFactoryAbi } from "./contracts.ts";
 import { isEmpty, recordCalls, type RecordSet } from "./records.ts";
+import { CoPayOffchainResolverAbi, CoPayOffchainResolverBytecode } from "./artifacts.ts";
 
 export type Wallet = WalletClient<Transport, Chain, Account>;
 
@@ -28,6 +29,32 @@ export const proxySalt = (purpose: string) => BigInt(keccak256(toHex(`copay:${pu
 
 export async function predictProxy(pub: PublicClient, factory: Address, deployer: Address, salt: bigint): Promise<Address> {
   return pub.readContract({ address: factory, abi: verifiableFactoryAbi, functionName: "predictProxyAddress", args: [deployer, salt] });
+}
+
+/**
+ * The CCIP-Read resolver for listing names, owned by the wallet: reuse the first candidate it owns
+ * (bringing its URL and signer up to date) or deploy a new one.
+ */
+export async function ensureOffchainResolver(o: { pub: PublicClient; w: Wallet; candidates: Array<Address | undefined>; url: string; signer: Address; label: string }): Promise<{ address: Address; sent: Sent[] }> {
+  const sent: Sent[] = [];
+  const me = o.w.account.address;
+  for (const c of o.candidates) {
+    if (!c || c === zeroAddress) continue;
+    const owned = await o.pub.readContract({ address: c, abi: CoPayOffchainResolverAbi, functionName: "owner" }).then((x) => x.toLowerCase() === me.toLowerCase(), () => false);
+    if (!owned) continue;
+    const [url, allowed] = await Promise.all([
+      o.pub.readContract({ address: c, abi: CoPayOffchainResolverAbi, functionName: "url" }),
+      o.pub.readContract({ address: c, abi: CoPayOffchainResolverAbi, functionName: "signers", args: [o.signer] }),
+    ]);
+    if (url !== o.url) sent.push(await send(o.pub, o.w, `set ccip url (${o.label})`, c, encodeFunctionData({ abi: CoPayOffchainResolverAbi, functionName: "setUrl", args: [o.url] })));
+    if (!allowed) sent.push(await send(o.pub, o.w, `allow ccip signer (${o.label})`, c, encodeFunctionData({ abi: CoPayOffchainResolverAbi, functionName: "setSigner", args: [o.signer, true] })));
+    return { address: c, sent };
+  }
+  const hash = await o.w.deployContract({ abi: CoPayOffchainResolverAbi, bytecode: CoPayOffchainResolverBytecode, args: [me, o.url, [o.signer]], account: o.w.account, chain: o.w.chain });
+  const r = await o.pub.waitForTransactionReceipt({ hash });
+  if (r.status !== "success" || !r.contractAddress) throw new Error(`ccip resolver deploy failed: ${hash}`);
+  sent.push({ label: `deploy ccip resolver (${o.label})`, hash, gasUsed: r.gasUsed, effectiveGasPrice: r.effectiveGasPrice });
+  return { address: r.contractAddress, sent };
 }
 
 /** Deploy (once) a PermissionedResolver proxy owned per `grants`. */

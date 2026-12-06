@@ -9,9 +9,10 @@
  *      │                           ENSIP-25 registry links, ENSIP-28 operator accounts with consent.
  *      │                           Operator: no roles here; it can't change endpoints or payees.
  *      ├─ pool.<instance>          pool settlement contracts (the only spenders to approve)
- *      ├─ services.<instance>      subregistry; operator may register / renew / unregister (the fleet)
+ *      ├─ services.<instance>      CoPayOffchainResolver (DEPLOYER-owned): <listing>.services.<instance>
+ *      │                           resolves off chain (CCIP-Read) from the gateway's live catalog, signed by the operator
  *      └─ providers.<instance>     subregistry; operator issues names to verified providers
- *                                  (both served by the operator's own resolver, separate from the above)
+ *                                  (served by the operator's own resolver, separate from the above)
  *
  *   # rehearse on a fork (funds the keys itself)
  *   node --env-file=../.secrets/keys.env --import tsx packages/ens/scripts/setup.ts --chain sepolia --fork --instance testnet=https://copay.akuti.xyz
@@ -63,7 +64,7 @@ import { chainIdOf, diffRecords, instanceRecords, poolRecords, type GatewayDescr
 import { EnsReader } from "../src/resolve.ts";
 import { PayeeVerifier, discoverCoPay } from "../src/discover.ts";
 import { verifyAgentName } from "../src/verify.ts";
-import { ensureRegistry, ensureResolver, labelId, labelStatus, proxySalt, recordsMulticall, send, type Sent, type Wallet } from "../src/write.ts";
+import { ensureOffchainResolver, ensureRegistry, ensureResolver, labelId, labelStatus, proxySalt, recordsMulticall, send, type Sent, type Wallet } from "../src/write.ts";
 
 const { values: a } = parseArgs({
   options: {
@@ -281,7 +282,7 @@ for (const inst of instances) {
     await ensureChild(u0.address, inst.label, { registry: ux, resolver: rx }, inst.label);
   }
 
-  // ── 3. fleet: operator-run resolver + services / providers subregistries ──
+  // ── 3. provider names (on chain, operator-run) and listing names (off chain, CCIP-Read) ──
   const fleetResolver = await ensureResolver({
     pub,
     w: ownerW,
@@ -292,11 +293,11 @@ for (const inst of instances) {
       { account: owner.address, roleBitmap: OWNER_ROLES },
       { account: op.address, roleBitmap: OPERATOR_RESOLVER_ROLES },
     ],
-    label: `deploy fleet resolver (${inst.label})`,
+    label: `deploy providers resolver (${inst.label})`,
   });
   track(fleetResolver);
   const fleet: Record<string, Address> = {};
-  for (const kind of ["services", "providers"] as const) {
+  for (const kind of ["providers"] as const) {
     const s = await ensureRegistry({
       pub,
       w: ownerW,
@@ -313,12 +314,12 @@ for (const inst of instances) {
     fleet[kind] = s.address;
     await ensureChild(ux, kind, { registry: s.address, resolver: fleetResolver.address }, `${kind}.${inst.label}`);
   }
-  await writeRecords(
-    fleetResolver.address,
-    `services.${n}`,
-    { texts: { description: `Every API ${n} resells, one name each. Spawned and pruned by the CoPay agent.`, "copay.gateway": n }, datas: {}, addrs: {} },
-    `services.${inst.label}`,
-  );
+  const prevServices = ((instancesOut[n] as { services?: { resolver?: Address } } | undefined)?.services?.resolver) as Address | undefined;
+  const liveServices = (await labelStatus(pub, ux, "services")) === 2 ? await pub.readContract({ address: ux, abi: registryAbi, functionName: "getResolver", args: ["services"] }) : undefined;
+  const ccipUrl = `${inst.gateway.replace(/\/$/, "")}/v1/ens/ccip`;
+  const services = await ensureOffchainResolver({ pub, w: ownerW, candidates: [prevServices, liveServices], url: ccipUrl, signer: op.address, label: inst.label });
+  for (const sent of services.sent) track({ sent });
+  await ensureChild(ux, "services", { registry: ZERO, resolver: services.address }, `services.${inst.label}`);
   await writeRecords(
     fleetResolver.address,
     `providers.${n}`,
@@ -382,6 +383,9 @@ for (const inst of instances) {
   const report = await verifyAgentName(reader, n, { recordsChainId: C.chainId, probe: !a["skip-probe"] });
   for (const c of report.checks) log(`  ${c.ok ? "✓" : "✗"} ${c.check}${c.detail ? `: ${c.detail}` : ""}`);
   log(`  resolves → ${found.gatewayUrl}; preferences ${found.preferences.map((p) => p.chainId).join(", ")}`);
+  reader.forget();
+  const svc = await reader.text(`services.${n}`, "description").catch((e: Error) => `error: ${e.message.split("\n")[0]}`);
+  log(`  listing names via ${ccipUrl}: ${svc && !svc.startsWith("error") ? `✓ ${svc.slice(0, 60)}…` : "not answered yet (the gateway needs COPAY_ENS + ENS_OPERATOR_KEY)"}`);
 
   instancesOut[n] = {
     label: inst.label,
@@ -390,7 +394,8 @@ for (const inst of instances) {
     registry: ux,
     operator: op.address,
     pool: found.poolName,
-    fleet: { resolver: fleetResolver.address, services: fleet.services, providers: fleet.providers },
+    fleet: { resolver: fleetResolver.address, providers: fleet.providers },
+    services: { resolver: services.address, url: ccipUrl },
   };
 }
 

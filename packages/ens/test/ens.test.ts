@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { namehash, pad, toHex, type Hex } from "viem";
+import { decodeAbiParameters, decodeFunctionResult, encodeFunctionData, namehash, pad, parseAbi, recoverAddress, toHex, type Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import {
   HBAR_COIN_TYPE,
   agentRegistrationKey,
+  answerQuery,
+  ccipAnswer,
+  ccipSignatureHash,
+  dnsDecode,
+  dnsEncode,
+  resolverServiceAbi,
   coinTypeFor,
   decodeChains,
   decodeHederaId,
@@ -100,6 +106,45 @@ describe("instance records come from the gateway descriptor", () => {
     expect(Object.keys(d.texts)).toEqual(["url"]);
     expect(Object.keys(d.datas)).toEqual(["payment-preference"]);
     expect(Object.keys(d.addrs).length).toBe(2);
+  });
+});
+
+describe("CCIP-Read answers for listing names", () => {
+  const abi = parseAbi([
+    "function text(bytes32 node, string key) view returns (string)",
+    "function addr(bytes32 node) view returns (address)",
+    "function multicall(bytes[] data) view returns (bytes[] results)",
+  ]);
+  const name = "btc-risk.services.testnet.copayagent.eth";
+  const rec = { texts: { "agent-endpoint[x402]": "https://copay.example/v1/r/btc-risk" }, datas: {}, addrs: {} };
+  const text = (n: string, key: string) => encodeFunctionData({ abi, functionName: "text", args: [namehash(n), key] });
+
+  it("decodes DNS names and answers text, addr and multicall queries", () => {
+    expect(dnsDecode(dnsEncode(name))).toBe(name);
+    expect(decodeFunctionResult({ abi, functionName: "text", data: answerQuery(name, text(name, "agent-endpoint[x402]"), rec) })).toBe("https://copay.example/v1/r/btc-risk");
+    expect(decodeFunctionResult({ abi, functionName: "text", data: answerQuery(name, text(name, "url"), rec) })).toBe("");
+    // a query naming another node gets nothing
+    expect(decodeFunctionResult({ abi, functionName: "text", data: answerQuery(name, text("x.eth", "agent-endpoint[x402]"), rec) })).toBe("");
+    expect(decodeFunctionResult({ abi, functionName: "addr", data: answerQuery(name, encodeFunctionData({ abi, functionName: "addr", args: [namehash(name)] }), rec) })).toBe("0x0000000000000000000000000000000000000000");
+    const multi = answerQuery(name, encodeFunctionData({ abi, functionName: "multicall", args: [[text(name, "agent-endpoint[x402]"), text(name, "url")]] }), rec);
+    const [a, b] = decodeFunctionResult({ abi, functionName: "multicall", data: multi }) as readonly Hex[];
+    expect(decodeFunctionResult({ abi, functionName: "text", data: a! })).toBe("https://copay.example/v1/r/btc-risk");
+    expect(decodeFunctionResult({ abi, functionName: "text", data: b! })).toBe("");
+    expect(() => answerQuery(name, "0xdeadbeef", rec)).toThrow(/unsupported/);
+  });
+
+  it("signs the answer for the resolver and request, the way CoPayOffchainResolver checks it", async () => {
+    const signer = privateKeyToAccount(generatePrivateKey());
+    const resolver = privateKeyToAccount(generatePrivateKey()).address;
+    const request = encodeFunctionData({ abi: resolverServiceAbi, functionName: "resolve", args: [dnsEncode(name), text(name, "agent-endpoint[x402]")] });
+    const out = await ccipAnswer({ sender: resolver, request, records: (n) => (n === name ? rec : undefined), signer, nowS: 1_000, ttlS: 60 });
+    expect(out.name).toBe(name);
+    const [result, expires, sig] = decodeAbiParameters([{ type: "bytes" }, { type: "uint64" }, { type: "bytes" }], out.data);
+    expect(expires).toBe(1_060n);
+    expect(decodeFunctionResult({ abi, functionName: "text", data: result })).toBe("https://copay.example/v1/r/btc-risk");
+    expect(await recoverAddress({ hash: ccipSignatureHash(resolver, expires, request, result), signature: sig })).toBe(signer.address);
+    // bound to the resolver: the same signature doesn't verify for another one
+    expect(await recoverAddress({ hash: ccipSignatureHash(signer.address, expires, request, result), signature: sig })).not.toBe(signer.address);
   });
 });
 

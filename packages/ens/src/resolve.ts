@@ -2,6 +2,7 @@ import { decodeFunctionResult, encodeFunctionData, namehash, type Address, type 
 import { normalize } from "viem/ens";
 import { dnsEncode } from "./encoding.ts";
 import { permissionedResolverAbi, universalResolverAbi } from "./contracts.ts";
+import { LOCAL_BATCH_GATEWAY } from "./ccip.ts";
 
 const UR: Address = "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe";
 
@@ -55,7 +56,7 @@ export class EnsReader {
           : encodeFunctionData({ abi: permissionedResolverAbi, functionName: "addr", args: [node, arg as bigint] });
     let v: Hex | string | undefined;
     try {
-      const [result] = await this.client.readContract({ address: this.universalResolver, abi: universalResolverAbi, functionName: "resolve", args: [dnsEncode(n), data] });
+      const [result] = await this.client.readContract({ address: this.universalResolver, abi: universalResolverAbi, functionName: "resolveWithGateways", args: [dnsEncode(n), data, [LOCAL_BATCH_GATEWAY]] });
       const out = decodeFunctionResult({ abi: permissionedResolverAbi, functionName: fn, data: result }) as Hex | string;
       v = out === "" || out === "0x" ? undefined : out;
     } catch (e) {
