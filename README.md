@@ -162,8 +162,12 @@ CoPay's ENS name is where its payees are defined, and both sides of every paymen
 
 ENSv2 structure: the human-held name owns a `PermissionedResolver` and `UserRegistry` per instance. The gateway's
 operator key, which sits next to the payment key on the server, has no roles on them, so a compromised server can't
-change endpoints or payees. It holds registrar roles only on `services.<name>` (one name per listing, spawned and
-pruned with the catalog) and `providers.<name>`, served by a separate resolver. ENSIP-28 lists CoPay's operating accounts with their signed consent.
+change endpoints or payees. It holds registrar roles only on `providers.<name>`, served by a separate resolver.
+Every listing also resolves as `<id>.services.<name>` (endpoint, description, back-link to the instance name) without a
+transaction per listing. `services.<name>` uses [`CoPayOffchainResolver`](contracts/src/CoPayOffchainResolver.sol), a
+wildcard CCIP-Read resolver (ENSIP-10, ERC-3668) owned by the human key. It sends clients to the gateway's
+`/v1/ens/ccip` and accepts only answers signed by the operator key. So names follow the live catalog, and listing names
+carry no payees. Data that decides payment stays on chain; the high-churn catalog is signed off chain. ENSIP-28 lists CoPay's operating accounts with their signed consent.
 Writes stay within a daily gas budget and are booked as costs. Setup:
 [`packages/ens/scripts/setup.ts`](packages/ens/scripts/setup.ts) (`--fork` to rehearse); the gateway reads
 `deployments/ens-<chain>.json` when `COPAY_ENS` is set.
