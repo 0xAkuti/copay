@@ -162,6 +162,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@x402/evm@2.33.0': e341f8021672b20be305d3530b2d33cd215b1f270012e9951b44de009ee44392
+
 importers:
 
   .:
@@ -195,7 +198,7 @@ importers:
         version: 1.32.2(zod@4.6.7)
       '@x402/evm':
         specifier: 2.33.0
-        version: 2.33.0(typescript@5.9.3)
+        version: 2.33.0(patch_hash=e341f8021672b20be305d3530b2d33cd215b1f270012e9951b44de009ee44392)(typescript@5.9.3)
       '@x402/hedera':
         specifier: 2.33.0
         version: 2.33.0(protobufjs@8.6.6)
@@ -253,7 +256,7 @@ importers:
         version: link:../../packages/sdk
       '@x402/evm':
         specifier: 2.33.0
-        version: 2.33.0(typescript@5.9.3)
+        version: 2.33.0(patch_hash=e341f8021672b20be305d3530b2d33cd215b1f270012e9951b44de009ee44392)(typescript@5.9.3)
       '@x402/mcp':
         specifier: 2.33.0
         version: 2.33.0
@@ -274,7 +277,7 @@ importers:
         version: 1.32.2(zod@4.6.7)
       '@x402/evm':
         specifier: 2.33.0
-        version: 2.33.0(typescript@5.9.3)
+        version: 2.33.0(patch_hash=e341f8021672b20be305d3530b2d33cd215b1f270012e9951b44de009ee44392)(typescript@5.9.3)
       '@x402/hedera':
         specifier: 2.33.0
         version: 2.33.0(protobufjs@8.6.6)
@@ -348,7 +351,7 @@ importers:
         version: 2.90.1
       '@x402/evm':
         specifier: 2.33.0
-        version: 2.33.0(typescript@5.9.3)
+        version: 2.33.0(patch_hash=e341f8021672b20be305d3530b2d33cd215b1f270012e9951b44de009ee44392)(typescript@5.9.3)
       '@x402/hedera':
         specifier: 2.33.0
         version: 2.33.0(protobufjs@8.6.6)
@@ -2264,7 +2267,7 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@x402/evm@2.33.0(typescript@5.9.3)':
+  '@x402/evm@2.33.0(patch_hash=e341f8021672b20be305d3530b2d33cd215b1f270012e9951b44de009ee44392)(typescript@5.9.3)':
     dependencies:
       '@x402/core': 2.33.0
       viem: 2.58.10(typescript@5.9.3)(zod@4.6.7)

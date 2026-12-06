@@ -7,6 +7,8 @@ WORKDIR /app
 
 # Manifests first for a cacheable install layer.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# pnpm patches (@x402/evm: non-canonical batch-settlement / auth-capture deployments, for Tachi).
+COPY patches ./patches
 COPY packages/core/package.json packages/core/
 COPY packages/rails/package.json packages/rails/
 COPY packages/sdk/package.json packages/sdk/

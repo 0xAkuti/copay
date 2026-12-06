@@ -1,0 +1,105 @@
+diff --git a/dist/esm/chunk-3Q3OCMZC.mjs b/dist/esm/chunk-3Q3OCMZC.mjs
+index 9d313c64bf18c64c8165af1144ce0581b05f68d9..65b6ab9b1e6808d3b6a844db62d6b434bef92551 100644
+--- a/dist/esm/chunk-3Q3OCMZC.mjs
++++ b/dist/esm/chunk-3Q3OCMZC.mjs
+@@ -34,6 +34,13 @@ var AUTH_CAPTURE_DEPLOYMENT_V1_1 = {
+   permit2Collector: PERMIT2_TOKEN_COLLECTOR_V1_1_ADDRESS,
+   operatorRefundCollector: OPERATOR_REFUND_COLLECTOR_V1_1_ADDRESS
+ };
++var EXTRA_AUTH_CAPTURE_DEPLOYMENTS = [];
++function registerAuthCaptureDeployment(d) {
++  const escrow = getAddress(d.escrow);
++  if (!EXTRA_AUTH_CAPTURE_DEPLOYMENTS.some((x) => isAddressEqual(x.escrow, escrow))) {
++    EXTRA_AUTH_CAPTURE_DEPLOYMENTS.push({ version: d.version ?? "v1.1", escrow, eip3009Collector: getAddress(d.eip3009Collector), permit2Collector: d.permit2Collector ? getAddress(d.permit2Collector) : "0x0000000000000000000000000000000000000000", operatorRefundCollector: getAddress(d.operatorRefundCollector) });
++  }
++}
+ function resolveAuthCaptureDeployment(escrow) {
+   if (escrow === void 0 || escrow === "") {
+     return AUTH_CAPTURE_DEPLOYMENT_V1_1;
+@@ -48,6 +55,8 @@ function resolveAuthCaptureDeployment(escrow) {
+   if (isAddressEqual(normalized, AUTH_CAPTURE_ESCROW_V1_0_ADDRESS)) {
+     return AUTH_CAPTURE_DEPLOYMENT_V1_0;
+   }
++  const extra = EXTRA_AUTH_CAPTURE_DEPLOYMENTS.find((x) => isAddressEqual(x.escrow, normalized));
++  if (extra) return extra;
+   return void 0;
+ }
+ var DEFAULT_CUSTOM_OPERATOR_AUTHORIZE_GAS_LIMIT = 1000000n;
+@@ -327,6 +336,7 @@ function deriveBoundSalt(receiverAuthorizer, policy, saltNonce) {
+ }
+ 
+ export {
++  registerAuthCaptureDeployment,
+   AUTH_CAPTURE_SCHEME,
+   AUTH_CAPTURE_ESCROW_V1_0_ADDRESS,
+   EIP3009_TOKEN_COLLECTOR_V1_0_ADDRESS,
+diff --git a/dist/esm/chunk-KNOZWCUH.mjs b/dist/esm/chunk-KNOZWCUH.mjs
+index 4d318e56af33614ffe73c9bef63cc681488b42eb..431f5e1e86acc60a0d7403179b24afa57b2b0fc6 100644
+--- a/dist/esm/chunk-KNOZWCUH.mjs
++++ b/dist/esm/chunk-KNOZWCUH.mjs
+@@ -12,6 +12,11 @@ var BATCH_SETTLEMENT_SCHEME = "batch-settlement";
+ var BATCH_SETTLEMENT_ADDRESS = "0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003";
+ var ERC3009_DEPOSIT_COLLECTOR_ADDRESS = "0x4020806089470a89826cB9fB1f4059150b550004";
+ var PERMIT2_DEPOSIT_COLLECTOR_ADDRESS = "0x4020425FAf3B746C082C2f942b4E5159887B0005";
++function useBatchSettlementDeployment(d) {
++  BATCH_SETTLEMENT_ADDRESS = d.batchSettlement;
++  ERC3009_DEPOSIT_COLLECTOR_ADDRESS = d.erc3009DepositCollector;
++  if (d.permit2DepositCollector) PERMIT2_DEPOSIT_COLLECTOR_ADDRESS = d.permit2DepositCollector;
++}
+ var CHANNEL_STATE_REREAD_DELAYS_MS = [150, 400, 1e3];
+ var DEFAULT_SERVER_MIN_DEPOSIT_MULTIPLIER = 10;
+ var MIN_WITHDRAW_DELAY = 900;
+@@ -312,6 +317,7 @@ function isOnchainStateFresh(channel, ttlMs, now) {
+ }
+ 
+ export {
++  useBatchSettlementDeployment,
+   BATCH_SETTLEMENT_SCHEME,
+   BATCH_SETTLEMENT_ADDRESS,
+   ERC3009_DEPOSIT_COLLECTOR_ADDRESS,
+diff --git a/dist/esm/index.d.mts b/dist/esm/index.d.mts
+index 5516dcb5a2a946f3d917a76c1719ea354651b572..5fbfa2ef16bb460af73a126a5eb481fab2ef5c91 100644
+--- a/dist/esm/index.d.mts
++++ b/dist/esm/index.d.mts
+@@ -327,3 +327,12 @@ declare const OPERATOR_REFUND_COLLECTOR_ADDRESS: "0x7a03443724d14798c4AB4622F1DA
+ declare function resolveAuthCaptureDeployment(escrow?: string): AuthCaptureDeployment | undefined;
+ 
+ export { AUTH_CAPTURE_ESCROW_ADDRESS, AUTH_CAPTURE_ESCROW_V1_0_ADDRESS, AUTH_CAPTURE_ESCROW_V1_1_ADDRESS, AUTH_CAPTURE_SCHEME, BATCH_SETTLEMENT_ADDRESS, BATCH_SETTLEMENT_DOMAIN, BATCH_SETTLEMENT_SCHEME, BUILDER_CODE_KEY, type BuilderCodeFacilitatorExtension, DEFAULT_ASSET_CONTRACT_CACHE_TTL_MS, type DataSuffixContext, EIP3009_TOKEN_COLLECTOR_ADDRESS, EIP3009_TOKEN_COLLECTOR_V1_0_ADDRESS, ERC3009_DEPOSIT_COLLECTOR_ADDRESS, type Erc6492Classification, FacilitatorEvmSigner, OPERATOR_REFUND_COLLECTOR_ADDRESS, PERMIT2_TOKEN_COLLECTOR_ADDRESS, appendDataSuffix, claimBatchTypes, classifyErc6492Payer, getERC7702DelegateAddress, isCanonicalEcdsaSignature, isERC7702Delegation, isPlainNonCanonicalEcdsaSignature, refundTypes, resetAssetContractCache, resolveAuthCaptureDeployment, resolveDataSuffix, startAssetContractCheck, validateAssetIsContract, verifyHashSignature, verifyHashSignatureWithCode, verifyTypedDataSignature, voucherTypes };
++
++/**
++ * Point the batch-settlement scheme (client, server and facilitator) at a deployment other than the
++ * canonical CREATE2 one, e.g. on a chain without the deterministic deployer. Process-wide.
++ */
++declare function useBatchSettlementDeployment(d: { batchSettlement: `0x${string}`; erc3009DepositCollector: `0x${string}`; permit2DepositCollector?: `0x${string}` }): void;
++/** Accept an auth-capture escrow deployment other than the canonical ones (matched by escrow address). */
++declare function registerAuthCaptureDeployment(d: { escrow: `0x${string}`; eip3009Collector: `0x${string}`; operatorRefundCollector: `0x${string}`; permit2Collector?: `0x${string}`; version?: "v1.0" | "v1.1" }): void;
++export { useBatchSettlementDeployment, registerAuthCaptureDeployment };
+diff --git a/dist/esm/index.mjs b/dist/esm/index.mjs
+index 40a4f9ad8127b7c36120e67310f14cd00bc56263..09e0a6a773b2fc6c960963e541591e7a6c612c4d 100644
+--- a/dist/esm/index.mjs
++++ b/dist/esm/index.mjs
+@@ -14,6 +14,7 @@ import {
+   EIP3009_TOKEN_COLLECTOR_V1_0_ADDRESS,
+   OPERATOR_REFUND_COLLECTOR_ADDRESS,
+   PERMIT2_TOKEN_COLLECTOR_ADDRESS,
++  registerAuthCaptureDeployment,
+   resolveAuthCaptureDeployment
+ } from "./chunk-3Q3OCMZC.mjs";
+ import "./chunk-LXLY5GTX.mjs";
+@@ -30,6 +31,7 @@ import {
+   ERC3009_DEPOSIT_COLLECTOR_ADDRESS,
+   claimBatchTypes,
+   refundTypes,
++  useBatchSettlementDeployment,
+   voucherTypes
+ } from "./chunk-KNOZWCUH.mjs";
+ import {
+@@ -145,6 +147,8 @@ function getERC7702DelegateAddress(bytecode) {
+   return "0x" + bytecode.slice(8).toLowerCase();
+ }
+ export {
++  registerAuthCaptureDeployment,
++  useBatchSettlementDeployment,
+   AUTH_CAPTURE_ESCROW_ADDRESS,
+   AUTH_CAPTURE_ESCROW_V1_0_ADDRESS,
+   AUTH_CAPTURE_ESCROW_V1_1_ADDRESS,

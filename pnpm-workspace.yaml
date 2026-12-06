@@ -7,3 +7,5 @@ packages:
 allowBuilds:
   esbuild: true
   protobufjs: false
+patchedDependencies:
+  '@x402/evm@2.33.0': patches/@x402__evm@2.33.0.patch
