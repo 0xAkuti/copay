@@ -28,7 +28,7 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { mainnet } from "viem/chains";
-import { dnsEncode } from "../src/encoding.ts";
+import { agentRegistrationKey, dnsEncode } from "../src/encoding.ts";
 import { ENSV2, OWNER_ROLES, ROLE, erc20Abi, ethRegistrarAbi, evmCoinType, permissionedResolverAbi, verifiableFactoryAbi } from "../src/contracts.ts";
 import { LIVE_KEYS, copayRecords } from "../src/records.ts";
 import { discoverCoPay } from "../src/discover.ts";
@@ -151,10 +151,19 @@ const hcs = (() => {
   const j = JSON.parse(readFileSync(p, "utf8")) as { network: string; topicId: string };
   return `hedera:${j.network} ${j.topicId}`;
 })();
+// ENSIP-25: link the name to CoPay's ERC-8004 entries (deployments/erc8004-*.json, from the gateway's erc8004-register.ts).
+const registrations = Object.fromEntries(
+  ["erc8004-hedera-mainnet.json", "erc8004-hedera-testnet.json"]
+    .map((f) => join(root, "deployments", f))
+    .filter(existsSync)
+    .map((f) => JSON.parse(readFileSync(f, "utf8")) as { chainId: number; identityRegistry: Hex; agentId: string })
+    .map((r) => [agentRegistrationKey(r.chainId, r.identityRegistry, Number(r.agentId)), "1"]),
+);
 const { texts, data } = copayRecords({
   name,
   gatewayUrl: a.gateway!,
-  mcpUrl: a.mcp,
+  mcpUrl: a.mcp ?? `${a.gateway!.replace(/\/$/, "")}/mcp`,
+  registrations,
   operator: operator.address,
   hcsTopic: hcs,
   payments: [
