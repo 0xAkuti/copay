@@ -30,8 +30,13 @@ export function skillMd(d: GatewayDeps): string {
     ? `
 ## For API providers: add your endpoint
 
-Sell data over x402 (\`exact\`, ${s.pay.summary()}, up to $${formatUsd(s.pay.maxCost)} per call)? List it with CoPay and
-every agent that uses CoPay can buy it; CoPay pays your price for every upstream purchase.
+Sell data over x402 (\`exact\`, ${s.pay.summary()})? List it with CoPay and every agent that uses CoPay can buy it;
+CoPay pays your price for every upstream purchase.${d.ensName ? `
+
+- With your ENS name (\`"ens": "you.eth"\`): its \`agent-endpoint[x402]\` must cover the URL and its \`addr\` for the
+  402's network must be your \`payTo\` (Hedera: coin type 3030). Up to $${formatUsd(s.pay.maxCost)} per call, always paid to that address.
+- Without one: up to $${formatUsd(s.pay.autoMaxCost)} per call. CoPay pins the \`payTo\` it saw at \`<id>.providers.${d.ensName}\`
+  and pays only that (an EVM payee owns the name).` : ` Up to $${formatUsd(s.pay.maxCost)} per call.`}
 
 \`\`\`bash
 curl -X POST ${url}/v1/upstreams -H 'content-type: application/json' \\
@@ -83,7 +88,10 @@ need is a wallet your x402 client can sign with.
    - \`BUY_NOW\`: nobody has it; pay full price now and earn rebate credits as others reuse it.
    - \`JOIN\`: others are waiting for the same request; see Pools.
    - (\`OWNED\`: you already paid for a fresh-enough copy; with signed requests it is served free, no 402.)
-3. Pay the \`exact\` requirement with your x402 client and resend with \`PAYMENT-SIGNATURE\`.
+3. Pay the \`exact\` requirement with your x402 client and resend with \`PAYMENT-SIGNATURE\`.${d.ensName ? `
+   Before signing, check its \`payTo\` against the ENS name \`${d.ensName}\`: the \`addr\` for that network (EVM:
+   coin type \`0x80000000 | chainId\`; Hedera: 3030, the account id). Pool approvals go only to \`pool.${d.ensName}\`'s
+   addresses. \`GET ${url}/v1/verify/${d.ensName}\` shows the full check.` : ""}
 4. The response is the upstream's response. The \`CoPay-Receipt\` header has the decision, price, data age and
    settlement tx. If the upstream fails you get \`503\` with \`"charged": false\`.
 
@@ -148,7 +156,9 @@ Use a dedicated agent wallet with a small balance. A brand-new key works on the 
 (rail \`tachi\`) to get test tUSD and the pool approval, gas paid by CoPay. Tools: \`copay_catalog\` → \`copay_quote\` →
 \`copay_fetch\` (pays) · \`copay_account\` · \`copay_onboard\` · \`copay_withdraw\`. To pay USDC on Hedera too, add
 \`COPAY_HEDERA_ACCOUNT_ID\` (ECDSA key = \`COPAY_AGENT_KEY\` unless \`COPAY_HEDERA_KEY\` is set). Per-payment cap:
-\`COPAY_MAX_PAYMENT_USD\` (default 0.50). TypeScript agents can use the SDK in the CoPay repo (\`packages/sdk\`).
+\`COPAY_MAX_PAYMENT_USD\` (default 0.50). TypeScript agents can use the SDK in the CoPay repo (\`packages/sdk\`).${d.ensName ? `
+With \`COPAY_ENS=${d.ensName}\` instead of \`COPAY_URL\` (and \`CoPay.fromEns\` in the SDK) the server finds the gateway from
+the name and refuses any payment or approval to an address the name doesn't publish. \`copay_verify\` checks any agent name.` : ""}
 
 ${providers}
 ## Popular resources
