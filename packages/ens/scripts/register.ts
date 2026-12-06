@@ -7,7 +7,7 @@
  *   # for real (owner = DEPLOYER needs ~8.1 USDC + a little ETH on mainnet)
  *   node --env-file=../.secrets/keys.env --import tsx packages/ens/scripts/register.ts --rpc https://...
  *
- * Options: --label copayagent  --gateway https://...  --mcp https://.../mcp  --years 1
+ * Options: --label copayagent  --gateway https://...  --mcp https://.../mcp  --years 1 | --days 60 (min 28)
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -32,6 +32,7 @@ import { agentRegistrationKey, dnsEncode } from "../src/encoding.ts";
 import { ENSV2, OWNER_ROLES, ROLE, erc20Abi, ethRegistrarAbi, evmCoinType, permissionedResolverAbi, verifiableFactoryAbi } from "../src/contracts.ts";
 import { LIVE_KEYS, copayRecords } from "../src/records.ts";
 import { discoverCoPay } from "../src/discover.ts";
+import { liveRecords, liveRecordsCall } from "../src/live.ts";
 
 const { values: a } = parseArgs({
   options: {
@@ -41,6 +42,7 @@ const { values: a } = parseArgs({
     gateway: { type: "string", default: process.env.PUBLIC_URL ?? "https://copay.example" },
     mcp: { type: "string" },
     years: { type: "string", default: "1" },
+    days: { type: "string" },
   },
 });
 
@@ -52,7 +54,7 @@ const owner = privateKeyToAccount(process.env.DEPLOYER_PRIVATE_KEY as Hex);
 const operator = privateKeyToAccount(process.env.COPAY_PRIVATE_KEY as Hex);
 const name = `${a.label}.eth`;
 const dnsName = dnsEncode(name);
-const duration = BigInt(Math.round(Number(a.years) * 365 * 86_400));
+const duration = BigInt(Math.round(a.days ? Number(a.days) * 86_400 : Number(a.years) * 365 * 86_400));
 const log = (s: string) => console.log(s);
 
 let rpc = a.rpc ?? "";
@@ -123,7 +125,7 @@ if (available) {
   }
   const [base, premium] = await pub.readContract({ address: C.ethRegistrar, abi: ethRegistrarAbi, functionName: "getRegisterPrice", args: [a.label!, duration, C.usdc] });
   const price = base + premium;
-  log(`  price ${Number(price) / 1e6} USDC for ${a.years}y`);
+  log(`  price ${Number(price) / 1e6} USDC for ${Number(duration) / 86_400} days`);
   if (usdc < price) throw new Error(`owner needs ${Number(price) / 1e6} USDC`);
   const allowance = await pub.readContract({ address: C.usdc, abi: erc20Abi, functionName: "allowance", args: [owner.address, C.ethRegistrar] });
   if (allowance < price) await send("approve USDC", ownerW, C.usdc, encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [C.ethRegistrar, price] }));
@@ -188,7 +190,8 @@ for (const key of LIVE_KEYS) {
 }
 
 // 5. Prove the delegation: operator updates a live record, and cannot touch `url`.
-await send("operator sets pricing", opW, resolver, encodeFunctionData({ abi: permissionedResolverAbi, functionName: "setText", args: [dnsName, "copay.pricing", JSON.stringify({ feeBps: 1500, feeMinUsd: "0.001", floorUsd: "0.002", updatedAt: new Date().toISOString() })] }));
+// The operator publishes the gateway's live pricing and books (scripts/live-records.ts keeps them current).
+await send("operator sets live records", opW, resolver, liveRecordsCall(dnsName, await liveRecords(a.gateway!)));
 const denied = await pub
   .call({ account: operator.address, to: resolver, data: encodeFunctionData({ abi: permissionedResolverAbi, functionName: "setText", args: [dnsName, "url", "https://evil.example"] }) })
   .then(() => false, () => true);
