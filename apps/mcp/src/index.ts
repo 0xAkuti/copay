@@ -3,9 +3,11 @@
  * CoPay MCP server (stdio).
  *
  * Env:
- *   COPAY_URL                 gateway URL, or
- *   COPAY_ENS                 CoPay's ENS name (e.g. copayagent.eth): endpoints resolved from ENS records
- *   MAINNET_RPC_URL           Ethereum RPC for ENS resolution (default: public node)
+ *   COPAY_ENS                 CoPay's ENS name (default testnet.copayagent.eth, the live testnet gateway): the endpoint, rail order and payees come
+ *                             from its records, and every payment is checked against them before it is signed
+ *   COPAY_URL                 connect to a gateway URL instead (payees not checked against ENS)
+ *   ENS_CHAIN                 mainnet | sepolia (default mainnet)
+ *   ENS_RPC_URL               Ethereum RPC for ENS (default: public node; MAINNET_RPC_URL also works)
  *   COPAY_AGENT_KEY           agent EVM private key (credits, pledges, EVM payments)
  *   COPAY_HEDERA_ACCOUNT_ID   Hedera account paying USDC (key defaults to COPAY_AGENT_KEY; set COPAY_HEDERA_KEY to override)
  *   COPAY_HEDERA_NETWORK      testnet | mainnet (default: the gateway's)
@@ -18,16 +20,19 @@ import { CoPay, toMicros } from "@copay/sdk";
 import { createPayer } from "@copay/sdk/payers";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Hex } from "viem";
-import { createPublicClient, http } from "viem";
-import { mainnet } from "viem/chains";
-import { discoverCoPay } from "@copay/ens";
+import { createPublicClient, http, type PublicClient } from "viem";
+import { mainnet, sepolia } from "viem/chains";
+import { EnsReader, discoverCoPay, verifyAgentName } from "@copay/ens";
 import { createCoPayMcp } from "./server.ts";
 
 const env = process.env;
-if (!env.COPAY_URL && !env.COPAY_ENS) throw new Error("set COPAY_URL or COPAY_ENS");
-const url =
-  env.COPAY_URL ??
-  (await discoverCoPay(createPublicClient({ chain: mainnet, transport: http(env.MAINNET_RPC_URL ?? "https://ethereum-rpc.publicnode.com") }), env.COPAY_ENS!)).gatewayUrl;
+const ensChain = env.ENS_CHAIN === "sepolia" ? sepolia : mainnet;
+const ensClient = createPublicClient({
+  chain: ensChain,
+  transport: http(env.ENS_RPC_URL ?? env.MAINNET_RPC_URL ?? (env.ENS_CHAIN === "sepolia" ? "https://ethereum-sepolia-rpc.publicnode.com" : "https://ethereum-rpc.publicnode.com")),
+}) as PublicClient;
+const ensName = env.COPAY_URL ? undefined : (env.COPAY_ENS ?? "testnet.copayagent.eth");
+const url = env.COPAY_URL ?? (await discoverCoPay(ensClient, ensName!)).gatewayUrl;
 const key = env.COPAY_AGENT_KEY as Hex | undefined;
 const account = key ? privateKeyToAccount(key) : undefined;
 // What the gateway accepts: pay any EVM token it advertises (unless COPAY_EVM_TOKENS narrows it) and use its Hedera network.
@@ -54,14 +59,15 @@ const x402 =
     : undefined;
 
 const num = (v?: string) => (v === undefined ? undefined : Number(v));
-const copay = new CoPay({
-  url,
+const common = {
   account,
   x402,
   hederaKey: env.COPAY_HEDERA_KEY ?? key,
   defaults: { maxAgeSeconds: num(env.COPAY_MAX_AGE), maxWaitSeconds: num(env.COPAY_MAX_WAIT), maxPriceUsd: env.COPAY_MAX_PRICE },
-});
+};
+const copay = ensName ? await CoPay.fromEns(ensName, { ...common, ensClient }) : new CoPay({ url, ...common });
+const reader = new EnsReader(ensClient);
 
 declare const __COPAY_MCP_VERSION__: string | undefined;
 const version = typeof __COPAY_MCP_VERSION__ === "string" ? __COPAY_MCP_VERSION__ : "dev";
-await createCoPayMcp(copay, { name: "copay", version }).connect(new StdioServerTransport());
+await createCoPayMcp(copay, { name: "copay", version }, { verify: (name) => verifyAgentName(reader, name, { recordsChainId: ensChain.id }) as never }).connect(new StdioServerTransport());
