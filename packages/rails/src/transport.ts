@@ -38,6 +38,8 @@ export interface Transport {
   call(req: { to?: Address; data: Hex; from?: Address }): Promise<CallResult>;
   /** Send a transaction (omit `to` to deploy) and wait for its receipt. */
   send(req: { to?: Address; data: Hex; gas?: bigint }): Promise<TxReceipt>;
+  /** Next nonce of `address` (CREATE addresses follow it). */
+  nonce?(): Promise<number>;
   /** Explorer link for a transaction hash. */
   explorerTx?(hash: Hex): string;
 }

@@ -66,6 +66,10 @@ export class TachiTransport implements Transport {
     return `${TACHI_SIGNET_EXPLORER}/tx/${hash.replace(/^0x/, "")}`;
   }
 
+  async nonce(): Promise<number> {
+    return Number(await this.client.getEvmNonce(this.pubKeyHex));
+  }
+
   /** Spendable sats (unspent, unlocked VTXOs). */
   async balanceSats(): Promise<bigint> {
     const { vtxos } = await this.client.getAddressVtxos(this.pubKeyHex);

@@ -51,6 +51,10 @@ export class ViemTransport implements Transport {
     return this.explorer ? this.explorer(hash) : hash;
   }
 
+  nonce(): Promise<number> {
+    return this.public.getTransactionCount({ address: this.address, blockTag: "pending" });
+  }
+
   async call(req: { to?: Address; data: Hex; from?: Address }): Promise<CallResult> {
     try {
       const r = await this.public.call({ to: req.to, data: req.data, account: req.from ?? this.address });
