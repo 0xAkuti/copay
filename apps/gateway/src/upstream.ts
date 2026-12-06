@@ -33,6 +33,16 @@ export interface Resource {
   tags?: string[];
   /** x402 bazaar discovery info (`extensions.bazaar`) from the upstream listing, re-used for CoPay's own listing. */
   discovery?: { info: unknown; schema?: unknown };
+  /**
+   * ENS name that pins who CoPay pays for this resource: its addr record for the upstream network must
+   * equal the 402's `payTo`, or CoPay refuses to pay (and nobody is charged).
+   */
+  ens?: string;
+  /**
+   * How the payee was established: `ens` = the provider's own name says so (it holds the key);
+   * `pinned` = CoPay published the payee it saw at first probe under its providers subtree.
+   */
+  payeeBy?: "ens" | "pinned";
 }
 
 export interface UpstreamResult {
@@ -70,6 +80,17 @@ export class UpstreamError extends Error {
   }
 }
 
+/** The upstream asked to be paid somewhere its ENS name doesn't say (or the name can't be resolved). CoPay didn't pay. */
+export class PayeeMismatch extends UpstreamError {
+  constructor(
+    message: string,
+    readonly expected?: string,
+    readonly got?: string,
+  ) {
+    super(message, 502);
+  }
+}
+
 /**
  * Fetches upstream once per purchase. `paidFetch` pays x402 upstreams with CoPay's own wallet;
  * `plainFetch` is for free / API-key upstreams.
@@ -80,6 +101,8 @@ export class Upstream {
     private readonly plainFetch: Fetcher = fetch,
     /** Values what an upstream payment cost in USD (for assets other than USD stablecoins). */
     private readonly pay?: UpstreamPayments,
+    /** The payee a resource's ENS name publishes for its upstream network (throws when it can't be resolved). */
+    private readonly payeeFor?: (r: Resource) => Promise<string | undefined>,
   ) {}
 
   async fetch(r: Resource, spec: RequestSpec): Promise<UpstreamResult> {
@@ -93,10 +116,28 @@ export class Upstream {
     };
     // Never pay an upstream more than its listing says (+25% for rate drift on volatile assets):
     // a provider that raises its price after listing gets refused, and the agent isn't charged.
-    const res =
-      r.kind === "x402"
-        ? await (this.pay ? this.pay.withCap(r.cost + r.cost / 4n, () => this.paidFetch(u.toString(), init)) : this.paidFetch(u.toString(), init))
-        : await this.plainFetch(u.toString(), init);
+    // An ENS-pinned resource is only paid to the payee its name publishes.
+    let payee: string | undefined;
+    if (r.kind === "x402" && r.ens) {
+      if (!this.payeeFor || !this.pay) throw new PayeeMismatch(`${r.ens} pins this upstream's payee, but ENS checks are off`);
+      try {
+        payee = await this.payeeFor(r);
+      } catch (e) {
+        throw new PayeeMismatch(`could not resolve ${r.ens}: ${(e as Error).message}`);
+      }
+      if (!payee) throw new PayeeMismatch(`${r.ens} publishes no payee for ${r.upstreamNetwork}`);
+    }
+    let res: Response;
+    if (r.kind === "x402" && this.pay) {
+      const guard: PayGuard = { payee };
+      try {
+        res = await this.pay.withCap(r.cost + r.cost / 4n, () => this.paidFetch(u.toString(), init), guard);
+      } catch (e) {
+        if (guard.mismatch) throw new PayeeMismatch(`upstream asked to be paid to ${guard.mismatch}, but ${r.ens} says ${payee}; not paid`, payee, guard.mismatch);
+        throw e;
+      }
+      if (guard.mismatch && res.status === 402) throw new PayeeMismatch(`upstream asked to be paid to ${guard.mismatch}, but ${r.ens} says ${payee}; not paid`, payee, guard.mismatch);
+    } else res = r.kind === "x402" ? await this.paidFetch(u.toString(), init) : await this.plainFetch(u.toString(), init);
     const body = new Uint8Array(await res.arrayBuffer());
     if (!res.ok) throw new UpstreamError(`upstream ${res.status}: ${new TextDecoder().decode(body.slice(0, 300))}`, res.status);
     let cost = r.cost;
@@ -151,6 +192,16 @@ export class Catalog {
 
   reportSuccess(id: string): void {
     this.health.delete(id);
+  }
+
+  /** Take a resource out of the catalog for `ms` at once (e.g. its payee no longer matches its ENS name). */
+  suspend(id: string, ms: number = SUSPEND_MS): void {
+    this.health.set(id, { fails: SUSPEND_AFTER_FAILURES, until: this.now() + ms });
+  }
+
+  /** Every resource, including suspended ones. */
+  all(): Resource[] {
+    return [...this.items.values()];
   }
 
   /** Unix ms until which the resource is suspended, or 0. */
@@ -307,8 +358,14 @@ export interface UpstreamPayOption {
  * A listing is valued with the first option it accepts; the same order drives the x402 client
  * (`policy`), so what CoPay prices is what it pays. Other networks fit in as more options.
  */
+/** Per-payment context: the expected payee (if pinned), and what the 402 asked for when it didn't match. */
+export interface PayGuard {
+  payee?: string;
+  mismatch?: string;
+}
+
 export class UpstreamPayments {
-  private readonly cap = new AsyncLocalStorage<Micros>();
+  private readonly cap = new AsyncLocalStorage<{ cap: Micros; guard?: PayGuard }>();
 
   constructor(
     readonly options: UpstreamPayOption[],
@@ -319,8 +376,8 @@ export class UpstreamPayments {
   ) {}
 
   /** Run `fn` (an upstream fetch) with a tighter USD cap for the payments it makes. */
-  withCap<T>(cap: Micros, fn: () => Promise<T>): Promise<T> {
-    return this.cap.run(cap < this.maxCost ? cap : this.maxCost, fn);
+  withCap<T>(cap: Micros, fn: () => Promise<T>, guard?: PayGuard): Promise<T> {
+    return this.cap.run({ cap: cap < this.maxCost ? cap : this.maxCost, guard }, fn);
   }
 
   private find(network?: string, asset?: string): UpstreamPayOption | undefined {
@@ -362,16 +419,27 @@ export class UpstreamPayments {
   }
 
   /** x402 client policy: only requirements CoPay can pay within its cap (and the request's), preferred asset first. */
-  readonly policy = <R extends { scheme: string; network: string; asset: string; amount: string }>(_v: number, reqs: R[]): R[] => {
-    const cap = this.cap.getStore() ?? this.maxCost;
+  readonly policy = <R extends { scheme: string; network: string; asset: string; amount: string; payTo?: string }>(_v: number, reqs: R[]): R[] => {
+    const ctx = this.cap.getStore();
+    const cap = ctx?.cap ?? this.maxCost;
+    const guard = ctx?.guard;
     return this.options.flatMap((o) =>
       reqs.filter((r) => {
         if (r.scheme !== "exact" || r.network !== o.network || !sameAsset(r.asset, o.asset)) return false;
+        if (guard?.payee !== undefined && !samePayTo(guard.payee, r.payTo)) {
+          guard.mismatch ??= r.payTo ?? "(none)";
+          return false;
+        }
         const usd = o.toUsd(BigInt(r.amount));
         return usd !== undefined && usd <= cap;
       }),
     );
   };
+}
+
+function samePayTo(a: string, b?: string): boolean {
+  if (!b) return false;
+  return a.startsWith("0x") ? a.toLowerCase() === b.toLowerCase() : a === b;
 }
 
 /** EVM token addresses compare case-insensitively (checksums); Hedera ids exactly. */

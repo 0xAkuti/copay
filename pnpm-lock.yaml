@@ -211,6 +211,9 @@ importers:
       '@copay/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@copay/ens':
+        specifier: workspace:*
+        version: link:../../packages/ens
       '@copay/rails':
         specifier: workspace:*
         version: link:../../packages/rails
