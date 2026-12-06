@@ -92,18 +92,18 @@ export default function CatalogPage() {
           if (event.target === event.currentTarget && event.propertyName === "grid-template-rows") setToolsAnimating(false);
         }}>
           <div className="catalog-tools-inner">
-        <div className="catalog-toolbar">
-          <div className="catalog-search"><Icon name="search" /><label className="sr-only" htmlFor="catalog-search">Search APIs</label><input ref={searchRef} id="catalog-search" type="search" placeholder="Search APIs, providers or data…" value={search} onChange={e => setSearch(e.target.value)} spellCheck={false} autoComplete="off" />{search && <button type="button" className="catalog-search-clear" aria-label="Clear search" onClick={() => { setSearch(""); searchRef.current?.focus(); }}><Icon name="close" size={20} /></button>}</div>
-          <CatalogFilters resources={resources} value={filters} onChange={setFilters} />
-          <CatalogViewToggle layout={layout} onChange={setLayout} />
-          <div className="catalog-toolbar-actions">
-            <button type="button" className="catalog-toolbar-icon catalog-refresh" aria-label={loading ? "Refreshing APIs" : "Refresh APIs"} disabled={loading} onClick={() => setRevision(r => r + 1)}><Icon name="reuse" /></button>
-            <div ref={setExpandHost} className="catalog-toolbar-expand" />
+            <div className="catalog-toolbar">
+              <div className="catalog-search"><Icon name="search" /><label className="sr-only" htmlFor="catalog-search">Search APIs</label><input ref={searchRef} id="catalog-search" type="search" placeholder="Search APIs, providers or data…" value={search} onChange={e => setSearch(e.target.value)} spellCheck={false} autoComplete="off" />{search && <button type="button" className="catalog-search-clear" aria-label="Clear search" onClick={() => { setSearch(""); searchRef.current?.focus(); }}><Icon name="close" size={20} /></button>}</div>
+              <CatalogFilters resources={resources} value={filters} onChange={setFilters} />
+              <CatalogViewToggle layout={layout} onChange={setLayout} />
+              <div className="catalog-toolbar-actions">
+                <button type="button" className="catalog-toolbar-icon catalog-refresh" aria-label={loading ? "Refreshing APIs" : "Refresh APIs"} disabled={loading} onClick={() => setRevision(r => r + 1)}><Icon name="reuse" /></button>
+                <div ref={setExpandHost} className="catalog-toolbar-expand" />
+              </div>
+            </div>
+            <div className="catalog-results-row" data-table={layout === "table" && filtered.length > 0}><div className="catalog-results-meta"><p role="status">{updated ? `${filtered.length} of ${resources.length} APIs` : loading ? "Loading catalog…" : "Catalog unavailable"}</p>{updated && <p>Updated {updated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} / Prices in USD</p>}</div></div>
           </div>
         </div>
-          </div>
-        </div>
-        <div className="catalog-results-row"><div className="catalog-results-meta"><p role="status">{updated ? `${filtered.length} of ${resources.length} APIs` : loading ? "Loading catalog…" : "Catalog unavailable"}</p>{updated && <p>Updated {updated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} / Prices in USD</p>}</div></div>
         {error && <div role="alert" className="catalog-feedback">{updated ? "Showing the last loaded catalog. " : "We couldn’t load the catalog. "}{error} <button type="button" className="catalog-text-link" onClick={() => setRevision(r => r + 1)}>Try again</button></div>}
         {loading && !updated && <div className="catalog-loading" role="status"><Icon name="reuse" /> Connecting to the catalog…</div>}
         {updated && !filtered.length && <div className="catalog-empty"><h2 className="type-heading">{resources.length ? "No matching APIs." : "No APIs are currently listed."}</h2><p className="type-body">{resources.length ? "Try a different search or filter." : "Refresh the catalog or add a compatible x402 endpoint."}</p>{resources.length > 0 && <button className="catalog-small-button" type="button" onClick={() => { setSearch(""); setFilters(emptyCatalogFilters); }}>Clear filters</button>}</div>}
