@@ -1,0 +1,144 @@
+/* The presentation supplies the viewport; this player needs no second dialog. */
+.agent-demo[data-mode="presentation"] {
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  width: 100%;
+}
+.agent-demo[data-mode="presentation"] .demo-topline {
+  display: grid;
+  flex-shrink: 0;
+  gap: 12px 24px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 8px 18px;
+}
+.agent-demo[data-mode="presentation"] .demo-scenario-switch { max-width: 760px; }
+.agent-demo[data-mode="presentation"] .demo-scenario-switch-button { min-height: 44px; }
+.agent-demo[data-mode="presentation"] .demo-playback-settings { justify-self: end; }
+.agent-demo[data-mode="presentation"] .playback-speed-trigger { min-height: 44px; }
+.agent-demo[data-mode="presentation"] .demo-player { display: flex; flex: 1 0 auto; flex-direction: column; }
+.agent-demo[data-mode="presentation"] .demo-transport { flex-shrink: 0; padding: 10px 18px; position: relative; top: auto; }
+.agent-demo[data-mode="presentation"] .demo-transport-controls { gap: 20px; }
+.agent-demo[data-mode="presentation"] .demo-transport .btn { font-size: 14px; min-height: 44px; min-width: 160px; padding: 10px 18px; }
+.agent-demo[data-mode="presentation"] .demo-step-summary { font-size: 18px; line-height: 1.35; min-height: 2.7em; }
+.agent-demo[data-mode="presentation"] .demo-step-controls { gap: 14px; }
+.agent-demo[data-mode="presentation"] .demo-step-controls button { height: 44px; width: 44px; }
+.agent-demo[data-mode="presentation"] .demo-timeline { gap: 10px; margin-top: 8px; }
+.agent-demo[data-mode="presentation"] .demo-timeline button {
+  align-items: center;
+  column-gap: 8px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  min-height: 44px;
+  padding-block: 4px;
+  row-gap: 6px;
+}
+.agent-demo[data-mode="presentation"] .demo-timeline-track { grid-column: 1 / -1; margin-bottom: 0; }
+.agent-demo[data-mode="presentation"] .demo-chapter-marker { gap: 6px; margin-bottom: 0; }
+.agent-demo[data-mode="presentation"] .demo-chapter-label { font-size: 11px; }
+.agent-demo[data-mode="presentation"] .demo-chapter-number { font-size: 11px; }
+.agent-demo[data-mode="presentation"] .demo-step-icon { height: 18px; width: 18px; }
+.agent-demo[data-mode="presentation"] .demo-scoreboard { flex-shrink: 0; }
+.agent-demo[data-mode="presentation"] .demo-scoreboard > div { gap: 6px; padding: 10px 18px; }
+.agent-demo[data-mode="presentation"] .demo-scoreboard .type-small { font-size: 11px; }
+.agent-demo[data-mode="presentation"] .demo-scoreboard strong,
+.agent-demo[data-mode="presentation"] .demo-scoreboard .demo-score-value { font-size: 32px; }
+
+@media (min-width: 761px) {
+  .agent-demo[data-mode="presentation"] .agent-stage { display: flex; flex: 1 0 auto; flex-direction: column; }
+  .agent-demo[data-mode="presentation"] .agent-stage-topline { flex-shrink: 0; padding: 9px 18px 0; }
+  .agent-demo[data-mode="presentation"] .agent-stage-kicker { font-size: 10px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-arena { flex: 1; height: auto; margin: 4px 18px 0; min-height: 278px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-actors { gap: 8px; padding-block: 8px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-actor { gap: 12px; min-height: 82px; padding: 7px 12px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-avatar { flex-basis: 40px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-identity { column-gap: 8px; display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) auto; row-gap: 3px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-name { font-size: 17px; grid-column: 1 / -1; }
+  .agent-demo[data-mode="presentation"] .agent-stage-role { font-size: 11px; grid-column: 1 / -1; margin-top: 0; }
+  .agent-demo[data-mode="presentation"] .agent-stage-status { align-self: baseline; font-size: 11px; margin-top: 4px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-amount { align-self: baseline; font-size: 13px; margin-top: 4px; text-align: right; }
+  .agent-demo[data-mode="presentation"] .agent-stage-hub { height: 142px; width: 142px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-hub-core { padding: 13px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-hub-core > svg { height: 30px; width: 30px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-hub-core strong { font-size: 22px; margin-top: 5px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-hub-core span { font-size: 11px; margin-top: 5px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-orbit { inset: -10px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-hub-caption { font-size: 11px; top: calc(100% + 20px); }
+  .agent-demo[data-mode="presentation"] .agent-stage-provider { gap: 8px; padding: 12px 8px; width: 138px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-server { height: 36px; width: 36px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-provider strong { font-size: 13px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-provider span { font-size: 11px; margin-top: 5px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-request { flex-shrink: 0; padding: 7px 18px; }
+  .agent-demo[data-mode="presentation"] .agent-stage-request code { font-size: 10px; }
+}
+/* Keep the 720px laptop composition, then grow into the extra desktop height. */
+@media (min-width: 1001px) {
+  .agent-demo[data-mode="presentation"] { --demo-presentation-growth: clamp(0px, calc(100dvh - 720px), 360px); }
+  .agent-demo[data-mode="presentation"] .demo-scenario-switch-button { font-size: calc(12px + var(--demo-presentation-growth) / 180); min-height: calc(44px + var(--demo-presentation-growth) / 45); }
+  .agent-demo[data-mode="presentation"] .demo-step-summary { font-size: calc(18px + var(--demo-presentation-growth) / 90); }
+  .agent-demo[data-mode="presentation"] .demo-transport .btn { font-size: calc(14px + var(--demo-presentation-growth) / 180); }
+  .agent-demo[data-mode="presentation"] .demo-chapter-label,
+  .agent-demo[data-mode="presentation"] .demo-chapter-number,
+  .agent-demo[data-mode="presentation"] .demo-scoreboard .type-small { font-size: calc(11px + var(--demo-presentation-growth) / 180); }
+  .agent-demo[data-mode="presentation"] .demo-scoreboard > div { padding-block: calc(10px + var(--demo-presentation-growth) / 90); }
+  .agent-demo[data-mode="presentation"] .demo-scoreboard strong,
+  .agent-demo[data-mode="presentation"] .demo-scoreboard .demo-score-value { font-size: calc(32px + var(--demo-presentation-growth) / 30); }
+  .agent-demo[data-mode="presentation"] .agent-stage-arena { min-height: calc(278px + var(--demo-presentation-growth) * .367); }
+  .agent-demo[data-mode="presentation"] .agent-stage-actors { gap: calc(8px + var(--demo-presentation-growth) / 60); padding-block: calc(8px + var(--demo-presentation-growth) / 60); }
+  .agent-demo[data-mode="presentation"] .agent-stage-actor {
+    gap: calc(12px + var(--demo-presentation-growth) / 90);
+    min-height: calc(82px + var(--demo-presentation-growth) / 10);
+    padding: calc(7px + var(--demo-presentation-growth) / 72) calc(12px + var(--demo-presentation-growth) / 90);
+  }
+  .agent-demo[data-mode="presentation"] .agent-stage-avatar { flex-basis: calc(40px + var(--demo-presentation-growth) / 22.5); }
+  .agent-demo[data-mode="presentation"] .agent-stage-name { font-size: calc(17px + var(--demo-presentation-growth) / 72); }
+  .agent-demo[data-mode="presentation"] .agent-stage-role { font-size: calc(11px + var(--demo-presentation-growth) / 180); }
+  .agent-demo[data-mode="presentation"] .agent-stage-status { font-size: calc(11px + var(--demo-presentation-growth) / 120); }
+  .agent-demo[data-mode="presentation"] .agent-stage-amount { font-size: calc(13px + var(--demo-presentation-growth) / 90); }
+  .agent-demo[data-mode="presentation"] .agent-stage-hub { height: calc(142px + var(--demo-presentation-growth) * .15); width: calc(142px + var(--demo-presentation-growth) * .15); }
+  .agent-demo[data-mode="presentation"] .agent-stage-hub-core > svg { height: calc(30px + var(--demo-presentation-growth) / 30); width: calc(30px + var(--demo-presentation-growth) / 30); }
+  .agent-demo[data-mode="presentation"] .agent-stage-hub-core strong { font-size: calc(22px + var(--demo-presentation-growth) / 45); }
+  .agent-demo[data-mode="presentation"] .agent-stage-hub-core span,
+  .agent-demo[data-mode="presentation"] .agent-stage-hub-caption { font-size: calc(11px + var(--demo-presentation-growth) / 180); }
+  .agent-demo[data-mode="presentation"] .agent-stage-provider { gap: calc(8px + var(--demo-presentation-growth) / 90); padding-block: calc(12px + var(--demo-presentation-growth) / 60); width: calc(138px + var(--demo-presentation-growth) / 10); }
+  .agent-demo[data-mode="presentation"] .agent-stage-server { height: calc(36px + var(--demo-presentation-growth) / 30); width: calc(36px + var(--demo-presentation-growth) / 30); }
+  .agent-demo[data-mode="presentation"] .agent-stage-provider strong { font-size: calc(13px + var(--demo-presentation-growth) / 120); }
+  .agent-demo[data-mode="presentation"] .agent-stage-provider span { font-size: calc(11px + var(--demo-presentation-growth) / 180); }
+  .agent-demo[data-mode="presentation"] .agent-stage-kicker,
+  .agent-demo[data-mode="presentation"] .agent-stage-request code { font-size: calc(10px + var(--demo-presentation-growth) / 180); }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .agent-demo[data-mode="presentation"] .agent-stage-identity { display: block; }
+  .agent-demo[data-mode="presentation"] .agent-stage-amount { text-align: left; }
+  .agent-demo[data-mode="presentation"] .agent-stage-arena { min-height: 316px; }
+}
+@media (max-width: 899px) {
+  .agent-demo[data-mode="presentation"] .demo-topline { gap: 8px; grid-template-columns: minmax(0, 1fr); }
+  .agent-demo[data-mode="presentation"] .demo-scenario-switch { max-width: none; }
+  .agent-demo[data-mode="presentation"] .demo-step-summary { min-height: 0; }
+}
+@media (max-width: 760px) {
+  .agent-demo[data-mode="presentation"] .agent-stage { flex-shrink: 0; }
+  .agent-demo[data-mode="presentation"] .demo-topline { padding: 12px; }
+  .agent-demo[data-mode="presentation"] .demo-transport { padding: 14px; }
+  .agent-demo[data-mode="presentation"] .demo-transport-controls { gap: 14px 8px; }
+  .agent-demo[data-mode="presentation"] .demo-transport .btn { min-width: 0; padding-inline: 12px; }
+  .agent-demo[data-mode="presentation"] .demo-step-controls { gap: 8px; }
+  .agent-demo[data-mode="presentation"] .demo-step-summary { font-size: 17px; }
+}
+@media (max-width: 639px) {
+  .agent-demo[data-mode="presentation"] .demo-scenario-switch-button { min-height: 88px; }
+  .agent-demo[data-mode="presentation"] .demo-timeline button { column-gap: 5px; }
+  .agent-demo[data-mode="presentation"] .demo-chapter-marker { gap: 4px; }
+  .agent-demo[data-mode="presentation"] .demo-chapter-number { display: none; }
+  .agent-demo[data-mode="presentation"] .demo-scoreboard > div:last-child { padding-block: 12px; }
+}
+@media (max-width: 380px) {
+  .agent-demo[data-mode="presentation"] .demo-transport .btn { font-size: 13px; padding-inline: 10px; }
+  .agent-demo[data-mode="presentation"] .demo-step-controls { gap: 6px; }
+  .agent-demo[data-mode="presentation"] .demo-step-controls .type-small { font-size: 12px; }
+}

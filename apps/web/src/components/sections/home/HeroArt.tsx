@@ -1,7 +1,7 @@
 "use client";
 
-// Hero illustration: the generated halftone server aisle (scripts/build-hero-halftone.mjs),
-// inlined so its dots take the ink colour. One entrance: a circle grows from the vanishing
+// Hero illustration: a halftone server aisle loaded separately from the application code.
+// Its dots inherit the ink colour. One entrance: a circle grows from the vanishing
 // point until it covers the frame. No loop, no hover, no scroll effect.
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import {
@@ -13,15 +13,15 @@ import {
 } from "@/lib/motion/gsap";
 import { revealReady } from "@/lib/motion/scroll-state";
 
-// Must match WIDTH, HEIGHT and VP in scripts/build-hero-halftone.mjs.
+// The SVG's viewBox and vanishing point.
 const ART = { width: 1728, height: 560, vpX: 864, vpY: 300 };
 
 export function HeroArt({
-  d,
+  src,
   className = "",
   children,
 }: {
-  d: string;
+  src: string;
   className?: string;
   children?: ReactNode;
 }) {
@@ -31,7 +31,7 @@ export function HeroArt({
     const frame = ref.current!;
     const art = frame.querySelector<HTMLElement>(".hero-art")!;
     let alive = true; // a cleaned-up effect (React re-runs effects in development) does nothing
-    document.fonts.ready.then(revealReady).then(() => {
+    revealReady().then(() => {
       if (!alive) return;
       registerMotion();
       frame.dataset.ready = "";
@@ -56,6 +56,7 @@ export function HeroArt({
     });
     return () => {
       alive = false;
+      gsap.killTweensOf(art);
     };
   }, []);
 
@@ -68,7 +69,7 @@ export function HeroArt({
           aria-hidden="true"
           focusable="false"
         >
-          <path fill="currentColor" d={d} />
+          <use href={`${src}#server-aisle`} fill="currentColor" />
         </svg>
       </div>
       {children}

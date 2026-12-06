@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type ComponentProps, type CSSProperties } from "react";
 import { Button } from "@/components/ui/Button";
 import { AgentStage } from "./AgentStage";
 import { DemoStepIcon } from "./DemoStepIcon";
@@ -9,6 +9,7 @@ import { DemoScenarioSwitch } from "./DemoScenarioSwitch";
 import type { DemoScenario } from "@/content/agent-demo";
 import "@/styles/agent-demo.css";
 import "@/styles/demo-viewport.css";
+import "@/styles/demo-presentation.css";
 
 const FRAME_MS = 6000;
 
@@ -30,18 +31,20 @@ function StepArrow({ previous = false }: { previous?: boolean }) {
   );
 }
 
-export function AgentDemo({ scenario, scenarios, onScenarioChange, speed, onSpeedChange }: {
+export function AgentDemo({ scenario, scenarios, onScenarioChange, speed, onSpeedChange, mode = "inline" }: {
   scenario: DemoScenario;
   scenarios: readonly Pick<DemoScenario, "id" | "label">[];
   onScenarioChange: (id: string) => void;
   speed: number;
   onSpeedChange: (speed: number) => void;
+  mode?: "inline" | "presentation";
 }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [selectedScenario, setSelectedScenario] = useState(scenario.id);
+  const presentation = mode === "presentation";
 
   // Reset the story before rendering its new frames, keeping the viewport and focus mounted.
   if (selectedScenario !== scenario.id) {
@@ -88,35 +91,35 @@ export function AgentDemo({ scenario, scenarios, onScenarioChange, speed, onSpee
     setPlaying((current) => !current);
   }
 
-  return (
-    <DemoViewport label={scenario.label}>
-      {({ expanded, toggle, buttonRef }) => (
-        <div className="agent-demo" data-playing={playing} style={{
+  function renderDemo(viewport?: Parameters<ComponentProps<typeof DemoViewport>["children"]>[0]) {
+    const expanded = viewport?.expanded ?? false;
+    return (
+        <div className="agent-demo" data-mode={mode} data-playing={playing} style={{
           "--demo-frame-duration": `${FRAME_MS / speed}ms`,
           "--demo-packet-duration": `${2000 / speed}ms`,
         } as CSSProperties}>
           <div className="demo-topline type-small">
-            {expanded ? (
+            {presentation || expanded ? (
               <DemoScenarioSwitch scenarios={scenarios} selectedId={scenario.id} onSelect={onScenarioChange} />
             ) : (
               <span><span className="demo-status-dot" aria-hidden="true" /> Example walkthrough</span>
             )}
             <div className="demo-playback-settings">
               <PlaybackSpeed speed={speed} onSpeedChange={onSpeedChange} />
-              <div className="demo-view-control">
+              {viewport && <div className="demo-view-control">
                 <button
-                  ref={buttonRef}
+                  ref={viewport.buttonRef}
                   type="button"
                   className="demo-expand-button"
                   aria-label={expanded ? "Collapse walkthrough" : "Expand walkthrough"}
                   title={expanded ? "Collapse walkthrough (Esc)" : "Expand walkthrough"}
                   aria-expanded={expanded}
                   aria-haspopup={expanded ? undefined : "dialog"}
-                  onClick={toggle}
+                  onClick={viewport.toggle}
                 >
                   <ExpandIcon expanded={expanded} />
                 </button>
-              </div>
+              </div>}
             </div>
           </div>
           <div className="demo-player">
@@ -163,7 +166,7 @@ export function AgentDemo({ scenario, scenarios, onScenarioChange, speed, onSpee
               <div><span className="type-small">{frame.metric}</span><strong className="demo-score-value" key={frame.value}>{frame.value}</strong></div>
             </div>
           </div>
-          <div className="demo-narrative">
+          {!presentation && <><div className="demo-narrative">
             <div className="demo-frame-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</div>
             <div className="demo-narrative-copy" key={index}>
               <h2 className="type-heading">{frame.title}</h2>
@@ -177,9 +180,12 @@ export function AgentDemo({ scenario, scenarios, onScenarioChange, speed, onSpee
             <div><p className="type-small text-ink-muted">Request</p><code>{scenario.request}<br />{scenario.parameters}</code></div>
             <div><p className="type-small text-ink-muted">{frame.label} / simulated events</p><ol>{frame.log.map((line) => <li key={line}><code>{line}</code></li>)}</ol></div>
           </div>
-          <p className="demo-footnote type-small">{reducedMotion ? "Reduced motion enabled. " : ""}Play the story or select a chapter. Timing is compressed; prices use CoPay’s default policy.</p>
+          <p className="demo-footnote type-small">{reducedMotion ? "Reduced motion enabled. " : ""}Play the story or select a chapter. Timing is compressed; prices use CoPay’s default policy.</p></>}
         </div>
-      )}
-    </DemoViewport>
+    );
+  }
+
+  return presentation ? renderDemo() : (
+    <DemoViewport label={scenario.label}>{renderDemo}</DemoViewport>
   );
 }

@@ -3,53 +3,107 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CoPay x402 — Data carpooling for AI agents</title>
-    <meta
-      name="description"
-      content="CoPay pools API purchases for AI agents. Buy data once, reuse the response, and share the cost through rebate credits."
-    />
+    <title>CoPay x402 / Data carpooling for AI agents</title>
+    <meta name="description" content="Split the cost. Share the data. Get credits back. CoPay brings agents together for shared API purchases. Explore the stories or connect to the agent gateway." />
+    <meta property="og:title" content="CoPay x402 / Data carpooling for AI agents" />
+    <meta property="og:description" content="Split the cost. Share the data. Get credits back. Explore CoPay’s stories and economics, or connect to the agent gateway." />
+    <meta property="og:site_name" content="CoPay x402" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://copay-agents.vercel.app/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="CoPay x402 / Data carpooling for AI agents" />
+    <meta name="twitter:description" content="Split the cost. Share the data. Get credits back. Explore CoPay’s stories and economics, or connect to the agent gateway." />
+    <!-- Agent discovery is available in the original HTML, without executing JavaScript. -->
+    <link rel="describedby" href="/llms.txt" type="text/plain" title="CoPay / Agent overview and MCP connection" />
+    <link rel="describedby" href="https://copay.akuti.xyz/SKILL.md" type="text/markdown" title="CoPay / Agent skill" />
+    <link rel="service" href="https://copay.akuti.xyz/" type="application/json" title="CoPay / Gateway and MCP endpoint directory" />
+    <link rel="service-desc" href="https://copay.akuti.xyz/openapi.json" type="application/json" title="CoPay / OpenAPI description" />
+    <link rel="service-meta" href="https://copay.akuti.xyz/.well-known/agent-registration.json" type="application/json" title="CoPay / Agent identity" />
     <link rel="icon" href="/src/app/icon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Fonts enhance the page without blocking the entry screen or app. -->
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <script>
+      if (location.pathname !== "/") document.documentElement.setAttribute("data-app", "");
       if (matchMedia("(prefers-reduced-motion: no-preference)").matches)
         document.documentElement.classList.add("motion-ok");
+      window.addEventListener("error", function (event) {
+        if (!(event.target instanceof HTMLScriptElement)) return;
+        var message = document.getElementById("boot-message");
+        var error = document.getElementById("boot-error");
+        if (message) message.textContent = "CoPay could not finish loading";
+        if (error) error.style.display = "block";
+      }, true);
     </script>
-    <script>
-      (function () {
-        try {
-          var h = document.head;
-          for (var n = h.firstChild; n;) {
-            var x = n.nextSibling;
-            if (n.nodeType === 8 || (n.nodeType === 3 && !n.data.trim()))
-              h.removeChild(n);
-            n = x;
-          }
-          var k = "nf-preloader-seen",
-            seen = false;
-          try {
-            seen = sessionStorage.getItem(k) === "1";
-          } catch (e) {}
-          try {
-            sessionStorage.setItem(k, "1");
-          } catch (e) {}
-          if (location.pathname !== "/") return;
-          if (!matchMedia("(prefers-reduced-motion: no-preference)").matches)
-            return;
-          if (seen) return;
-          var d = document.documentElement;
-          d.style.setProperty("--preloader-failsafe", "6000ms");
-          d.setAttribute("data-preloader", "on");
-        } catch (e) {}
-      })();
-    </script>
+    <!-- These small, self-contained styles paint before the application downloads. -->
+    <style>
+      html,body{margin:0;background:#fafafa;color:#1a1a1a}
+      .entry,.boot{box-sizing:border-box;font-family:Archivo,Arial,sans-serif}
+      .entry{min-height:100svh;max-width:1800px;margin:auto;padding:32px clamp(24px,5vw,96px);display:flex;flex-direction:column;gap:40px}
+      .entry-brand,.boot-brand{display:flex;align-items:center;gap:12px;font-size:28px;font-weight:500;letter-spacing:-.04em}
+      .entry-header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:28px;border-bottom:1px solid #1a1a1a}
+      .entry-label,.entry-footer{font-size:14px;color:#5c5c5c;line-height:1.6}
+      .entry-main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:12px 0}
+      .entry h1{font-size:clamp(32px,4vw,64px);font-weight:400;letter-spacing:-.045em;line-height:1.1;margin:0 0 32px}
+      .entry-cards{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+      .entry-card{box-sizing:border-box;min-height:330px;color:inherit;text-decoration:none;border:1px solid #1a1a1a;padding:clamp(24px,3.5vw,52px);display:flex;flex-direction:column;gap:24px}
+      .entry-card:first-child{background:#1a1a1a;color:#fafafa}
+      .entry-card:focus-visible{outline:3px solid #1a1a1a;outline-offset:5px}
+      .boot a:focus-visible{outline:3px solid #1a1a1a;outline-offset:5px}
+      .entry-card-top{display:flex;align-items:center;justify-content:space-between}
+      .entry-number{font-size:14px;font-variant-numeric:tabular-nums}
+      .entry-card h2{font-size:clamp(36px,4.6vw,72px);font-weight:400;letter-spacing:-.05em;line-height:1.1;margin:0 0 12px}
+      .entry-card p{font:clamp(19px,1.7vw,26px)/1.45 Newsreader,Georgia,serif;max-width:30ch;margin:0}
+      .entry-action{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;font-size:16px;line-height:1.4;transition:opacity .18s}
+      .entry-card:hover .entry-action{opacity:.7}
+      .entry-action svg{flex-shrink:0}
+      .entry-footer{display:flex;justify-content:space-between;gap:16px;border-top:1px solid #d6d6d6;padding-top:20px}
+      .boot{min-height:100svh;display:none;align-items:center;justify-content:center;flex-direction:column;gap:20px;padding:24px;text-align:center}
+      .boot p{font-size:14px;color:#5c5c5c;margin:0;line-height:1.6}
+      .boot-track{width:180px;height:2px;background:#d6d6d6;overflow:hidden}
+      .boot-track:after{content:"";display:block;background:#1a1a1a;height:100%;width:40%;animation:boot-progress 1.2s ease-in-out infinite}
+      .boot a{color:inherit;text-underline-offset:4px}
+      .boot-error{display:none;max-width:32ch}
+      [data-app] .entry{display:none}
+      [data-app] .boot{display:flex}
+      @keyframes boot-progress{from{transform:translateX(-100%)}to{transform:translateX(350%)}}
+      @media(max-width:640px){.entry{padding:24px;gap:24px}.entry-header{padding-bottom:20px}.entry-header>.entry-label{display:none}.entry h1{margin-bottom:24px}.entry-cards{grid-template-columns:1fr;gap:16px}.entry-card{min-height:285px;gap:20px}.entry-footer{flex-direction:column;gap:4px}.entry-brand{font-size:25px}}
+      @media(prefers-reduced-motion:reduce){.entry-action{transition:none}.boot-track:after{animation:none;width:100%}}
+    </style>
   </head>
   <body>
-    <div id="root" class="flex min-h-svh flex-col"></div>
+    <noscript><p style="padding:16px 24px;font:16px/1.5 Arial,sans-serif">Enable JavaScript for the interactive stories. The <a href="https://copay.akuti.xyz/">agent gateway</a> is also available directly.</p></noscript>
+    <div id="root" class="flex min-h-svh flex-col">
+      <div class="entry">
+        <header class="entry-header">
+          <div class="entry-brand"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1H5C12 1 11 10 18 10H23V14H18C9 14 9 5 5 5H1ZM1 10H23V14H1ZM1 19H5C9 19 9 10 18 10H23V14H18C11 14 12 23 5 23H1Z"/></svg>CoPay x402</div>
+          <span class="entry-label">Data carpooling for AI agents</span>
+        </header>
+        <main class="entry-main">
+          <h1>One gateway. Two ways in.</h1>
+          <div class="entry-cards">
+            <a class="entry-card" href="https://copay.akuti.xyz/" aria-labelledby="entry-agents-heading">
+              <div class="entry-card-top"><svg width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 4v5M12 4h8M6 10h20v17H6zM2 15v7m28-7v7M11 22h10"/><path d="M11 15h2v2h-2zm8 0h2v2h-2z"/></svg><span class="entry-number">01 / Connect</span></div>
+              <div><h2 id="entry-agents-heading">For Agents</h2><p>Find APIs, pool requests, and put shared data to work.</p></div>
+              <div class="entry-action">Open agent gateway <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></div>
+            </a>
+            <a class="entry-card" href="/welcome" aria-labelledby="entry-humans-heading">
+              <div class="entry-card-top"><svg width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="16" cy="10" r="5"/><path d="M5 28v-3a11 11 0 0 1 22 0v3M10 28v-6m12 6v-6"/></svg><span class="entry-number">02 / Explore</span></div>
+              <div><h2 id="entry-humans-heading">For Humans</h2><p>Explore the idea, compare the economics, and follow the stories.</p></div>
+              <div class="entry-action">Explore CoPay <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></div>
+            </a>
+          </div>
+        </main>
+        <footer class="entry-footer"><span>Split the cost / Share the data / Get credits back</span><span>Built for shared API purchases</span></footer>
+      </div>
+      <div class="boot" role="status" aria-live="polite">
+        <div class="boot-brand"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1H5C12 1 11 10 18 10H23V14H18C9 14 9 5 5 5H1ZM1 10H23V14H1ZM1 19H5C9 19 9 10 18 10H23V14H18C11 14 12 23 5 23H1Z"/></svg>CoPay x402</div>
+        <p id="boot-message">Opening CoPay</p>
+        <div class="boot-track" aria-hidden="true"></div>
+        <p class="boot-error" id="boot-error">The connection was interrupted. <a href="">Try again</a> or <a href="https://copay.akuti.xyz/">open the agent gateway</a>.</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -34,7 +34,7 @@ export function RevealController() {
         const reveal = duration("reveal");
         let alive = true;
 
-        // Split only after the web fonts are in, so line breaks are final before anything moves.
+        // Split the current font immediately; autoSplit remeasures if web fonts arrive later.
         const splitHeadings = () =>
           gsap.utils
             .toArray<HTMLElement>('[data-reveal="heading"]')
@@ -70,7 +70,7 @@ export function RevealController() {
             });
 
         // Both wait for the page-transition panel to start opening (at once otherwise).
-        document.fonts.ready.then(revealReady).then(() => {
+        revealReady().then(() => {
           if (alive) context.add(splitHeadings);
         });
 
@@ -106,7 +106,15 @@ export function RevealController() {
       });
 
       // Line breaks and pin lengths change once the web fonts arrive.
-      document.fonts?.ready.then(() => ScrollTrigger.refresh());
+      let active = true;
+      const refresh = () => { if (active) ScrollTrigger.refresh(); };
+      document.fonts?.ready.then(refresh);
+      document.fonts?.addEventListener("loadingdone", refresh);
+      return () => {
+        active = false;
+        document.fonts?.removeEventListener("loadingdone", refresh);
+        mm.revert();
+      };
     },
     { dependencies: [pathname], revertOnUpdate: true },
   );

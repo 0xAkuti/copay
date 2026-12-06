@@ -47,15 +47,3 @@ export const ctaBands = {
     secondary: { label: "How it works", href: "/how-it-works" },
   },
 } satisfies Record<string, CtaBandContent>;
-
-/**
- * Preloader: the loading screen shown before the Home hero on the first visit of a
- * browser session (only when the visit starts at "/"). Set enabled to false to turn it
- * off, or oncePerSession to false to show it on every entry at "/". The label is the
- * small line at its bottom left. Timing lives in src/lib/motion/preloader.ts.
- */
-export const preloader = {
-  enabled: true,
-  oncePerSession: true,
-  label: "Data carpooling for AI agents",
-};

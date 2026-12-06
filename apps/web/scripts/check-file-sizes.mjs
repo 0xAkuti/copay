@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { join, relative } from "node:path";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const ignored = new Set(["node_modules", "dist", ".git", "package-lock.json"]);
+const ignored = new Set(["node_modules", "dist", ".git", ".vercel", "package-lock.json"]);
 const failures = [];
 let checked = 0;
 let largest = { path: "", lines: 0 };

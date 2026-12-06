@@ -35,6 +35,7 @@ export function HeroHeadline({ id, lines }: { id: string; lines: string[] }) {
   const ref = useRef<HTMLHeadingElement>(null);
 
   useLayoutEffect(() => {
+    registerMotion();
     const h1 = ref.current!;
     const hero = h1.closest("section")!;
     const text = h1.querySelector<HTMLElement>(".hero-lines")!;
@@ -110,7 +111,6 @@ export function HeroHeadline({ id, lines }: { id: string; lines: string[] }) {
     };
 
     const start = () => {
-      registerMotion();
       fit();
       h1.dataset.ready = "";
       if (!revealed && window.matchMedia(MOTION_OK).matches) {
@@ -137,8 +137,16 @@ export function HeroHeadline({ id, lines }: { id: string; lines: string[] }) {
     let ro: ResizeObserver | null = null;
     let alive = true; // a cleaned-up effect (React re-runs effects in development) does nothing
     const onResize = () => fit();
-    // Waits for the fonts and, after a page transition, for the panel to start opening.
-    document.fonts.ready.then(revealReady).then(() => {
+    const onFontsReady = () => {
+      if (!alive) return;
+      // Font metrics can change without changing the column width used by the fit cache.
+      last = "";
+      fit();
+    };
+    // Show fallback-font content immediately; refit when the final fonts arrive.
+    document.fonts.ready.then(onFontsReady);
+    document.fonts.addEventListener("loadingdone", onFontsReady);
+    revealReady().then(() => {
       if (!alive) return;
       start();
       ro = new ResizeObserver(onResize);
@@ -149,6 +157,8 @@ export function HeroHeadline({ id, lines }: { id: string; lines: string[] }) {
       alive = false;
       ro?.disconnect();
       window.removeEventListener("resize", onResize);
+      document.fonts.removeEventListener("loadingdone", onFontsReady);
+      gsap.killTweensOf([text, ...h1.querySelectorAll("[data-line]")]);
     };
   }, [lines]);
 

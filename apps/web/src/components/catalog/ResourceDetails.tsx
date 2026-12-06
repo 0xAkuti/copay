@@ -1,0 +1,85 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Icon } from "@/components/icons/Icon";
+import { dollars, duration, gatewayJson, integrationPrompt, isRecord, providerHost, railName, resourceUrl, type CatalogResource } from "@/lib/gateway";
+import { CopyText } from "./CopyText";
+
+type RailQuote = { rail: string; decision: string; explain?: string; due?: string; quote?: { total?: string }; reason?: string };
+
+function LiveQuote({ resource }: { resource: CatalogResource }) {
+  const [query, setQuery] = useState(JSON.stringify(resource.example.query ?? {}, null, 2));
+  const [age, setAge] = useState(String(resource.defaultMaxAgeSeconds));
+  const [wait, setWait] = useState("0");
+  const [cap, setCap] = useState(resource.buyNowPriceUsd);
+  const [quotes, setQuotes] = useState<RailQuote[] | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+  function invalidate() { request.current?.abort(); setLoading(false); setQuotes(null); setError(""); }
+  async function quote(event: FormEvent) {
+    event.preventDefault();
+    request.current?.abort();
+    const controller = new AbortController(); request.current = controller;
+    setLoading(true); setError(""); setQuotes(null);
+    try {
+      const params: unknown = JSON.parse(query);
+      if (!isRecord(params) || !Object.values(params).every(v => ["string", "number", "boolean"].includes(typeof v))) throw new Error("Use a JSON object with simple query values.");
+      if (Object.keys(params).some(k => k.startsWith("copay_"))) throw new Error("Set CoPay limits in the fields below, separate from the API parameters.");
+      const search = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
+      search.set("copay_max_age", age); search.set("copay_max_wait", wait); search.set("copay_max_price", cap);
+      const result = await gatewayJson(`/v1/quote/${encodeURIComponent(resource.id)}?${search}`, { signal: controller.signal });
+      if (!isRecord(result) || !Array.isArray(result.rails) || !result.rails.length || !result.rails.every(r => isRecord(r) && typeof r.rail === "string" && typeof r.decision === "string")) throw new Error("No payment routes were returned for this request.");
+      if (!controller.signal.aborted) setQuotes(result.rails as RailQuote[]);
+    } catch (e) { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "The quote could not be loaded."); }
+    finally { if (!controller.signal.aborted) setLoading(false); }
+  }
+  return <form className="catalog-quote" onSubmit={quote} onChange={invalidate}>
+    <h3 className="type-heading">Preview your request.</h3>
+    <p className="type-small text-ink-muted">Get a current route and price from the gateway. Quotes are free and do not make a purchase.</p>
+    <label className="catalog-field">Query parameters / JSON<textarea rows={4} value={query} onChange={e => setQuery(e.target.value)} spellCheck={false} /></label>
+    <div className="catalog-form-grid">
+      <label className="catalog-field">Maximum age / seconds<input type="number" min="0" max={resource.ttlSeconds} step="1" required value={age} onChange={e => setAge(e.target.value)} /></label>
+      <label className="catalog-field">Wait for a pool<select value={wait} onChange={e => setWait(e.target.value)}><option value="0">Buy now</option><option value="15">Up to 15 seconds</option><option value="30">Up to 30 seconds</option><option value="60">Up to 60 seconds</option></select></label>
+      <label className="catalog-field">Spending cap / USD<input type="number" min="0" step="0.000001" required value={cap} onChange={e => setCap(e.target.value)} /></label>
+    </div>
+    <button className="btn btn-primary type-ui" type="submit" disabled={loading}>{loading ? "Getting quote…" : "Get live quote"}</button>
+    {error && <p className="catalog-feedback" role="alert">{error}</p>}
+    <div aria-live="polite">{quotes?.map(q => {
+      const micros = q.due ?? q.quote?.total;
+      return <div className="catalog-quote-result" key={q.rail}>
+        <div><strong>{railName(q.rail)}</strong><span>{q.decision.replaceAll("_", " ")}</span><strong>{micros !== undefined ? dollars(Number(micros) / 1_000_000) : q.decision === "OWNED" ? dollars(0) : "No offer"}</strong></div>
+        <p className="type-small">{q.explain ?? q.reason}</p>
+      </div>;
+    })}</div>
+  </form>;
+}
+
+export function ResourceDetails({ resource, onClose }: { resource: CatalogResource; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, []);
+  const prompt = integrationPrompt(resource);
+  const request = `${resource.method} ${resourceUrl(resource)}${resource.example.body !== undefined ? `\nContent-Type: application/json\n\n${JSON.stringify(resource.example.body, null, 2)}` : ""}`;
+  return <dialog ref={dialog} onClose={onClose} className="catalog-dialog" data-lenis-prevent aria-labelledby="resource-title">
+    <div className="catalog-dialog-bar"><span className="type-small">API details / {resource.method}</span><button type="button" className="catalog-small-button" onClick={() => dialog.current?.close()} aria-label="Close API details"><Icon name="close" /> Close</button></div>
+    <div className="catalog-dialog-content">
+      <p className="catalog-eyebrow">{providerHost(resource.upstream)}</p>
+      <h2 id="resource-title" className="type-display-m">{resource.title}</h2>
+      <p className="type-body text-ink-muted">{resource.description}</p>
+      <dl className="catalog-facts">
+        <div><dt>Buy-now price / includes fee</dt><dd>{dollars(resource.buyNowPriceUsd)}</dd></div>
+        <div><dt>Upstream price</dt><dd>{dollars(resource.upstreamPriceUsd)}</dd></div>
+        <div><dt>Default freshness</dt><dd>{duration(resource.defaultMaxAgeSeconds)}</dd></div>
+        <div><dt>Maximum response age</dt><dd>{duration(resource.ttlSeconds)}</dd></div>
+      </dl>
+      <div className="catalog-code-heading"><h3 className="type-ui">Example request</h3><CopyText text={request} label="Copy request" /></div>
+      <pre className="catalog-code">{request}</pre>
+      {resource.method === "GET" ? <LiveQuote resource={resource} /> : <p className="catalog-feedback">Send the JSON body with your agent’s request. The buy-now price above includes the service fee; matching and reuse depend on the request body.</p>}
+      <div className="catalog-code-heading"><h3 className="type-heading">Use this API with your agent.</h3><CopyText text={prompt} label="Copy agent prompt" /></div>
+      <pre className="catalog-code">{prompt}</pre>
+    </div>
+  </dialog>;
+}

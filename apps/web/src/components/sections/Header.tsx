@@ -6,7 +6,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { Icon } from "@/components/icons/Icon";
 import { Container } from "@/components/ui/Container";
+import { UseCasesMenu } from "@/components/product/TryExamples";
 import { nav, site } from "@/content/site";
+
+const headerNav = nav.flatMap<{ label: string; href: string | null }>((item) =>
+  item.href === "/use-cases" ? [item, { label: "Presentation", href: null }] : [item],
+);
 
 function isCurrent(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -16,11 +21,13 @@ function isCurrent(pathname: string, href: string) {
 export function Header({
   bookCall,
   bookCallMenu,
+  onPresentation,
 }: {
   bookCall: ReactNode;
   bookCallMenu: ReactNode;
+  onPresentation: () => void;
 }) {
-  const pathname = useLocation().pathname;
+  const { pathname, hash } = useLocation();
   const dialog = useRef<HTMLDialogElement>(null);
   const [scrolled, setScrolled] = useState(false);
 
@@ -34,24 +41,25 @@ export function Header({
   // Close the menu after a route change.
   useEffect(() => {
     dialog.current?.close();
-  }, [pathname]);
+  }, [pathname, hash]);
 
   return (
     <header className="site-header sticky top-0 z-40" data-scrolled={scrolled}>
       <Container className="flex h-(--header-height) items-center justify-between gap-6">
         <Link
-          href="/"
+          href="/welcome"
           className="type-heading"
           aria-label={`${site.name}, home`}
         >
           <Logo name={site.name} />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-10 lg:flex">
-          <ul className="type-ui flex items-center gap-8">
-            {nav.map((item) => (
-              <li key={item.href}>
-                <Link
+        <nav aria-label="Main" className="hidden items-center gap-6 lg:flex">
+          <ul className="type-ui flex items-center gap-6">
+            <li><a href="https://copay.akuti.xyz/" className="link-draw">For Agents</a></li>
+            {headerNav.map((item) => (
+              <li key={item.label}>
+                {item.href === "/use-cases" ? <UseCasesMenu /> : item.href ? <Link
                   href={item.href}
                   className="link-draw"
                   aria-current={
@@ -59,7 +67,7 @@ export function Header({
                   }
                 >
                   {item.label}
-                </Link>
+                </Link> : <button type="button" className="link-draw" aria-haspopup="dialog" aria-controls="copay-presentation" onClick={onPresentation}>Presentation</button>}
               </li>
             ))}
           </ul>
@@ -84,8 +92,8 @@ export function Header({
         data-lenis-prevent
         className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-ink backdrop:bg-ink lg:hidden"
       >
-        <Container className="flex h-full flex-col">
-          <div className="flex h-20 items-center justify-between">
+        <Container className="flex h-full flex-col overflow-y-auto">
+          <div className="flex h-20 shrink-0 items-center justify-between">
             <span className="type-heading">
               <Logo name={site.name} />
             </span>
@@ -98,11 +106,14 @@ export function Header({
               <Icon name="close" />
             </button>
           </div>
-          <nav aria-label="Main" className="border-t border-line">
+          <nav aria-label="Main" className="shrink-0 border-t border-line">
             <ul>
-              {nav.map((item) => (
-                <li key={item.href} className="border-b border-line">
-                  <Link
+              <li className="border-b border-line">
+                <a href="https://copay.akuti.xyz/" className="type-display-m flex min-h-20 items-center">For Agents <Icon name="external" className="ml-3" /></a>
+              </li>
+              {headerNav.map((item) => (
+                <li key={item.label} className="border-b border-line">
+                  {item.href === "/use-cases" ? <UseCasesMenu layout="mobile" onSelect={() => dialog.current?.close()} /> : item.href ? <Link
                     href={item.href}
                     onClick={() => dialog.current?.close()}
                     aria-current={
@@ -111,12 +122,16 @@ export function Header({
                     className="type-display-m flex min-h-20 items-center aria-[current=page]:underline aria-[current=page]:decoration-1 aria-[current=page]:underline-offset-[0.18em]"
                   >
                     {item.label}
-                  </Link>
+                  </Link> : (
+                    <button type="button" className="type-display-m flex min-h-20 w-full items-center text-left" aria-haspopup="dialog" aria-controls="copay-presentation" onClick={() => { dialog.current?.close(); onPresentation(); }}>
+                      Presentation
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
           </nav>
-          <div className="mt-auto pb-8">{bookCallMenu}</div>
+          <div className="mt-auto shrink-0 pt-6 pb-8">{bookCallMenu}</div>
         </Container>
       </dialog>
     </header>

@@ -1,4 +1,4 @@
-import artSvg from "@/assets/hero/server-aisle.svg?raw";
+import artSrc from "@/assets/hero/server-aisle.svg";
 import { hero } from "@/content/home";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
@@ -6,10 +6,6 @@ import { Rule } from "@/components/ui/Section";
 import { HeroArt } from "./HeroArt";
 import { HeroHeadline } from "./HeroHeadline";
 import { HeroVideo } from "./HeroVideo";
-
-// The illustration's path data, read from the generated SVG
-// (bun run generate:hero rewrites it).
-const ART_PATH = artSvg.match(/\sd="([^"]+)"/)?.[1] ?? "";
 
 export function Hero() {
   return (
@@ -38,7 +34,7 @@ export function Hero() {
           </div>
         </div>
         <HeroArt
-          d={ART_PATH}
+          src={artSrc}
           className="mt-12 md:mt-(--stack-heading) md:min-h-60 md:max-h-[calc(100cqw/2.6)] md:flex-1"
         >
           <HeroVideo />

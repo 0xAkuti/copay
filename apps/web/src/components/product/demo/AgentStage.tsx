@@ -37,12 +37,13 @@ function AgentGlyph({ glyph }: { glyph: number }) {
 type StageFrame = Pick<DemoFrame, "phase" | "hub" | "provider" | "agents">;
 type StageScenario = Pick<DemoScenario, "resource" | "request" | "parameters" | "actors">;
 
-function Wires({ frame, count, height }: { frame: StageFrame; count: number; height: number }) {
+function Wires({ frame, count, height, actorCenters }: { frame: StageFrame; count: number; height: number; actorCenters: number[] }) {
   const returning = ["deliver", "reuse", "owned"].includes(frame.phase);
   const providerActive = frame.phase === "acquire";
-  // Center the stack with the same 120px cards and 12px gaps for either count.
   const center = height / 2;
-  const desktop = (count === 2 ? [-66, 66] : [-132, 0, 132]).map((offset) => center + offset);
+  // Use the rendered card centers so compact presentation cards and taller copy stay connected.
+  const desktop = actorCenters.length === count ? actorCenters
+    : (count === 2 ? [-66, 66] : [-132, 0, 132]).map((offset) => center + offset);
   const mobile = count === 2 ? [90, 270] : [60, 180, 300];
   return (
     <>
@@ -80,19 +81,31 @@ export function AgentStage({ scenario, frame, playing }: {
   playing: boolean;
 }) {
   const arenaRef = useRef<HTMLDivElement>(null);
-  const [arenaHeight, setArenaHeight] = useState(420);
+  const actorsRef = useRef<HTMLDivElement>(null);
+  const [geometry, setGeometry] = useState({ height: 420, actorCenters: [] as number[] });
 
   useLayoutEffect(() => {
     const arena = arenaRef.current;
-    if (!arena) return;
-    const update = (height: number) => {
-      if (height > 0) setArenaHeight(height);
+    const actors = actorsRef.current;
+    if (!arena || !actors) return;
+    const update = () => {
+      const arenaBox = arena.getBoundingClientRect();
+      if (arenaBox.height <= 0) return;
+      const actorCenters = Array.from(actors.children, (actor) => {
+        const box = actor.getBoundingClientRect();
+        return box.top + box.height / 2 - arenaBox.top;
+      });
+      setGeometry((current) => current.height === arenaBox.height
+        && current.actorCenters.length === actorCenters.length
+        && current.actorCenters.every((center, index) => center === actorCenters[index])
+        ? current : { height: arenaBox.height, actorCenters });
     };
-    update(arena.getBoundingClientRect().height);
-    const observer = new ResizeObserver(([entry]) => update(entry.contentRect.height));
+    update();
+    const observer = new ResizeObserver(update);
     observer.observe(arena);
+    for (const actor of actors.children) observer.observe(actor);
     return () => observer.disconnect();
-  }, []);
+  }, [scenario.actors]);
 
   return (
     <div className="agent-stage" data-phase={frame.phase} data-playing={playing}>
@@ -101,8 +114,8 @@ export function AgentStage({ scenario, frame, playing }: {
         <span className="agent-stage-kicker">{scenario.resource}</span>
       </div>
       <div className="agent-stage-arena" ref={arenaRef}>
-        <Wires frame={frame} count={scenario.actors.length} height={arenaHeight} />
-        <div className="agent-stage-actors" style={{ "--actor-count": scenario.actors.length } as CSSProperties}>
+        <Wires frame={frame} count={scenario.actors.length} height={geometry.height} actorCenters={geometry.actorCenters} />
+        <div className="agent-stage-actors" ref={actorsRef} style={{ "--actor-count": scenario.actors.length } as CSSProperties}>
           {scenario.actors.map((actor, index) => {
             const state = frame.agents[index];
             return (

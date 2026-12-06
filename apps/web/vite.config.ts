@@ -9,6 +9,15 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   // Only Vite's default VITE_ variables are exposed; never load backend keys.
-  server: { host: "127.0.0.1", port: 3001, strictPort: true },
-  preview: { host: "127.0.0.1", port: 3001, strictPort: true },
+  server: { host: "127.0.0.1", port: 3001, strictPort: true, proxy: gatewayProxy() },
+  preview: { host: "127.0.0.1", port: 3001, strictPort: true, proxy: gatewayProxy() },
 });
+
+function gatewayProxy() {
+  return {
+    "^/api/gateway/v1/(?:catalog|stats|quote/[A-Za-z0-9_-]+|upstreams)(?:\\?.*)?$": {
+      target: "https://copay.akuti.xyz", changeOrigin: true,
+      rewrite: (path: string) => path.replace(/^\/api\/gateway/, ""),
+    },
+  };
+}

@@ -1,0 +1,98 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Icon } from "@/components/icons/Icon";
+import type { CatalogResource } from "@/lib/gateway";
+import "@/styles/catalog-filters.css";
+
+export type CatalogFilterState = { categories: string[]; methods: string[]; sources: string[] };
+export const emptyCatalogFilters: CatalogFilterState = { categories: [], methods: [], sources: [] };
+const categoryLabels: Record<string, string> = { "market-data": "Market data", news: "News & signals", inference: "AI inference", other: "Other APIs" };
+const sourceLabels: Record<string, string> = { "public-feed": "Public feed", submitted: "Community", "x402-discovery": "x402 discovery" };
+const sourceGroup = (source: string) => source === "public-feed" || source === "submitted" ? source : "x402-discovery";
+
+export function matchesCatalogFilters(resource: CatalogResource, filters: CatalogFilterState) {
+  const categories = resource.tags.length ? resource.tags : ["other"];
+  return (!filters.categories.length || filters.categories.some(category => categories.includes(category))) &&
+    (!filters.methods.length || filters.methods.includes(resource.method)) &&
+    (!filters.sources.length || filters.sources.includes(sourceGroup(resource.source)));
+}
+
+export function CatalogFilters({ resources, value, onChange }: {
+  resources: readonly CatalogResource[];
+  value: CatalogFilterState;
+  onChange: (value: CatalogFilterState) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState({ above: false, height: 560 });
+  const id = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const focusFirst = useRef(false);
+  const count = value.categories.length + value.methods.length + value.sources.length;
+  const groups = [
+    { key: "categories", title: "Category", options: [...new Set(resources.flatMap(resource => resource.tags.length ? resource.tags : ["other"]))].map(key => ({ key, label: categoryLabels[key] ?? key })) },
+    { key: "methods", title: "Request method", options: ["GET", "POST"].map(key => ({ key, label: key })) },
+    { key: "sources", title: "Source", options: [...new Set(resources.map(resource => sourceGroup(resource.source)))].map(key => ({ key, label: sourceLabels[key] })) },
+  ] as const;
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    function position() {
+      const rect = trigger.current?.getBoundingClientRect();
+      if (!rect) return;
+      const headerBottom = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+      const below = window.innerHeight - rect.bottom - 24;
+      const above = rect.top - Math.max(16, headerBottom) - 20;
+      const showAbove = below < 240 && above > below;
+      const height = Math.max(100, Math.min(560, showAbove ? above : below));
+      setPlacement(previous => previous.above === showAbove && previous.height === height ? previous : { above: showAbove, height });
+    }
+    position();
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    return () => { window.removeEventListener("resize", position); window.removeEventListener("scroll", position, true); };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (focusFirst.current) { root.current?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus(); focusFirst.current = false; }
+    function outside(event: PointerEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault(); setOpen(false); trigger.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
+  }, [open]);
+
+  function toggle(group: keyof CatalogFilterState, option: string) {
+    onChange({ ...value, [group]: value[group].includes(option) ? value[group].filter(item => item !== option) : [...value[group], option] });
+  }
+
+  return <div className="catalog-filters" ref={root} onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
+  }}>
+    <button ref={trigger} className="catalog-filter-trigger" type="button" aria-expanded={open} aria-controls={`${id}-filters`} onClick={() => setOpen(current => !current)} onKeyDown={event => {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        if (open) root.current?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus();
+        else { focusFirst.current = true; setOpen(true); }
+      }
+    }}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21M8 3V9M16 9V15M10 15V21" /></svg>
+      <span>Filters</span>{count > 0 && <span className="catalog-filter-count" aria-label={`${count} active filters`}>{count}</span>}
+      <Icon name="chevron-down" size={20} className="catalog-filter-chevron" />
+    </button>
+    {open && <div id={`${id}-filters`} className="catalog-filter-popup" role="region" aria-label="Filter APIs" data-placement={placement.above ? "above" : "below"} style={{ maxHeight: placement.height }} data-lenis-prevent>
+      <div className="catalog-filter-heading"><span>Filter APIs</span><button type="button" onClick={() => onChange(emptyCatalogFilters)} disabled={!count}>Clear all</button></div>
+      {groups.map(group => <fieldset key={group.key}><legend>{group.title}</legend>
+        {group.options.map(option => <label className="catalog-filter-option" key={option.key}>
+          <input type="checkbox" checked={value[group.key].includes(option.key)} onChange={() => toggle(group.key, option.key)} />
+          <span>{option.label}</span>
+        </label>)}
+      </fieldset>)}
+    </div>}
+  </div>;
+}

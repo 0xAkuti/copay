@@ -1,30 +1,45 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { TransitionLink } from "@/components/motion/TransitionLink";
 import { Icon } from "@/components/icons/Icon";
 import { UseCaseArt } from "./UseCaseArt";
 import "@/styles/try-examples.css";
 
 const examples = [
+  { href: "/use-cases", label: "All use cases", caption: "Explore the walkthroughs.", art: null },
   { href: "/use-cases#risk-pool", label: "Pool a risk report", caption: "Two agents. One shared purchase.", art: "research" },
   { href: "/use-cases#spot-price", label: "Share a BTC quote", caption: "Buy once. Let the next agent join.", art: "market" },
   { href: "/use-cases#paid-feed", label: "Reuse an x402 feed", caption: "One paid response, shared again.", art: "cloud" },
 ] as const;
 
 type Props = {
-  variant?: "primary" | "secondary";
-  className?: string;
-  placement?: "above" | "below";
+  layout?: "desktop" | "mobile";
   onSelect?: () => void;
 };
 
-export function TryExamples({ variant = "secondary", className = "", placement = "below", onSelect }: Props) {
+export function UseCasesMenu({ layout = "desktop", onSelect }: Props) {
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
   const id = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const linkRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const pendingFocus = useRef<number | null>(null);
+  const hoverClose = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clickPointer = useRef<string | null>(null);
   const [open, setOpen] = useState(false);
+
+  function cancelHoverClose() {
+    if (hoverClose.current !== null) clearTimeout(hoverClose.current);
+    hoverClose.current = null;
+  }
+
+  useEffect(() => {
+    cancelHoverClose();
+    setOpen(false);
+  }, [pathname, search, hash]);
+  useEffect(() => cancelHoverClose, []);
 
   useEffect(() => {
     if (!open) return;
@@ -35,8 +50,19 @@ export function TryExamples({ variant = "secondary", className = "", placement =
     function closeOutside(event: PointerEvent) {
       if (event.target instanceof Node && !rootRef.current?.contains(event.target)) setOpen(false);
     }
+    function escapeHover(event: globalThis.KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      cancelHoverClose();
+      setOpen(false);
+      if (rootRef.current?.contains(document.activeElement)) triggerRef.current?.focus({ preventScroll: true });
+    }
     document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", escapeHover);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", escapeHover);
+    };
   }, [open]);
 
   function focusLink(index: number) {
@@ -48,8 +74,9 @@ export function TryExamples({ variant = "secondary", className = "", placement =
   }
 
   function closeWithFocus() {
+    cancelHoverClose();
     setOpen(false);
-    triggerRef.current?.focus();
+    triggerRef.current?.focus({ preventScroll: true });
   }
 
   function handleTriggerKey(event: KeyboardEvent<HTMLButtonElement>) {
@@ -73,17 +100,46 @@ export function TryExamples({ variant = "secondary", className = "", placement =
   function selectExample(event: MouseEvent<HTMLAnchorElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (event.currentTarget.target && event.currentTarget.target !== "_self") return;
-    const dialog = event.currentTarget.closest("dialog");
+    const destination = new URL(event.currentTarget.href, window.location.href);
     setOpen(false);
-    dialog?.close();
     onSelect?.();
+    // Router navigation also updates the selected example when only the hash changes.
+    if (destination.pathname === pathname && destination.search === search) {
+      event.preventDefault();
+      navigate(destination.pathname + destination.search + destination.hash);
+      requestAnimationFrame(() => {
+        const target = destination.hash
+          ? document.getElementById(destination.hash.slice(1))
+          : document.querySelector<HTMLElement>("main");
+        if (!target) return;
+        if (!target.hasAttribute("tabindex") && target.tagName !== "BUTTON") target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        if (destination.hash) target.scrollIntoView({ block: "start" });
+        else window.scrollTo({ top: 0, behavior: "instant" });
+      });
+    }
   }
 
   return (
     <div
-      className={`try-examples ${className}`}
+      className="try-examples"
       ref={rootRef}
-      data-placement={placement}
+      data-layout={layout}
+      data-open={open || undefined}
+      onPointerEnter={(event) => {
+        if (layout !== "desktop" || event.pointerType !== "mouse") return;
+        cancelHoverClose();
+        setOpen(true);
+      }}
+      onPointerLeave={(event) => {
+        if (layout !== "desktop" || event.pointerType !== "mouse") return;
+        cancelHoverClose();
+        hoverClose.current = setTimeout(() => {
+          if (!rootRef.current?.contains(document.activeElement)) setOpen(false);
+          hoverClose.current = null;
+        }, 150);
+      }}
+      onFocusCapture={cancelHoverClose}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
       }}
@@ -98,16 +154,22 @@ export function TryExamples({ variant = "secondary", className = "", placement =
       <button
         type="button"
         ref={triggerRef}
-        className={`btn btn-${variant} type-ui try-examples-trigger`}
+        className={`try-examples-trigger ${layout === "mobile" ? "type-display-m" : "type-ui"}`}
+        data-current={pathname === "/use-cases" || undefined}
         aria-expanded={open}
         aria-controls={`${id}-navigation`}
-        onClick={() => setOpen((value) => !value)}
+        onPointerDown={(event) => { clickPointer.current = event.pointerType; }}
+        onClick={(event) => {
+          // A mouse click after hover should keep the menu open; touch and keyboard toggle it.
+          if (layout === "desktop" && event.detail > 0 && clickPointer.current === "mouse") setOpen(true);
+          else setOpen((value) => !value);
+        }}
         onKeyDown={handleTriggerKey}
       >
-        Try Examples
+        Use cases
         <Icon name="chevron-down" size={20} className="try-examples-chevron" />
       </button>
-      <nav className="try-examples-popup" id={`${id}-navigation`} aria-label="Try an example" hidden={!open}>
+      <nav className="try-examples-popup" id={`${id}-navigation`} aria-label="Use cases" hidden={!open}>
         <ul>
           {examples.map((example, index) => (
             <li key={example.href}>
@@ -116,10 +178,12 @@ export function TryExamples({ variant = "secondary", className = "", placement =
                 ref={(element) => { linkRefs.current[index] = element; }}
                 aria-labelledby={`${id}-title-${index}`}
                 aria-describedby={`${id}-caption-${index}`}
+                aria-current={`${pathname}${hash}` === example.href ? "page" : undefined}
+                data-overview={example.art === null || undefined}
                 onClick={selectExample}
                 onKeyDown={(event) => handleLinkKey(event, index)}
               >
-                <UseCaseArt kind={example.art} />
+                {example.art ? <UseCaseArt kind={example.art} /> : <span className="try-examples-overview-icon"><Icon name="arrow-right" size={20} /></span>}
                 <span>
                   <span id={`${id}-title-${index}`} className="try-examples-title">{example.label}</span>
                   <span id={`${id}-caption-${index}`} className="try-examples-caption">{example.caption}</span>

@@ -14,10 +14,12 @@ export function Footer() {
           <h2 className="type-small mb-4 text-ink-faint">Explore</h2>
           <ul className="type-ui grid gap-3">
             <li>
-              <Link href="/" className="link-draw">
+              <Link href="/welcome" className="link-draw">
                 Home
               </Link>
             </li>
+            <li><a href="https://copay.akuti.xyz/" className="link-draw">For Agents</a></li>
+            <li><Link href="/catalog" className="link-draw">Catalog API</Link></li>
             {nav.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className="link-draw">

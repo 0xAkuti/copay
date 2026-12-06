@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -18,13 +18,18 @@ import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { Footer } from "@/components/sections/Footer";
 import { Header } from "@/components/sections/Header";
 import { HeroVideo } from "@/components/sections/home/HeroVideo";
-import { TryExamples } from "@/components/product/TryExamples";
+import { ButtonLink } from "@/components/ui/Button";
 import { routeNames } from "@/content/routes";
-import { preloader, site } from "@/content/site";
+import { site } from "@/content/site";
 import { revealReady } from "@/lib/motion/scroll-state";
 
+const Presentation = lazy(() => import("@/components/presentation/Presentation"));
+const CatalogPage = lazy(() => import("@/app/catalog/page"));
+
 const descriptions: Record<string, string> = {
-  "/": site.description,
+  "/catalog": "Browse CoPay’s live API catalog, get quotes, connect your agent and explore gateway activity.",
+  "/catalog/activity": "Explore CoPay’s live gateway activity, revenue, costs, savings and recent transactions.",
+  "/welcome": site.description,
   "/how-it-works":
     "Follow a request through matching, pooling, acquisition, and eligible response reuse.",
   "/economics":
@@ -40,9 +45,9 @@ function DocumentTitle() {
   useEffect(() => {
     const page = routeNames()[pathname];
     document.title =
-      pathname === "/"
-        ? `${site.name} — Data carpooling for AI agents`
-        : `${page ?? "Page not found"} | ${site.name}`;
+      pathname === "/welcome"
+        ? `${site.name} / Data carpooling for AI agents`
+        : `${page ?? "Page not found"} / ${site.name}`;
     document
       .querySelector('meta[name="description"]')
       ?.setAttribute("content", descriptions[pathname] ?? site.description);
@@ -57,7 +62,7 @@ function RouteAnchor() {
     if (!hash) return;
     let alive = true;
     let frame = 0;
-    document.fonts.ready.then(revealReady).then(() => {
+    revealReady().then(() => {
       if (!alive) return;
       frame = requestAnimationFrame(() => {
         if (!alive) return;
@@ -79,6 +84,7 @@ function RouteAnchor() {
 }
 
 export function App() {
+  const [presentationOpen, setPresentationOpen] = useState(false);
   return (
     <BrowserRouter>
       <DocumentTitle />
@@ -89,32 +95,32 @@ export function App() {
       >
         Skip to content
       </a>
-      <PageTransitionProvider
-        names={routeNames()}
-        brand={site.name}
-        preloaderLabel={preloader.label}
-      >
+      <PageTransitionProvider names={routeNames()}>
         <Header
+          onPresentation={() => setPresentationOpen(true)}
           bookCall={
             <div className="flex items-center gap-3">
-              <TryExamples />
+              <ButtonLink href="/catalog" variant="secondary">Catalog API</ButtonLink>
               <HeroVideo placement="nav" />
             </div>
           }
           bookCallMenu={
             <div className="grid gap-3">
-              <TryExamples placement="above" className="w-full" />
+              <ButtonLink href="/catalog" variant="secondary" className="w-full">Catalog API</ButtonLink>
               <HeroVideo placement="nav" />
             </div>
           }
         />
         <main id="main" className="flex-1">
           <Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<Navigate to="/welcome" replace />} />
+            <Route path="/welcome" element={<HomePage />} />
             <Route path="/how-it-works" element={<HowItWorksPage />} />
             <Route path="/economics" element={<EconomicsPage />} />
             <Route path="/use-cases" element={<UseCasesPage />} />
             <Route path="/faq" element={<FaqPage />} />
+            <Route path="/catalog" element={<Suspense fallback={<p className="container-page py-12" role="status">Loading the API catalog…</p>}><CatalogPage /></Suspense>} />
+            <Route path="/catalog/activity" element={<Suspense fallback={<p className="container-page py-12" role="status">Loading gateway activity…</p>}><CatalogPage /></Suspense>} />
             <Route
               path="/services"
               element={<Navigate to="/how-it-works" replace />}
@@ -129,6 +135,11 @@ export function App() {
         </main>
         <Footer />
       </PageTransitionProvider>
+      {presentationOpen && (
+        <Suspense fallback={null}>
+          <Presentation onClose={() => setPresentationOpen(false)} />
+        </Suspense>
+      )}
       <SmoothScroll />
       <RevealController />
     </BrowserRouter>

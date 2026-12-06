@@ -15,7 +15,7 @@ export default function NotFoundPage() {
                     Page not found
                 </Heading>
                 <p className="type-body col-span-full">
-                    <TransitionLink href="/" className="link-text">
+                    <TransitionLink href="/welcome" className="link-text">
                         Back home
                     </TransitionLink>
                 </p>

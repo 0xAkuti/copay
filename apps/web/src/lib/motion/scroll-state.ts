@@ -30,11 +30,3 @@ export function releaseReveals() {
   gate = null;
   openGate = null;
 }
-
-// The preloader covers the first paint: hold every reveal from the moment this module
-// loads (before any component effect runs) until the panel starts to open.
-if (
-  typeof document !== "undefined" &&
-  document.documentElement.getAttribute("data-preloader") === "on"
-)
-  holdReveals();

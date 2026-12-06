@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:vercel": "npm run build && node scripts/prepare-vercel.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:files": "node scripts/check-file-sizes.mjs",

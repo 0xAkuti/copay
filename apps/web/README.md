@@ -4,6 +4,37 @@ CoPay’s public entry point combines landing pages for marketing and onboarding
 
 The experience leads into CoPay’s agent tools: start with the stories and economics, then connect an agent through [copay-mcp](https://www.npmjs.com/package/copay-mcp), the [SDK or the gateway API](../../README.md#use-it-agents). Home, How it works, Economics, Use cases and FAQ help users get familiar with the product before integrating it into their own workflows.
 
+The first screen offers two paths: **For Agents** opens [the CoPay gateway](https://copay.akuti.xyz/), and **For Humans** opens the welcome experience at `/welcome`. A **For Agents** link stays available in the welcome navigation, footer and presentation.
+
+## Agent discovery
+
+The entry page is readable without JavaScript. Each card is a single link that opens in the same tab. Its HTML head links to `/llms.txt`, the gateway's `SKILL.md`, JSON endpoint directory, OpenAPI description and agent registration. The local `public/llms.txt` explains how to connect to the hosted MCP endpoint at `https://copay.akuti.xyz/mcp` using Streamable HTTP, and points to the current integration documentation.
+
+The Vercel build also publishes these discovery links in the HTTP `Link` header. Requests to `/SKILL.md`, `/openapi.json` and `/.well-known/agent-registration.json` redirect to the gateway's current documents. The gateway remains the source for API behavior, tools and prices.
+
+Discovery uses registered HTML/HTTP link relations and the [llms.txt convention](https://llmstxt.org/). Clients can follow these links; automatic recognition depends on the agent client. There is no special MCP HTML meta tag required to connect.
+
+## Presentation
+
+Choose **Presentation** in the site navigation to open a browser-filling, 10-slide pitch covering the idea, pooling, request routing, economics, rebates, payment rails and agent integration.
+
+Move between slides with **Previous / Next** or the **left / right arrow keys**, or use the slide selector to jump ahead. Press **Esc** or **Close** to return to the site.
+
+The economics slide lets you compare costs for different group sizes. Near the end, the agent walkthrough offers all three examples: a pooled risk report, a shared BTC quote and a reused x402 feed. Switch examples, play or pause the story, step through its chapters and adjust playback speed.
+
+## Live API catalog
+
+**Catalog API** opens `/catalog`. **Use cases** now contains the overview and three example walkthroughs in a dropdown.
+
+- **Browse APIs** loads the current gateway catalog, with search, category filters, prices, freshness limits and example requests. GET APIs support free quote previews with adjustable freshness, wait time and spending cap. POST APIs show their published buy-now price and JSON request body.
+- **Use with AI** provides copyable agent prompts, the hosted MCP configuration, and links to the skill and local MCP package.
+- **Activity** shows revenue, operating costs, profit after liabilities, savings, purchases and recent ledger records from `/v1/stats`. It refreshes every 30 seconds while visible. Transaction links use the receipts returned by the gateway.
+- **Add your x402** previews compatibility using `POST /v1/upstreams` with `dryRun: true`. A separate **Add to live catalog** action publishes the endpoint. The gateway checks payment compatibility and returns rejection reasons. Both actions make an unpaid probe; previews count toward the gateway's submission quota. Use public examples without private data or API keys.
+
+The browser calls `/api/gateway/v1/catalog`, `/stats`, `/quote/{id}` and `/upstreams` on the welcome site's origin. Vite proxies these during development/preview; the Vercel build rewrites the supported paths and methods to `https://copay.akuti.xyz`. No wallet keys are needed for this connection. Other static hosts need equivalent gateway rewrites before the page can load live data.
+
+The catalog has loading, empty, retry and stale-data states, with no sample-data fallback. Published catalog/stat amounts are decimal USD; quote amounts are integer micro-USD. Quotes do not make payments. The current quote endpoint cannot evaluate POST request bodies, so POST listings use the catalog price rather than a body-specific reuse quote.
+
 ## Local development
 
 Use **Node.js 22.12 or newer** and npm. Run the following from the repository root, not from `apps/web`:
@@ -47,6 +78,9 @@ Paths below are relative to `apps/web`.
 
 | Path | Purpose |
 | --- | --- |
+| `index.html` / `src/main.tsx` | Immediate Agents / Humans entry, sharing metadata and app loading state |
+| `public/llms.txt` / `scripts/prepare-vercel.mjs` | Agent documentation index, discovery headers and gateway redirects |
+| `src/app/catalog/` / `src/components/catalog/` / `src/lib/gateway.ts` | Live catalog, quotes, submissions, AI setup and activity |
 | `src/content/home.ts` | Homepage headline and sharing copy |
 | `src/content/site.ts` | Navigation and page-specific calls to action |
 | `src/content/agent-demo.ts` / `src/content/use-cases.ts` | Walkthrough frames and scenario descriptions |
@@ -66,21 +100,42 @@ See `../../docs/security-intake.md` for the backend review and unresolved findin
 
 ## Pages and design
 
-- `/`: welcome page, matching-request comparison, sharing benefits, reuse flow and sample video.
+- `/`: two-block entry to the agent gateway and human welcome experience.
+- `/welcome`: welcome page, matching-request comparison, sharing benefits, reuse flow and sample video.
 - `/how-it-works`: a visual request-routing map, cross-network payment flow, and the implemented Hedera/Tachi integrations.
 - `/economics`: interactive equal-split calculator, rebate examples and the conditions that affect sharing.
 - `/use-cases`: a pooled risk report, BTC spot-price reuse and a paid x402 feed, with playback and fullscreen scenario switching.
 - `/faq`: accessible expandable answers.
+- `/catalog`: live APIs, agent setup and x402 endpoint submission.
+- `/catalog/activity`: gateway activity and recent transactions. Existing `/catalog?view=activity` links redirect here.
 
 The shared-path logo, Archivo/Newsreader typography, monochrome tokens, halftone artwork, page transitions and sticky header come from the current Vite site. Global CSS is split by purpose in `src/styles`. Unused agency pages/content and old tooling are omitted. The skip link stays above the sticky header when focused.
 
 The browser loads Google Fonts and the sample video URL in `src/content/home.ts`. Replace the sample there when the actual demo is available. The calculator uses the gateway’s default fee, floor and rounding through the shared core pricing modules.
 
+The entry screen is complete HTML and works without loading React. Human-facing routes show a small CoPay loading state while their code arrives, then display content without a timed intro or waiting for fonts. The halftone illustration is a separate cached SVG asset.
+
 ## Hosting boundary
 
 `npm run build:web` produces `apps/web/dist`. Serve that directory as a static site and rewrite non-asset navigation requests to `/index.html` so direct links to the explanatory pages work. Keep missing assets as 404s.
 
-The gateway keeps its existing JSON descriptor at `/`, API routes, and `/dashboard`. Do not point the gateway's descriptor URL at this HTML app: existing agents depend on its JSON response. Deploy the frontend on a separate origin, or design explicit HTML/JSON routing when backend integration is requested. No hosting or deployment configuration is changed here.
+The gateway keeps its existing JSON descriptor at `/`, API routes, and `/dashboard`. Do not point the gateway's descriptor URL at this HTML app: existing agents depend on its JSON response. Deploy the frontend on a separate origin, or design explicit HTML/JSON routing when backend integration is requested.
+
+### Vercel
+
+The welcome site is hosted at [copay-agents.vercel.app](https://copay-agents.vercel.app), with [northfold-omega.vercel.app](https://northfold-omega.vercel.app) serving the same deployment. Deploy from this app, not the original template directory. Build the current source and prepare Vercel's static output from the repository root:
+
+```sh
+npm --prefix apps/web run build:vercel
+```
+
+Then, with Vercel authenticated and this directory linked to the existing project:
+
+```sh
+vercel deploy --cwd apps/web --prebuilt --prod
+```
+
+Use `vercel link --cwd apps/web --project northfold --scope vmarinchenkos-projects` for the initial local link. The `.vercel/` directory is ignored by Git. This deployment uploads the built frontend, supports direct page links, and keeps missing assets as 404s. Git pushes alone do not publish this CLI deployment.
 
 ## Migration baseline verification — 2026-12-05
 
