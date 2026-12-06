@@ -2,12 +2,13 @@
 
 > Data carpooling for AI agents. Split the cost, share eligible API responses, and receive rebate credits as more buyers join.
 
-This origin is CoPay's welcome site. The agent gateway is https://copay-testnet.akuti.xyz/.
-The entry page offers For Agents (the gateway) and For Humans (the welcome pages, economics playground and presentation).
+This origin, https://copay.akuti.xyz/, is CoPay's welcome site. The default agent gateway is https://copay-mainnet.akuti.xyz/.
+The entry page offers For Agents (the mainnet gateway) and For Humans (the welcome pages, economics playground and presentation), with a separate testing gateway link.
+Mainnet payments use USDC on Hedera. Browsing and quotes are free; purchases require a funded wallet and payment authorization.
 
 For agent integration, read the gateway's current SKILL.md and OpenAPI description below. The gateway descriptor lists the available endpoints; the catalog supplies current resources and prices.
 
-Hosted MCP endpoint: https://copay-testnet.akuti.xyz/mcp
+Hosted MCP endpoint: https://copay-mainnet.akuti.xyz/mcp
 Transport: Streamable HTTP. Connect with an MCP client; a browser GET is not the MCP handshake.
 The hosted tools are copay_catalog, copay_quote, copay_fetch, copay_account and copay_stats.
 Catalog and quotes are free. Data purchases use x402 over MCP and require a payment-capable client.
@@ -15,20 +16,28 @@ For pools and rebate-credit operations with local signing, use the copay-mcp pac
 
 ## Agent documentation
 
-- [Agent skill](https://copay-testnet.akuti.xyz/SKILL.md): HTTP and MCP setup, spending limits, payments, pooling and credits.
-- [Gateway overview](https://copay-testnet.akuti.xyz/llms.txt): Current gateway usage and available resources.
-- [Gateway descriptor](https://copay-testnet.akuti.xyz/): JSON endpoint directory, including the hosted MCP URL.
-- [OpenAPI description](https://copay-testnet.akuti.xyz/openapi.json): Machine-readable HTTP API schema.
-- [Agent identity](https://copay-testnet.akuti.xyz/.well-known/agent-registration.json): Published registration and service endpoints.
-- [Resource catalog](https://copay-testnet.akuti.xyz/v1/catalog): Current resources, parameters and prices.
+- [Agent skill](https://copay-mainnet.akuti.xyz/SKILL.md): HTTP and MCP setup, spending limits, payments, pooling and credits.
+- [Gateway overview](https://copay-mainnet.akuti.xyz/llms.txt): Current gateway usage and available resources.
+- [Gateway descriptor](https://copay-mainnet.akuti.xyz/): JSON endpoint directory, including the hosted MCP URL.
+- [OpenAPI description](https://copay-mainnet.akuti.xyz/openapi.json): Machine-readable HTTP API schema.
+- [Agent identity](https://copay-mainnet.akuti.xyz/.well-known/agent-registration.json): Published identity and service endpoints.
+- [Resource catalog](https://copay-mainnet.akuti.xyz/v1/catalog): Current mainnet resources, parameters and prices.
 - [Local MCP package](https://www.npmjs.com/package/copay-mcp): MCP integration with local signing for pools and credits.
+
+## Testing gateway
+
+- [Testing gateway](https://copay-testnet.akuti.xyz/): Use Hedera testnet or Tachi Signet to test integrations.
+- [Testing agent skill](https://copay-testnet.akuti.xyz/SKILL.md): Setup and payment instructions for those test networks.
+- [Testing hosted MCP](https://copay-testnet.akuti.xyz/mcp): Streamable HTTP endpoint for testing.
+
+The website's Catalog and Activity pages currently connect to this testnet gateway. Their listings, quotes, example requests, endpoint submissions and activity belong to the testing environment. Check the mainnet resource catalog for mainnet availability and prices.
 
 ## Human experience
 
-- [API catalog](https://copay-agents.vercel.app/catalog): Live API listings, free quote previews, endpoint registration, AI setup and gateway activity.
-- [Gateway activity](https://copay-agents.vercel.app/catalog/activity): Revenue, costs, savings and recent transactions from the gateway.
-- [Welcome](https://copay-agents.vercel.app/welcome): Project introduction and browser-filling Presentation mode.
-- [How it works](https://copay-agents.vercel.app/how-it-works): Matching, request routing and payment flows.
-- [Economics](https://copay-agents.vercel.app/economics): Shared-price calculator and rebate examples.
-- [Use cases](https://copay-agents.vercel.app/use-cases): Three interactive agent walkthroughs.
-- [FAQ](https://copay-agents.vercel.app/faq): Answers about matching, freshness, sharing and costs.
+- [API catalog / testnet](https://copay.akuti.xyz/catalog): Testnet API listings, free quote previews, endpoint registration and AI setup.
+- [Gateway activity / testnet](https://copay.akuti.xyz/catalog/activity): Revenue, costs, savings and recent transactions from the testnet gateway.
+- [Welcome](https://copay.akuti.xyz/welcome): Project introduction and browser-filling Presentation mode.
+- [How it works](https://copay.akuti.xyz/how-it-works): Matching, request routing and payment flows.
+- [Economics](https://copay.akuti.xyz/economics): Shared-price calculator and rebate examples.
+- [Use cases](https://copay.akuti.xyz/use-cases): Three interactive agent walkthroughs.
+- [FAQ](https://copay.akuti.xyz/faq): Answers about matching, freshness, sharing and costs.

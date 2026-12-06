@@ -56,7 +56,7 @@ export function Header({
 
         <nav aria-label="Main" className="hidden items-center gap-4 lg:flex xl:gap-6">
           <ul className="type-ui flex items-center gap-4 whitespace-nowrap xl:gap-6">
-            <li><a href="https://copay-testnet.akuti.xyz/" className="link-draw">For Agents</a></li>
+            <li><a href="https://copay-mainnet.akuti.xyz/" className="link-draw" title="Mainnet gateway / Hedera USDC">For Agents</a></li>
             {headerNav.map((item) => (
               <li key={item.label}>
                 {item.href === "/use-cases" ? <UseCasesMenu /> : item.href ? <Link
@@ -109,7 +109,7 @@ export function Header({
           <nav aria-label="Main" className="shrink-0 border-t border-line">
             <ul>
               <li className="border-b border-line">
-                <a href="https://copay-testnet.akuti.xyz/" className="type-display-m flex min-h-20 items-center">For Agents <Icon name="external" className="ml-3" /></a>
+                <a href="https://copay-mainnet.akuti.xyz/" className="type-display-m flex min-h-20 items-center" title="Mainnet gateway / Hedera USDC">For Agents <Icon name="external" className="ml-3" /></a>
               </li>
               {headerNav.map((item) => (
                 <li key={item.label} className="border-b border-line">

@@ -3,13 +3,15 @@ import { fileURLToPath } from "node:url";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const output = fileURLToPath(new URL("../.vercel/output/", import.meta.url));
-const gateway = "https://copay-testnet.akuti.xyz";
+const agentGateway = "https://copay-mainnet.akuti.xyz";
+const catalogGateway = "https://copay-testnet.akuti.xyz";
 const discoveryLinks = [
   '</llms.txt>; rel="describedby"; type="text/plain"',
-  `<${gateway}/SKILL.md>; rel="describedby"; type="text/markdown"`,
-  `<${gateway}/>; rel="service"; type="application/json"`,
-  `<${gateway}/openapi.json>; rel="service-desc"; type="application/json"`,
-  `<${gateway}/.well-known/agent-registration.json>; rel="service-meta"; type="application/json"`,
+  `<${agentGateway}/SKILL.md>; rel="describedby"; type="text/markdown"`,
+  `<${agentGateway}/>; rel="service"; type="application/json"; title="CoPay / Mainnet agent gateway"`,
+  `<${agentGateway}/openapi.json>; rel="service-desc"; type="application/json"`,
+  `<${agentGateway}/.well-known/agent-registration.json>; rel="service-meta"; type="application/json"`,
+  `<${catalogGateway}/>; rel="service"; type="application/json"; title="CoPay / Testing gateway"`,
 ].join(", ");
 
 // Package only the public frontend build; preserve Vercel's project link.
@@ -23,12 +25,12 @@ await writeFile(`${output}/config.json`, `${JSON.stringify({
     { src: "^/(?:|welcome/?|how-it-works/?|economics/?|use-cases/?|faq/?|catalog(?:/activity)?/?|llms\\.txt)$", headers: { Link: discoveryLinks }, continue: true },
     { src: "^/llms\\.txt$", headers: { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" }, continue: true },
     // Keep conventional discovery URLs on this origin tied to the gateway's current docs.
-    { src: "^/SKILL\\.md$", status: 307, headers: { Location: `${gateway}/SKILL.md` } },
-    { src: "^/openapi\\.json$", status: 307, headers: { Location: `${gateway}/openapi.json` } },
-    { src: "^/\\.well-known/agent-registration\\.json$", status: 307, headers: { Location: `${gateway}/.well-known/agent-registration.json` } },
-    // Public gateway integration, restricted to the catalog's supported operations.
-    { src: "^/api/gateway/(v1/(?:catalog|stats|quote/[A-Za-z0-9_-]+))$", methods: ["GET"], dest: `${gateway}/$1`, headers: { "Cache-Control": "no-store" } },
-    { src: "^/api/gateway/v1/upstreams$", methods: ["POST"], dest: `${gateway}/v1/upstreams`, headers: { "Cache-Control": "no-store" } },
+    { src: "^/SKILL\\.md$", status: 307, headers: { Location: `${agentGateway}/SKILL.md` } },
+    { src: "^/openapi\\.json$", status: 307, headers: { Location: `${agentGateway}/openapi.json` } },
+    { src: "^/\\.well-known/agent-registration\\.json$", status: 307, headers: { Location: `${agentGateway}/.well-known/agent-registration.json` } },
+    // The website catalog and activity still use the testing gateway.
+    { src: "^/api/gateway/(v1/(?:catalog|stats|quote/[A-Za-z0-9_-]+))$", methods: ["GET"], dest: `${catalogGateway}/$1`, headers: { "Cache-Control": "no-store" } },
+    { src: "^/api/gateway/v1/upstreams$", methods: ["POST"], dest: `${catalogGateway}/v1/upstreams`, headers: { "Cache-Control": "no-store" } },
     { src: "^/api/.*$", status: 404 },
     { handle: "filesystem" },
     { src: "/(?:assets|images)(?:/.*)?", status: 404 },
