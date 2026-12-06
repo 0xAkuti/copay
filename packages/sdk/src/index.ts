@@ -7,7 +7,9 @@
  */
 import { x402HTTPClient, type x402Client } from "@x402/core/client";
 import type { PaymentRequired, PaymentRequirements } from "@x402/core/types";
-import type { Hex, LocalAccount } from "viem";
+import { createPublicClient, http, type Hex, type LocalAccount, type PublicClient } from "viem";
+import { mainnet, sepolia } from "viem/chains";
+import { PayeeVerifier, discoverCoPay, networkOfChain, type DiscoveredCoPay } from "@copay/ens";
 
 export interface FetchOptions {
   /** Oldest response you accept, in seconds (CoPay-Max-Age). */
@@ -81,6 +83,39 @@ export interface CoPayOptions {
   hederaKey?: string;
   defaults?: FetchOptions;
   fetch?: typeof fetch;
+  /**
+   * Who may be paid. With `CoPay.fromEns` this is the name's records: an x402 `payTo` must be the
+   * name's address on that network and pool approvals must go to its pool subname. Payments to
+   * anyone else are refused before anything is signed.
+   */
+  payees?: PayeeCheck;
+}
+
+export interface PayeeCheck {
+  /** The ENS name vouching for the payees. */
+  name: string;
+  payee(network: string, payTo: string): Promise<{ ok: boolean; expected?: string }>;
+  spender(network: string, spender: string): Promise<{ ok: boolean; expected: string[] }>;
+  /** ENSIP-31 networks in the name's preference order. */
+  preferredNetworks?: string[];
+}
+
+export interface FromEnsOptions extends Omit<CoPayOptions, "url" | "payees"> {
+  /** Ethereum client for ENS reads (or give `ensRpcUrl` / `ensChain`). */
+  ensClient?: PublicClient;
+  ensRpcUrl?: string;
+  ensChain?: "mainnet" | "sepolia";
+}
+
+export class PayeeRefused extends Error {
+  constructor(
+    message: string,
+    readonly network: string,
+    readonly payTo: string,
+    readonly expected?: string | string[],
+  ) {
+    super(message);
+  }
 }
 
 export class CoPayError extends Error {
@@ -97,6 +132,31 @@ export class CoPay {
   readonly url: string;
   private readonly http?: x402HTTPClient;
   private readonly f: typeof fetch;
+  /** What the ENS name published, when created with `fromEns`. */
+  ens?: DiscoveredCoPay;
+
+  /**
+   * Connect by ENS name only: the gateway URL comes from `agent-endpoint[x402]`, the rail order from
+   * ENSIP-31 `payment-preference`, and every payment is checked against the name's addr records.
+   */
+  static async fromEns(name: string, o: FromEnsOptions = {}): Promise<CoPay> {
+    const chain = o.ensChain === "sepolia" ? sepolia : mainnet;
+    const client = o.ensClient ?? (createPublicClient({ chain, transport: http(o.ensRpcUrl) }) as PublicClient);
+    const found = await discoverCoPay(client, name);
+    const v = new PayeeVerifier(client, found.name, found.poolName);
+    const copay = new CoPay({
+      ...o,
+      url: found.gatewayUrl,
+      payees: {
+        name: found.name,
+        payee: (network, payTo) => v.verifyPayee(network, payTo),
+        spender: (network, spender) => v.verifySpender(network, spender),
+        preferredNetworks: found.preferences.map((p) => networkOfChain(p.chainId)),
+      },
+    });
+    copay.ens = found;
+    return copay;
+  }
 
   constructor(private readonly o: CoPayOptions) {
     this.url = o.url.replace(/\/$/, "");
@@ -154,6 +214,13 @@ export class CoPay {
     const a = this.o.account;
     if (!a) throw new Error("onboarding needs an account");
     const info = await this.getJson<OnboardInfo>(`/v1/onboard/${encodeURIComponent(rail)}?address=${a.address}`);
+    if (this.o.payees) {
+      // An approval is a standing permission to pull funds: only ever to the name's pool contract.
+      const spender = info.kind === "hedera-allowance" ? info.spender : info.typedData.message.spender!;
+      const network = info.network ?? (info.kind === "hedera-allowance" ? hederaNetworkOf(rail) : `eip155:${String(info.typedData.domain.chainId)}`);
+      const v = await this.o.payees.spender(network, spender);
+      if (!v.ok) throw new PayeeRefused(`refusing to approve ${spender}: ${this.o.payees.name} lists ${v.expected.join(", ") || "no pool contract"} on ${network}`, network, spender, v.expected);
+    }
     let body: Record<string, unknown>;
     if (info.kind === "hedera-allowance") {
       if (BigInt(info.allowance) >= 100_000_000n) return { ok: true, txs: {} };
@@ -199,7 +266,9 @@ export class CoPay {
     let pr = await this.paymentRequired(res);
     const cap = o.maxPriceUsd === undefined ? undefined : toMicros(o.maxPriceUsd);
 
-    const pledgeReq = pr.accepts.find((a) => a.scheme === "copay-pledge");
+    let pledgeReq = pr.accepts.find((a) => a.scheme === "copay-pledge");
+    // Never pledge to a spender the name doesn't list.
+    if (pledgeReq && this.o.payees && !(await this.o.payees.spender(pledgeReq.network, pledgeReq.payTo)).ok) pledgeReq = undefined;
     if (pledgeReq && (o.maxWaitSeconds ?? 0) > 0 && this.o.account) {
       const exactMax = maxAmount(pr.accepts.filter((a) => a.scheme === "exact"));
       const header = await this.pledge(pledgeReq, cap ?? exactMax ?? BigInt(pledgeReq.amount), o.maxWaitSeconds!);
@@ -220,12 +289,32 @@ export class CoPay {
     }
 
     if (!this.http) throw new CoPayError("payment required but no x402 client configured", 402, pr);
-    const affordable = pr.accepts.filter((a) => a.scheme !== "copay-pledge" && (cap === undefined || BigInt(a.amount) <= cap));
+    let affordable = pr.accepts.filter((a) => a.scheme !== "copay-pledge" && (cap === undefined || BigInt(a.amount) <= cap));
     if (!affordable.length) {
       return { ok: false, status: 402, data: pr as T, summary: `no offer within max price $${o.maxPriceUsd}` };
     }
+    let verifiedBy: string | undefined;
+    if (this.o.payees) {
+      const payees = this.o.payees;
+      const checks = await Promise.all(affordable.map(async (a) => ({ a, v: await payees.payee(a.network, a.payTo) })));
+      const ok = checks.filter((c) => c.v.ok).map((c) => c.a);
+      if (!ok.length) {
+        const c = checks[0]!;
+        return {
+          ok: false,
+          status: 402,
+          data: pr as T,
+          summary: `refused to pay: ${c.a.payTo} on ${c.a.network} is not ${payees.name}'s address (${c.v.expected ?? "none published"})`,
+        };
+      }
+      // The name's ENSIP-31 order decides the rail unless you picked one.
+      const pref = payees.preferredNetworks ?? [];
+      affordable = o.rail ? ok : [...ok].sort((x, y) => rank(pref, x.network) - rank(pref, y.network));
+      verifiedBy = payees.name;
+    }
     const payload = await this.http.createPaymentPayload({ ...pr, accepts: affordable });
-    return this.finish<T>(await send(this.http.encodePaymentSignatureHeader(payload)));
+    const out = await this.finish<T>(await send(this.http.encodePaymentSignatureHeader(payload)));
+    return verifiedBy ? { ...out, summary: `${out.summary} · payee verified by ${verifiedBy}` } : out;
   }
 
   // ── internals ─────────────────────────────────────────────────────────────
@@ -297,9 +386,10 @@ export class CoPay {
   }
 }
 
-type OnboardInfo =
+type OnboardInfo = (
   | { kind?: undefined; allowance: string; typedData: { domain: Record<string, unknown>; types: Record<string, unknown>; message: Record<string, string> } }
-  | HederaAllowanceInfo;
+  | HederaAllowanceInfo
+) & { network?: string };
 
 interface HederaAllowanceInfo {
   kind: "hedera-allowance";
@@ -366,6 +456,13 @@ async function parse(res: Response): Promise<unknown> {
   }
   return text;
 }
+
+const rank = (pref: string[], network: string) => {
+  const i = pref.indexOf(network);
+  return i < 0 ? pref.length : i;
+};
+
+const hederaNetworkOf = (rail: string) => (rail.includes("testnet") ? "hedera:testnet" : "hedera:mainnet");
 
 function maxAmount(reqs: PaymentRequirements[]): bigint | undefined {
   return reqs.reduce<bigint | undefined>((m, r) => (m === undefined || BigInt(r.amount) > m ? BigInt(r.amount) : m), undefined);

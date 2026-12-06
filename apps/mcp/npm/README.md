@@ -49,7 +49,8 @@ one-time approval for pools, paying the gas. Then `copay_catalog` → `copay_quo
 
 | Variable | Meaning |
 |---|---|
-| `COPAY_URL` | Gateway URL (or `COPAY_ENS`: discover it from an ENS name's records; `MAINNET_RPC_URL` for resolution) |
+| `COPAY_ENS` | CoPay's ENS name (default `testnet.copayagent.eth`). The gateway URL, rail order and payees come from its records, and every payment and pool approval is checked against them before it is signed. `ENS_CHAIN` (`mainnet`/`sepolia`), `ENS_RPC_URL` |
+| `COPAY_URL` | Connect to a gateway URL instead (payees are then not checked against ENS) |
 | `COPAY_AGENT_KEY` | Agent EVM private key: identity, credits, pools, EVM (Tachi) payments |
 | `COPAY_HEDERA_ACCOUNT_ID` | Optional: Hedera account paying USDC (key = `COPAY_AGENT_KEY` unless `COPAY_HEDERA_KEY` is set; ECDSA) |
 | `COPAY_HEDERA_NETWORK` | `testnet` or `mainnet` (default: the gateway's) |

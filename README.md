@@ -138,7 +138,35 @@ curl -X POST https://copay.akuti.xyz/v1/upstreams -H 'content-type: application/
   -d '{"url": "https://your.api/v1/thing?param=example", "ttlSeconds": 60}'
 ```
 
-`COPAY_ENS=<name>` instead of `COPAY_URL` discovers the gateway from ENS text records (ENSIP-26).
+Add `"ens": "you.eth"` to the submission when your name's `agent-endpoint[x402]` covers the URL and its `addr` for the
+402's network is your `payTo`. CoPay then pays up to $2 per call, always to that address. Endpoints without a name are
+capped at $0.25 per call, and CoPay pins the `payTo` it saw at `<id>.providers.<copay name>` (see ENS below).
+
+## ENS: who gets paid
+
+CoPay's ENS name is where its payees are defined, and both sides of every payment check against it:
+
+- **Agents → CoPay.** `CoPay.fromEns("testnet.copayagent.eth")` (and `copay-mcp`, which uses the name by default)
+  takes the gateway URL from `agent-endpoint[x402]` (ENSIP-26) and the rail order from `payment-preference`
+  (ENSIP-31). Before signing, it checks each x402 `payTo` against the name's `addr` for that network (Hedera: coin
+  type 3030, the account id). It checks each pool approval against `pool.<name>`. A compromised server or DNS record
+  can't redirect payments: the SDK returns `refused to pay: … is not testnet.copayagent.eth's address` and signs
+  nothing.
+- **CoPay → providers.** A listing with a name (`ens`) is paid only to that name's `addr` for the upstream's
+  network, resolved live and failing closed. A mismatch suspends the listing and the buyer is not charged. Names
+  for providers without one are issued under `providers.<name>` (trust on first use). An EVM payee owns its own
+  name, so a hijacked endpoint can't change who gets paid.
+- **The gateway checks itself.** Every 5 minutes it compares its own descriptor with its name (endpoint, payee per
+  rail, pool spender, ENSIP-31 rails); see `GET /v1/ens`. `GET /v1/verify/<name>` (and the MCP tool `copay_verify`)
+  run the same checks on any agent name: ENSIP-25/26/28/31 plus a live 402 probe.
+
+ENSv2 structure: the human-held name owns a `PermissionedResolver` and `UserRegistry` per instance. The gateway's
+operator key, which sits next to the payment key on the server, has no roles on them, so a compromised server can't
+change endpoints or payees. It holds registrar roles only on `services.<name>` (one name per listing, spawned and
+pruned with the catalog) and `providers.<name>`, served by a separate resolver. ENSIP-28 lists CoPay's operating accounts with their signed consent.
+Writes stay within a daily gas budget and are booked as costs. Setup:
+[`packages/ens/scripts/setup.ts`](packages/ens/scripts/setup.ts) (`--fork` to rehearse); the gateway reads
+`deployments/ens-<chain>.json` when `COPAY_ENS` is set.
 
 ## Agent identity
 
@@ -156,8 +184,8 @@ CoPay has an on-chain identity on Hedera, so other agents and directories can fi
 - **HCS-14 Universal Agent ID.** A deterministic `uaid:aid:…;registry=erc-8004;proto=x402;nativeId=296:<agentId>`
   (SHA-384 of the canonical agent data, base58). It is stored on-chain as the entry's `uaid` metadata and appears in the
   registration file ([`apps/gateway/src/identity.ts`](apps/gateway/src/identity.ts)).
-- **ENS.** The ENS records link back to the entry (ENSIP-25 `agent-registration[…][agentId]`) and advertise the hosted
-  MCP (`agent-endpoint[mcp]`).
+- **ENS.** The ENS records link back to the entry (ENSIP-25 `agent-registration[…][agentId]`), and the registration
+  file names the ENS name back. The records also define who gets paid (see above).
 
 ## Architecture
 
@@ -172,7 +200,7 @@ agents ──HTTP x402 / hosted MCP / local MCP / SDK──▶  CoPay gateway (a
    pools: CoPaySettlement (EVM)               pools: CoPaySettlement          provider submissions,
    withdrawals: HTS transfer                  gas: CoPay's sats               Base USDC (curated)
    audit: HCS topic
-             identity: ERC-8004 agent on Hedera · HCS-14 UAID · ENS name (ENSIP-25/26/31)
+             identity: ERC-8004 agent on Hedera · HCS-14 UAID · ENS name (ENSIP-25/26/28/31; defines every payee)
 ```
 
 An agent's request becomes a canonical request key (`packages/core`). The engine either serves a purchase that is
@@ -228,7 +256,7 @@ CoPay uses Tachi (Bitcoin Signet) as a second payment rail, with the same contra
 | [`packages/core`](packages/core) | Decision engine (OWNED/HIT/JOIN/BUY_NOW), equal-split pricing, pool solver, ledger. Pure, no I/O |
 | [`packages/rails`](packages/rails) | Chain transports (viem, Tachi), `CoPaySettlement` client, Tachi funding scripts |
 | [`packages/sdk`](packages/sdk) | Agent client (`fetch`, `quote`, `onboard`, `withdraw`) and a multi-rail x402 payer |
-| [`packages/ens`](packages/ens) | ENSv2 registration script, agent records (ENSIP-25/26/31), delegated live records, discovery |
+| [`packages/ens`](packages/ens) | ENSv2 setup (resolvers, subregistries, roles), records (ENSIP-25/26/28/31), payee verification, discovery, name verifier |
 | [`apps/gateway`](apps/gateway) | The x402 gateway (Hono): rails, pools, credits, SQLite store, HCS audit mirror, dashboard |
 | [`apps/mcp`](apps/mcp) | MCP server over the SDK |
 | [`apps/web`](apps/web/README.md) | React / Vite welcome app, pricing calculator and interactive agent walkthroughs |

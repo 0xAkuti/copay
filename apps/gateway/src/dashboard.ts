@@ -45,6 +45,7 @@ td { padding: 6px 8px; border-bottom: 1px solid var(--grid); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .pill { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-secondary); }
 .good { color: var(--good); }
+[hidden] { display: none !important; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .empty { color: var(--text-secondary); font-size: 13px; padding: 8px; }
 </style>
@@ -65,6 +66,10 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   <div class="grid2">
     <section class="panel"><h2>Open pools</h2><div id="pools"></div></section>
     <section class="panel"><h2>Ledger</h2><div id="ledger"></div></section>
+  </div>
+  <div class="grid2" id="ens-row" hidden>
+    <section class="panel"><h2>ENS: who gets paid</h2><div id="ens-name" class="muted"></div><div id="ens-checks"></div></section>
+    <section class="panel"><h2>ENS names issued</h2><div id="ens-names"></div><div id="ens-gas" class="muted"></div></section>
   </div>
 </div>
 <script>
@@ -148,8 +153,37 @@ async function refresh() {
   if (s.audit) $("audit").replaceChildren(el("span", "audit trail: "), link("HCS " + s.audit.hcsTopic, s.audit.explorer));
   $("updated").textContent = "updated " + new Date().toLocaleTimeString();
 }
+const eth = (wei) => (Number(wei) / 1e18).toFixed(5) + " ETH";
+async function refreshEns() {
+  const r = await fetch("/v1/ens");
+  if (!r.ok) return;
+  const e = await r.json();
+  $("ens-row").hidden = false;
+  const sc = e.selfCheck;
+  $("ens-name").replaceChildren(
+    el("span", e.name + " on " + e.chain + " · "),
+    el("span", sc ? (sc.ok ? "records match this gateway" : "records disagree with this gateway") : "not checked yet", sc && sc.ok ? "good" : ""),
+  );
+  $("ens-checks").replaceChildren(table([
+    { label: "", value: (c) => c.ok ? "✓" : "✗" },
+    { label: "Check", value: (c) => c.check },
+    { label: "Detail", value: (c) => c.detail ?? "" },
+  ], sc ? sc.checks : []));
+  const rows = [
+    ...e.fleet.names.map((n) => ({ name: n.name, what: "listing " + n.resource + (n.goneSince ? " (gone)" : ""), tx: n.tx })),
+    ...e.providers.map((p) => ({ name: p.name, what: "payee " + short(p.payTo) + " on " + p.network, tx: p.tx })),
+  ];
+  $("ens-names").replaceChildren(table([
+    { label: "Name", mono: true, value: (n) => n.name },
+    { label: "For", value: (n) => n.what },
+    { label: "Tx", mono: true, value: (n) => n.tx ? link(short(n.tx), e.explorer + "/tx/" + n.tx) : "" },
+  ], rows));
+  $("ens-gas").textContent = "gas today " + eth(e.gas.spentTodayWei) + " of " + eth(e.gas.budgetWei);
+}
 refresh().catch(console.error);
 setInterval(() => refresh().catch(console.error), 3000);
+refreshEns().catch(console.error);
+setInterval(() => refreshEns().catch(console.error), 30000);
 </script>
 </body>
 </html>`;

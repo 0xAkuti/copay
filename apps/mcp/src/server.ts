@@ -29,13 +29,17 @@ const opts = (a: { maxAgeSeconds?: number; maxWaitSeconds?: number; maxPriceUsd?
   rail: a.rail,
 });
 
-/** MCP tools over a CoPay client: discover, quote, fetch (pay/pool), account, withdraw. */
-export function createCoPayMcp(copay: CoPay, info = { name: "copay", version: "0.1.0" }) {
+/** Checks an agent's ENS name (ENSIP-25/26/28/31 + live 402 probe), when ENS reads are configured. */
+export type VerifyName = (name: string) => Promise<{ ok: boolean; checks: Array<{ check: string; ok: boolean; detail?: string }> } & Record<string, unknown>>;
+
+/** MCP tools over a CoPay client: discover, quote, fetch (pay/pool), account, withdraw, verify a name. */
+export function createCoPayMcp(copay: CoPay, info = { name: "copay", version: "0.1.0" }, extra: { verify?: VerifyName } = {}) {
   const server = new McpServer(info, {
     instructions:
       "CoPay sells paid API data (prices, signals, DeFi snapshots, inference) to agents at a shared price. " +
       "Use copay_catalog to find a resource, then copay_fetch with how fresh the data must be (maxAgeSeconds) and how long you can wait (maxWaitSeconds). " +
-      "Reusing a recent response or waiting for a pool is much cheaper than buying alone; early buyers earn rebate credits that are spent automatically.",
+      "Reusing a recent response or waiting for a pool is much cheaper than buying alone; early buyers earn rebate credits that are spent automatically. " +
+      (copay.ens ? `Connected via ENS name ${copay.ens.name}: every payment is checked against that name's addresses before it is signed.` : "Connected by URL: payees are not checked against an ENS name."),
   });
 
   server.registerTool(
@@ -142,6 +146,25 @@ export function createCoPayMcp(copay: CoPay, info = { name: "copay", version: "0
       return text(`Withdrew $${w.paidUsd}: ${w.explorer}`, w as unknown as Record<string, unknown>);
     },
   );
+
+  if (extra.verify) {
+    const verify = extra.verify;
+    server.registerTool(
+      "copay_verify",
+      {
+        title: "Verify an agent's ENS name",
+        description:
+          "Before paying an agent or API, check its ENS name: what it says it does (ENSIP-26 agent-context / agent-endpoint), how and to whom it wants to be paid (ENSIP-31 + addr records), its registry links (ENSIP-25) and operated accounts (ENSIP-28 signed consent), and whether its live x402 endpoint asks to be paid to the name's address.",
+        inputSchema: { name: z.string().describe("ENS name, e.g. testnet.copayagent.eth") },
+        annotations: { readOnlyHint: true, openWorldHint: true },
+      },
+      async ({ name }) => {
+        const r = await verify(name);
+        const lines = r.checks.map((c) => `${c.ok ? "✓" : "✗"} ${c.check}${c.detail ? `: ${c.detail}` : ""}`);
+        return text(`${name}: ${r.ok ? "all checks pass" : "some checks fail"}\n${lines.join("\n")}`, r);
+      },
+    );
+  }
 
   return server;
 }

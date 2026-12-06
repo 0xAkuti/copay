@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@x402/core": "2.33.0",
-    "viem": "^2.58.10"
+    "viem": "^2.58.10",
+    "@copay/ens": "workspace:*"
   },
   "peerDependencies": {
     "@x402/evm": "2.33.0",

@@ -29,11 +29,11 @@ import type { PaymentRail, Rails } from "./payments.ts";
 import { dashboardHtml } from "./dashboard.ts";
 import type { Store } from "./store.ts";
 import { mountOnboarding, type OnboardingRail } from "./onboard.ts";
-import { mountSubmissions, type SubmissionOptions } from "./submit.ts";
+import { mountSubmissions, type SubmissionEns, type SubmissionOptions } from "./submit.ts";
 import { openapi, skillMd } from "./docs.ts";
 import { mountHostedMcp } from "./mcp.ts";
 import { ICON_SVG, agentRegistration, type RegistrationInput } from "./identity.ts";
-import { buildRequest, UpstreamError, UpstreamInputError, type Catalog, type Resource, type Upstream } from "./upstream.ts";
+import { buildRequest, PayeeMismatch, UpstreamError, UpstreamInputError, type Catalog, type Resource, type Upstream } from "./upstream.ts";
 
 export interface GatewayDeps {
   engine: CoPayEngine;
@@ -57,6 +57,8 @@ export interface GatewayDeps {
   maxWaitSeconds?: number;
   /** Most CoPay spends of its own money (upstreams + gas) in any 24 h, in micro-USD; past it, new purchases pause. */
   dailySpendCap?: bigint;
+  /** ENS agent (ens.ts): payee checks, self-check, fleet, name verification. */
+  ens?: SubmissionEns & { status(): Promise<unknown>; verify(name: string): Promise<{ ok: boolean }> };
   /** "Add your endpoint": providers submit x402 URLs at POST /v1/upstreams. */
   submissions?: SubmissionOptions;
   /** Agent identity (ERC-8004 registration file, HCS-14 UAID), served at /.well-known/agent-registration.json. */
@@ -240,6 +242,12 @@ export function createGateway(d: GatewayDeps) {
       d.catalog.reportSuccess(r.id);
       return { res, fetchedAt: now() };
     } catch (e) {
+      // A payee that no longer matches the provider's ENS name: stop buying from it at once.
+      if (e instanceof PayeeMismatch) {
+        d.catalog.suspend(r.id, 6 * 3_600_000);
+        log("payee_mismatch", { resource: r.id, ens: r.ens, expected: e.expected, got: e.got, error: e.message });
+        throw e;
+      }
       // Our side or the caller's input (4xx) says nothing about the upstream's health.
       const upstreamFault = !(e instanceof UpstreamInputError) && (!(e instanceof UpstreamError) || e.status >= 500 || e.status === 402);
       if (upstreamFault) d.catalog.reportFailure(r.id);
@@ -327,6 +335,7 @@ export function createGateway(d: GatewayDeps) {
         openapi: `${d.publicUrl}/openapi.json`,
         ...(d.hostedMcp !== false ? { mcp: `${d.publicUrl}/mcp` } : {}),
         agentRegistration: `${d.publicUrl}/.well-known/agent-registration.json`,
+        ...(d.ens ? { ens: `${d.publicUrl}/v1/ens`, verify: `${d.publicUrl}/v1/verify/{ens-name}` } : {}),
       },
       identity: d.identity?.erc8004?.length
         ? { erc8004: d.identity.erc8004.map((r) => ({ agentId: r.agentId, agentRegistry: r.agentRegistry, agentWallet: r.agentWallet })), uaid: d.identity.erc8004[0]!.uaid }
@@ -564,6 +573,7 @@ export function createGateway(d: GatewayDeps) {
         if (e instanceof BudgetExceeded) return json(c, 503, { error: "daily_budget_reached", reason: e.message, charged: false, retryAfterSeconds: 3600 });
         log("upstream_failed", { resource: r.id, error: (e as Error).message });
         // 503, not 502: Cloudflare replaces an origin's 502/504 body with its own HTML page, and agents need this JSON.
+        if (e instanceof PayeeMismatch) return json(c, 503, { error: "payee_mismatch", reason: e.message, ens: r.ens, charged: false });
         return json(c, 503, { error: "upstream_failed", reason: (e as Error).message, upstreamStatus: e instanceof UpstreamError ? e.status : undefined, charged: false });
       }
       const settled = await settleIfPaid(rail, pay);
@@ -890,7 +900,25 @@ export function createGateway(d: GatewayDeps) {
   app.get("/.well-known/agent-registration.json", (c) => c.json(registration(), 200, { "access-control-allow-origin": "*", "cache-control": "max-age=300" }));
   app.get("/icon.svg", (c) => c.body(ICON_SVG, 200, { "content-type": "image/svg+xml", "cache-control": "max-age=86400" }));
   if (d.hostedMcp !== false) mountHostedMcp(app, { catalog: d.catalog, publicUrl: d.publicUrl, name: "copay", log });
-  if (d.submissions) mountSubmissions(app, { catalog: d.catalog, store: d.store, publicUrl: d.publicUrl, policy: () => d.engine.policy, now, log }, d.submissions);
+  if (d.submissions) mountSubmissions(app, { catalog: d.catalog, store: d.store, publicUrl: d.publicUrl, policy: () => d.engine.policy, now, log, ens: d.ens }, d.submissions);
+
+  // ENS: what this instance's name says (and whether it matches), and a verifier for any agent name.
+  if (d.ens) {
+    const ens = d.ens;
+    app.get("/v1/ens", async (c) => json(c, 200, await ens.status()));
+    const verifies: number[] = [];
+    app.get("/v1/verify/:name", async (c) => {
+      const t = now();
+      while (verifies.length && verifies[0]! < t - 60_000) verifies.shift();
+      if (verifies.length >= 30) return json(c, 429, { error: "too_many_verifications", retryAfterSeconds: 60 });
+      verifies.push(t);
+      try {
+        return json(c, 200, await ens.verify(c.req.param("name")));
+      } catch (e) {
+        return json(c, 400, { error: "verify_failed", reason: (e as Error).message });
+      }
+    });
+  }
 
   return {
     app,

@@ -9,6 +9,13 @@ import { decodePaymentRequiredHeader } from "@x402/core/http";
 import type { Store } from "./store.ts";
 import { resourceFromListing, type BazaarItem, type Catalog, type Fetcher, type Resource, type UpstreamPayments } from "./upstream.ts";
 
+/** What submissions need from the ENS agent (see ens.ts). */
+export interface SubmissionEns {
+  readonly name: string;
+  verifyProvider(ens: string, url: string, network: string, payTo: string): Promise<{ ok: boolean; reason?: string }>;
+  nameProvider(r: Resource, payTo: string): Promise<string | undefined>;
+}
+
 export interface SubmissionOptions {
   /** Upstream payment terms CoPay can meet (networks + assets, USD cost cap). */
   pay: UpstreamPayments;
@@ -25,13 +32,15 @@ interface Body {
   example?: { query?: Record<string, string>; body?: unknown };
   ttlSeconds?: number;
   dryRun?: boolean;
+  /** The provider's own ENS name: it must publish this endpoint and the 402's payee (raises the cost cap). */
+  ens?: string;
 }
 
 const META_KEY = "submitted_upstreams";
 
 export function mountSubmissions(
   app: Hono,
-  d: { catalog: Catalog; store?: Store; publicUrl: string; policy: () => PricingPolicy; now: () => number; log: (m: string, e?: Record<string, unknown>) => void },
+  d: { catalog: Catalog; store?: Store; publicUrl: string; policy: () => PricingPolicy; now: () => number; log: (m: string, e?: Record<string, unknown>) => void; ens?: SubmissionEns },
   o: SubmissionOptions,
 ) {
   const saved = new Map<string, Resource>();
@@ -50,6 +59,7 @@ export function mountSubmissions(
     upstream: r.url,
     upstreamPriceUsd: formatUsd(r.cost),
     upstreamPaidIn: o.pay.label(r.upstreamNetwork, r.upstreamAsset),
+    payee: r.ens ? { ens: r.ens, by: r.payeeBy } : undefined,
     buyNowPriceUsd: formatUsd(quoteJoin(d.policy(), r.cost, 1).total),
     ttlSeconds: r.ttlMs / 1000,
     defaultMaxAgeSeconds: r.defaultMaxAgeMs / 1000,
@@ -74,7 +84,8 @@ export function mountSubmissions(
     const example = { query: b.example?.query ?? (url.search ? Object.fromEntries(url.searchParams) : undefined), body: b.example?.body };
     const bare = `${url.origin}${url.pathname}`;
     const existing = [...saved.values(), ...d.catalog.list()].find((r) => r.url === bare);
-    if (existing && !b.dryRun) return c.json({ listed: true, already: true, resource: describe(existing) });
+    if (existing && !b.dryRun && (!b.ens || existing.ens === b.ens)) return c.json({ listed: true, already: true, resource: describe(existing) });
+    if (b.ens && !d.ens) return c.json({ error: "ENS verification is not enabled on this gateway" }, 400);
 
     const hourAgo = d.now() - 3_600_000;
     while (recent.length && recent[0]! < hourAgo) recent.shift();
@@ -108,10 +119,14 @@ export function mountSubmissions(
     }
     if (!pr?.accepts?.length) return c.json({ listed: false, reason: "the 402 has no x402 payment requirements (PAYMENT-REQUIRED header or JSON body)" }, 422);
 
+    // The cost cap depends on who vouches for the payee: the provider's own ENS name gets the full cap,
+    // anything else the lower cap of automatic imports.
+    const verified = !!b.ens;
     const x = resourceFromListing(
       { resource: bare, description: pr.resource?.description?.trim() || b.description, accepts: pr.accepts, extensions: pr.extensions },
       {
         pay: o.pay,
+        maxCost: verified ? o.pay.maxCost : o.pay.autoMaxCost,
         source: "submitted",
         exclude: (u) => u.startsWith(d.publicUrl),
         method: method as "GET" | "POST",
@@ -120,14 +135,42 @@ export function mountSubmissions(
       },
     );
     if ("reason" in x) return c.json({ listed: false, reason: x.reason, accepts: pr.accepts }, 422);
+    const payTo = pr.accepts.find((a) => a.scheme === "exact" && a.network === x.resource.upstreamNetwork && a.asset.toLowerCase() === x.resource.upstreamAsset!.toLowerCase())?.payTo;
+    if (!payTo) return c.json({ listed: false, reason: "no payee in the chosen payment option" }, 422);
+    let ensName: string | undefined;
+    if (b.ens) {
+      let v: { ok: boolean; reason?: string };
+      try {
+        v = await d.ens!.verifyProvider(b.ens, bare, x.resource.upstreamNetwork!, payTo);
+      } catch (e) {
+        v = { ok: false, reason: `could not resolve ${b.ens}: ${(e as Error).message}` };
+      }
+      if (!v.ok) return c.json({ listed: false, reason: v.reason, ens: b.ens }, 422);
+      ensName = b.ens.toLowerCase();
+    }
     // Keep ids unique across sources.
-    let r = d.catalog.fit(x.resource);
+    let r = d.catalog.fit(ensName ? { ...x.resource, ens: ensName, payeeBy: "ens" as const } : x.resource);
     if (b.dryRun) return c.json({ listed: false, dryRun: true, resource: describe(r) });
     if (d.catalog.get(r.id) && d.catalog.get(r.id)!.url !== r.url) r = { ...r, id: `${r.id}-${saved.size + 1}` };
     saved.set(r.id, r);
     d.catalog.add(r);
     persist();
-    d.log("upstream_submitted", { id: r.id, url: r.url, cost: formatUsd(r.cost) });
+    d.log("upstream_submitted", { id: r.id, url: r.url, cost: formatUsd(r.cost), ens: r.ens });
+    // No name of its own: publish the payee CoPay just saw under providers.<name> and pay only that from now on.
+    if (!r.ens && d.ens) {
+      const listed = r;
+      void d.ens
+        .nameProvider(listed, payTo)
+        .then((name) => {
+          if (!name) return;
+          const pinned = { ...listed, ens: name, payeeBy: "pinned" as const };
+          saved.set(pinned.id, pinned);
+          d.catalog.add(pinned);
+          persist();
+          d.log("provider_pinned", { id: pinned.id, ens: name, payTo });
+        })
+        .catch((e) => d.log("provider_pin_failed", { id: listed.id, error: (e as Error).message }));
+    }
     return c.json(
       {
         listed: true,
@@ -136,7 +179,12 @@ export function mountSubmissions(
           `Agents can buy it now: ${d.publicUrl}/v1/r/${r.id} (listed in ${d.publicUrl}/v1/catalog and ${d.publicUrl}/SKILL.md).`,
           "It appears in the x402 bazaar of CoPay's facilitator after its first sale.",
           "CoPay pays your endpoint's x402 price for every upstream purchase.",
-        ],
+          r.ens
+            ? `Payee verified by ${r.ens}: CoPay only ever pays the address that name publishes.`
+            : d.ens
+              ? `CoPay is pinning the payee it saw (${payTo}) under providers.${d.ens.name}; resubmit with {"ens": "<your name>"} (agent-endpoint[x402] + addr records) for the full cost cap.`
+              : undefined,
+        ].filter(Boolean),
       },
       201,
     );
