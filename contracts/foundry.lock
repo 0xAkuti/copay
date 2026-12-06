@@ -11,6 +11,12 @@
       "rev": "1de85d382e44170f974cb6de2ff211fecbc88b37"
     }
   },
+  "lib/openzeppelin-contracts": {
+    "tag": {
+      "name": "v5.5.0",
+      "rev": "fcbae5394ae8ad52d8e580a3477db99814b9d565"
+    }
+  },
   "lib/solady": {
     "tag": {
       "name": "v0.1.27",

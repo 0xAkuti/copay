@@ -16,6 +16,7 @@ remappings = [
   "forge-std/=lib/forge-std/src/",
   "hedera-forking/=lib/hedera-forking/contracts/",
   "solady/=lib/solady/src/",
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
 ]
 
 [profile.default.fuzz]
