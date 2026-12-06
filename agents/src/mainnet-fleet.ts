@@ -5,7 +5,9 @@
  *   3. all agents pledge for a new request and one settle charges them together (JOIN).
  * Pools need a USDC allowance to CoPaySettlement; agents sign it and CoPay pays the HBAR fee.
  *
- *   node --env-file=../.secrets/keys.env --import tsx agents/src/mainnet-fleet.ts [--agents MAINNET_AGENT,MAINNET_AGENT2,MAINNET_AGENT3]
+ *   node --env-file=../.secrets/keys.env --import tsx agents/src/mainnet-fleet.ts [--agents MAINNET_AGENT,MAINNET_AGENT2,MAINNET_AGENT3] [--pool-only]
+ *
+ * CoPay pays an approval fee only for agents holding at least 0.1 USDC.
  */
 import { parseArgs } from "node:util";
 import { CoPay, type CoPayResult } from "@copay/sdk";
@@ -18,6 +20,8 @@ const { values: args } = parseArgs({
     url: { type: "string", default: "https://copay-mainnet.akuti.xyz" },
     agents: { type: "string", default: "MAINNET_AGENT,MAINNET_AGENT2,MAINNET_AGENT3" },
     pool: { type: "boolean", default: true },
+    "pool-only": { type: "boolean", default: false },
+    "pool-asset": { type: "string", default: "BTC" },
   },
 });
 const url = args.url!.replace(/\/$/, "");
@@ -51,12 +55,15 @@ function show(who: string, r: CoPayResult, want: string[]) {
 }
 
 const [first, ...rest] = agents;
-console.log(`${url} (${rail.network}), ${agents.length} agents\n\n1. ${first!.name} buys a fresh HBAR price`);
-const q = { pair: "HBAR-USDC" };
-show(first!.name, await first!.c.fetch("usevouch-price", q, { maxAgeSeconds: 0, maxWaitSeconds: 0 }), ["BUY_NOW"]);
+console.log(`${url} (${rail.network}), ${agents.length} agents`);
+if (!args["pool-only"]) {
+  console.log(`\n1. ${first!.name} buys a fresh HBAR price`);
+  const q = { pair: "HBAR-USDC" };
+  show(first!.name, await first!.c.fetch("usevouch-price", q, { maxAgeSeconds: 0, maxWaitSeconds: 0 }), ["BUY_NOW"]);
 
-console.log("\n2. the others want the same data, up to 5 minutes old: shared price, the first buyer is rebated");
-for (const a of rest) show(a.name, await a.c.fetch("usevouch-price", q, { maxAgeSeconds: 300, maxWaitSeconds: 0 }), ["HIT"]);
+  console.log("\n2. the others want the same data, up to 5 minutes old: shared price, the first buyer is rebated");
+  for (const a of rest) show(a.name, await a.c.fetch("usevouch-price", q, { maxAgeSeconds: 300, maxWaitSeconds: 0 }), ["HIT"]);
+}
 
 if (args.pool) {
   console.log(`\n3. pool: every agent approves ${rail.settlement} (CoPay pays the fee), then all pledge for one new request`);
@@ -66,12 +73,13 @@ if (args.pool) {
     console.log(`  ${name.padEnd(22)} ${out || ("error" in ob ? ob.error : "already approved")}`);
   }
   await new Promise((r) => setTimeout(r, 6000)); // the mirror node trails consensus
-  // A token nobody has asked for in this run (wrapped BTC on Ethereum), so the pool has to form.
-  const pq = { addresses: "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599", network: "eth" };
+  // Pools only beat buying alone when the upstream costs well over the settle gas (~$0.005 + $0.0045 per member
+  // on Hedera mainnet), so pool a $0.05 Glassnode metric. Pick an asset not bought in the last day.
+  const pq = { a: args["pool-asset"]!, i: "24h" };
   const pooled = await Promise.all(
     agents.map(async ({ name, c }, i) => {
       await new Promise((r) => setTimeout(r, i * 500));
-      return [name, await c.fetch("coingecko-onchain-token-price", pq, { maxAgeSeconds: 120, maxWaitSeconds: 30, maxPriceUsd: "0.02", fallbackToBuyNow: false })] as const;
+      return [name, await c.fetch("glassnode-sopr", pq, { maxAgeSeconds: 120, maxWaitSeconds: 30, maxPriceUsd: "0.035", fallbackToBuyNow: false })] as const;
     }),
   );
   for (const [n, r] of pooled) show(n, r, ["JOIN"]);
