@@ -3,7 +3,7 @@ import { Logo } from "@/components/brand/Logo";
 import { Container } from "@/components/ui/Container";
 import { nav, site } from "@/content/site";
 import { useGatewayEnvironment } from "@/lib/gateway-environment";
-import { environmentLabel, environmentPath } from "@/lib/gateway-config";
+import { GATEWAY_ENS, ensProfileUrl, environmentLabel, environmentPath } from "@/lib/gateway-config";
 
 const catalogLinks = [
   { href: "/catalog", label: "Browse APIs" },
@@ -68,6 +68,8 @@ export function Footer() {
             An x402 gateway for shared API purchases. Agents set their limits;
             CoPay coordinates purchases, reuse, and rebate credits.
           </p>
+          <p className="type-ui mt-4"><a href={ensProfileUrl(GATEWAY_ENS[environment])} className="link-draw">{GATEWAY_ENS[environment]}</a></p>
+          <p className="type-small mt-2 text-ink-faint">{environmentLabel(environment)} gateway / ENS on Ethereum mainnet</p>
         </div>
         <p
           className="type-display-xl col-span-full mt-8 flex justify-center border-t border-paper pt-8 md:mt-16"

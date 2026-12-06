@@ -120,10 +120,10 @@ export class CoPayEngine {
 
   /** Record a BUY-NOW: upstream was bought for `cost`, the buyer paid. */
   commitBuyNow(
-    args: { agent: string; rail: RailId; key: Hex; cost: Micros; ttlMs?: number; fetchedAt?: number; upstreamTx?: string },
+    args: { agent: string; rail: RailId; key: Hex; cost: Micros; ttlMs?: number; fetchedAt?: number; upstreamTx?: string; upstreamTxNetwork?: string },
     paid: Paid,
   ): Purchase {
-    const p = this.createPurchase(args.rail, args.key, args.cost, args.ttlMs, args.fetchedAt, args.upstreamTx);
+    const p = this.createPurchase(args.rail, args.key, args.cost, args.ttlMs, args.fetchedAt, args.upstreamTx, args.upstreamTxNetwork);
     this.applyJoin(p, args.agent, paid);
     this.changed(p);
     return p;
@@ -161,10 +161,10 @@ export class CoPayEngine {
 
   /** Record a fired pool: upstream bought once, every member charged the group price. */
   commitGroup(
-    args: { pool: Pool; members: Pledge[]; cost?: Micros; ttlMs?: number; fetchedAt?: number; upstreamTx?: string; settleTx?: string; gas?: SettleGas },
+    args: { pool: Pool; members: Pledge[]; cost?: Micros; ttlMs?: number; fetchedAt?: number; upstreamTx?: string; upstreamTxNetwork?: string; settleTx?: string; gas?: SettleGas },
   ): Purchase {
     const { pool, members } = args;
-    const p = this.createPurchase(pool.rail, pool.key, args.cost ?? pool.cost, args.ttlMs, args.fetchedAt, args.upstreamTx);
+    const p = this.createPurchase(pool.rail, pool.key, args.cost ?? pool.cost, args.ttlMs, args.fetchedAt, args.upstreamTx, args.upstreamTxNetwork);
     const quote = p.joinGroup(members.map((m) => m.agent), this.now(), args.gas ?? pool.gas());
     for (const m of members) {
       pool.remove(m.id);
@@ -249,14 +249,14 @@ export class CoPayEngine {
 
   // ── Internals ─────────────────────────────────────────────────────────────
 
-  private createPurchase(rail: RailId, key: Hex, cost: Micros, ttlMs?: number, fetchedAt?: number, upstreamTx?: string): Purchase {
+  private createPurchase(rail: RailId, key: Hex, cost: Micros, ttlMs?: number, fetchedAt?: number, upstreamTx?: string, upstreamTxNetwork?: string): Purchase {
     const at = fetchedAt ?? this.now();
     const id = keccak256(toBytes(`${rail}|${key}|${at}|${++this.seq}`));
     const p = new Purchase(id, rail, key, cost, at, ttlMs ?? this.defaultTtlMs, this.policy);
     this.purchases.set(id, p);
     const k = poolKey(rail, key);
     this.byKey.set(k, [...(this.byKey.get(k) ?? []), p]);
-    this.ledger.record({ type: "cost", rail, category: "upstream", amount: cost, ref: id, tx: upstreamTx });
+    this.ledger.record({ type: "cost", rail, category: "upstream", amount: cost, ref: id, tx: upstreamTx, txNetwork: upstreamTxNetwork });
     return p;
   }
 

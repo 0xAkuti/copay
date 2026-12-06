@@ -1,9 +1,12 @@
+import { GATEWAY_ENS } from "@/lib/gateway-config";
+import { useGatewayEnvironment } from "@/lib/gateway-environment";
 import { Section } from "@/components/ui/Section";
 import { Heading } from "@/components/ui/Heading";
 import { ButtonLink } from "@/components/ui/Button";
 
 // Setup and tool names verified against the published copay-mcp README.
 const tools = [
+  ["copay_verify", "Check an agent’s ENS identity and payment records."],
   ["copay_catalog", "Discover resources and example parameters."],
   ["copay_quote", "Preview the price and route without paying."],
   ["copay_fetch", "Fetch data within your price, age, and wait limits."],
@@ -13,6 +16,7 @@ const tools = [
 ];
 
 export function McpFeature() {
+  const { environment } = useGatewayEnvironment();
   return (
     <Section aria-labelledby="mcp-heading">
       <p className="type-small product-section-label text-ink-muted">Connect your agent / MCP</p>
@@ -40,7 +44,7 @@ export function McpFeature() {
             <p className="type-small mt-6 text-ink-muted">Launch command for your MCP client</p>
             <pre className="type-ui mt-3 overflow-x-auto border-y border-line-soft py-4"><code>npx -y copay-mcp</code></pre>
             <p className="type-small mt-4 text-ink-muted">
-              Configure the gateway URL and a dedicated agent wallet in your
+              Set COPAY_ENS to {GATEWAY_ENS[environment]} to discover the gateway and check payment addresses through ENS. Configure a dedicated agent wallet in your
               local MCP client. The npm README includes the client configuration
               and onboarding steps.
             </p>

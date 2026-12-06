@@ -69,7 +69,7 @@ describe("gateway environment isolation", () => {
     vi.stubGlobal("fetch", fetcher);
     const controller = new AbortController();
     await gatewayJson("/v1/quote/shared-report?symbol=BTC%2FUSD", { signal: controller.signal }, environment);
-    const payload = JSON.stringify({ url: "https://provider.example/report", dryRun: true });
+    const payload = JSON.stringify({ url: "https://provider.example/report", ens: "provider.eth", dryRun: true });
     await gatewayJson("/v1/upstreams", { method: "POST", body: payload, headers: { "Content-Type": "application/json" } }, environment);
     expect(fetcher).toHaveBeenNthCalledWith(1, `/api/gateway/${environment}/v1/quote/shared-report?symbol=BTC%2FUSD`, expect.objectContaining({
       credentials: "omit", cache: "no-store", signal: expect.any(AbortSignal),

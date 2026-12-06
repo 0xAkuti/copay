@@ -91,9 +91,22 @@
 .catalog-quote-result { border: 1px solid var(--nf-line-soft); padding: 16px; margin-top: 16px; }
 .catalog-quote-result>div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 14px; }
 .catalog-quote-result p { margin-top: 10px; color: var(--nf-ink-muted); }
-.catalog-connect,.catalog-submit-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; padding-top: 16px; }
+.catalog-submit-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; padding-top: 16px; }
+.catalog-connect { display: grid; gap: 48px; min-width: 0; padding-top: 16px; }
+.catalog-connect-brief { align-items: start; display: grid; gap: 48px; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+.catalog-connect-brief > div,.catalog-connect-tools,.catalog-connect-method { min-width: 0; }
+.catalog-connect-brief > div:first-child { max-width: 50ch; }
+.catalog-connect-brief .catalog-code-heading { margin-top: 0; }
+.catalog-connect-brief .catalog-code { margin-bottom: 0; }
+.catalog-connect-tools { border-top: 1px solid var(--nf-ink); padding-top: 32px; }
+.catalog-connect-methods { column-gap: 48px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 32px; row-gap: 20px; }
+.catalog-connect-method { border-top: 1px solid var(--nf-line-soft); display: grid; grid-row: span 5; grid-template-rows: subgrid; padding-top: 24px; }
+.catalog-connect-method .type-heading { font-size: clamp(22px, 2vw, 28px); }
+.catalog-connect .catalog-connect-method .type-body { margin-bottom: 0; }
+.catalog-connect-method .catalog-code-heading,.catalog-connect-method .catalog-code,.catalog-connect-method .catalog-links { margin: 0; }
+.catalog-connect-method .catalog-links { align-self: end; }
 .catalog-connect .type-body,.catalog-submit-layout .type-body { margin: 20px 0 24px; }
-.catalog-connect>div,.catalog-submit-layout>div { min-width: 0; }
+.catalog-submit-layout>div { min-width: 0; }
 .catalog-links { display: flex; align-items: center; flex-wrap: wrap; gap: 24px; margin-top: 24px; }
 .catalog-links a { display: flex; gap: 8px; align-items: center; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
 .catalog-steps { margin: 32px 0; }
@@ -102,9 +115,13 @@
 .catalog-submit-form,.catalog-submission-result { padding: 24px; border: 1px solid var(--nf-line-soft); }
 .catalog-submission-result { margin-top: 24px; border-color: var(--nf-ink); }
 .catalog-submission-result h3 { overflow-wrap: anywhere; margin-bottom: 24px; }
-@media(max-width:1050px) { .catalog-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .catalog-connect,.catalog-submit-layout { gap: 24px; } }
+@media(max-width:1050px) { .catalog-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .catalog-connect-brief,.catalog-connect-methods,.catalog-submit-layout { column-gap: 24px; } }
+@media(max-width:900px) {
+  .catalog-connect-brief { grid-template-columns: 1fr; gap: 24px; }
+  .catalog-connect-brief > div:first-child { max-width: 70ch; }
+}
 @media(max-width:700px) {
-  .catalog-hero,.catalog-connect,.catalog-submit-layout { grid-template-columns: 1fr; gap: 24px; }
+  .catalog-hero,.catalog-submit-layout { grid-template-columns: 1fr; gap: 24px; }
   .catalog-hero { padding-bottom: 24px; }
   .catalog-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
   .catalog-tabs button { padding: 14px 10px; font-size: 13px; }
@@ -114,7 +131,11 @@
   .catalog-dialog { width: calc(100% - 24px); max-height: calc(100dvh - 24px); }
   .catalog-dialog-content { padding: 20px; }.catalog-dialog-bar { padding: 12px 16px; }
   .catalog-code-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
-  .catalog-connect>div+div { padding-top: 24px; border-top: 1px solid var(--nf-ink); }
+  .catalog-connect { gap: 32px; }
+  .catalog-connect-tools { padding-top: 24px; }
+  .catalog-connect-methods { grid-template-columns: 1fr; row-gap: 32px; margin-top: 24px; }
+  .catalog-connect-method { grid-row: auto; grid-template-rows: none; gap: 20px; }
+  .catalog-connect .catalog-code-heading { align-items: center; flex-direction: row; }
 }
 @media(prefers-reduced-motion:reduce) {
   .catalog-resource { transition: none; }

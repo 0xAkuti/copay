@@ -28,7 +28,7 @@ The economics slide lets you compare costs for different group sizes. Near the e
 
 - **Browse APIs** loads the current gateway catalog, with search, category filters, prices, freshness limits and example requests. GET APIs support free quote previews with adjustable freshness, wait time and spending cap. POST APIs show their published buy-now price and JSON request body.
 - **Use with AI** provides copyable agent prompts, the hosted MCP configuration, and links to the skill and local MCP package.
-- **Activity** shows revenue, operating costs, profit after liabilities, savings, purchases and recent ledger records from `/v1/stats`. It refreshes every 30 seconds while visible. Transaction links use the receipts returned by the gateway.
+- **Activity** shows revenue, operating costs, profit after liabilities, savings, purchases and recent ledger records from `/v1/stats`. It refreshes every 30 seconds while visible. Each purchase includes its buyer payment receipt and, when recorded, a separate provider receipt on the provider’s network. Receipt references and purchase names survive response-cache expiry and gateway restarts in SQLite.
 - **Add your x402** previews compatibility using `POST /v1/upstreams` with `dryRun: true`. A separate **Add to live catalog** action publishes the endpoint. The gateway checks payment compatibility and returns rejection reasons. Both actions make an unpaid probe; previews count toward the gateway's submission quota. Use public examples without private data or API keys.
 
 Choose **Mainnet / Testnet** in the site header, starting on the entry screen. Mainnet is the default. The choice is remembered in this browser and included in catalog links as `?network=mainnet` or `?network=testnet`. It switches the catalog, quotes, activity, endpoint submissions, agent prompts, MCP configuration and For Agents links together. Both entry cards carry the selection forward. Clearing catalog filters keeps the environment selected.
@@ -45,6 +45,8 @@ For a manually deployed website, configure these rewrites before publishing the 
 | `/api/gateway/testnet/` | `https://copay-testnet.akuti.xyz/` |
 
 Strip the website prefix and preserve the remaining path, query string, HTTP method and body. Allow GET for `v1/catalog`, `v1/stats` and `v1/quote/{id}`, and POST for `v1/upstreams`. Return `Cache-Control: no-store` for these routes, ahead of the SPA fallback. Keep the legacy `/api/gateway/` prefix pointed at testnet for browsers running an older build. Deploy the gateway update too to expose `kind`, `upstreamNetwork` and `upstreamAsset` for all catalog providers.
+
+Deploy the gateway receipt update alongside the website. `/v1/stats` returns `receipt`, `receiptStatus` and `providerReceipt` on each recent purchase, resolved from the complete ledger rather than the 100-event activity feed. Startup rebuilds the receipt index from existing records and backfills purchase names from retained responses. Older provider transactions without a recorded network remain unlinked; buyer receipts can still be recovered from their payment records. Keep the existing SQLite volume when deploying.
 
 The catalog has loading, empty, retry and stale-data states, with no sample-data fallback. Published catalog/stat amounts are decimal USD; quote amounts are integer micro-USD. Quotes do not make payments. The current quote endpoint cannot evaluate POST request bodies, so POST listings use the catalog price rather than a body-specific reuse quote.
 

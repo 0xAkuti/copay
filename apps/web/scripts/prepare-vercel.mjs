@@ -30,11 +30,11 @@ await writeFile(`${output}/config.json`, `${JSON.stringify({
     { src: "^/\\.well-known/agent-registration\\.json$", status: 307, headers: { Location: `${agentGateway}/.well-known/agent-registration.json` } },
     // Both environments use explicit allowlisted origins; never proxy a caller-provided URL.
     ...["mainnet", "testnet"].flatMap(environment => [
-      { src: `^/api/gateway/${environment}/(v1/(?:catalog|stats|quote/[A-Za-z0-9_-]+))$`, methods: ["GET"], dest: `https://copay-${environment}.akuti.xyz/$1`, headers: { "Cache-Control": "no-store" } },
+      { src: `^/api/gateway/${environment}/(v1/(?:catalog|stats|ens|quote/[A-Za-z0-9_-]+))$`, methods: ["GET"], dest: `https://copay-${environment}.akuti.xyz/$1`, headers: { "Cache-Control": "no-store" } },
       { src: `^/api/gateway/${environment}/v1/upstreams$`, methods: ["POST"], dest: `https://copay-${environment}.akuti.xyz/v1/upstreams`, headers: { "Cache-Control": "no-store" } },
     ]),
     // Preserve the old testnet paths for already-open browser sessions.
-    { src: "^/api/gateway/(v1/(?:catalog|stats|quote/[A-Za-z0-9_-]+))$", methods: ["GET"], dest: `${catalogGateway}/$1`, headers: { "Cache-Control": "no-store" } },
+    { src: "^/api/gateway/(v1/(?:catalog|stats|ens|quote/[A-Za-z0-9_-]+))$", methods: ["GET"], dest: `${catalogGateway}/$1`, headers: { "Cache-Control": "no-store" } },
     { src: "^/api/gateway/v1/upstreams$", methods: ["POST"], dest: `${catalogGateway}/v1/upstreams`, headers: { "Cache-Control": "no-store" } },
     { src: "^/api/.*$", status: 404 },
     { handle: "filesystem" },

@@ -1,4 +1,4 @@
-import { GATEWAYS, gatewayProxy, type GatewayEnvironment } from "./gateway-config";
+import { GATEWAYS, GATEWAY_ENS, gatewayProxy, type GatewayEnvironment } from "./gateway-config";
 
 export type CatalogResource = {
   id: string;
@@ -77,5 +77,5 @@ export function resourceUrl(resource: CatalogResource, query = resource.example.
   return url.toString();
 }
 export function integrationPrompt(resource?: CatalogResource, environment: GatewayEnvironment = "mainnet") {
-  return `Read ${GATEWAYS[environment]}/SKILL.md and help me use CoPay on ${environment}${resource ? ` to request ${resource.title} (resource ID: ${resource.id})` : " to find API data"}.\n${resource ? `Request: ${resource.method} ${resourceUrl(resource, resource.example.query, environment)}\n${resource.example.body !== undefined ? `JSON body: ${JSON.stringify(resource.example.body)}\n` : ""}` : ""}Help me choose freshness, wait time and a spending cap. Show me the route and price before making a purchase. Ask me to authorize my budget before spending.`;
+  return `Use CoPay on ${environment} through ENS ${GATEWAY_ENS[environment]} (ENS records on Ethereum mainnet). Resolve the name and confirm its gateway is ${GATEWAYS[environment]}. Before signing a payment, verify the payee against the name’s address record for that network; verify pool approvals against pool.${GATEWAY_ENS[environment]}. Stop if the records do not match.\nRead ${GATEWAYS[environment]}/SKILL.md and help me use CoPay on ${environment}${resource ? ` to request ${resource.title} (resource ID: ${resource.id})` : " to find API data"}.\n${resource ? `Request: ${resource.method} ${resourceUrl(resource, resource.example.query, environment)}\n${resource.example.body !== undefined ? `JSON body: ${JSON.stringify(resource.example.body)}\n` : ""}` : ""}Help me choose freshness, wait time and a spending cap. Show me the route and price before making a purchase. Ask me to authorize my budget before spending.`;
 }

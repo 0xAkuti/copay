@@ -6,6 +6,8 @@ import { providerNetwork } from "@/lib/provider-network";
 import { ChoiceField } from "./ChoiceField";
 import { CopyText } from "./CopyText";
 import { NetworkMark, PaymentRouteBadge } from "./PaymentRouteBadge";
+import { ResourceEns } from "./EnsIdentity";
+import { useGatewayEns } from "./GatewayEnsProvider";
 
 type RailQuote = { rail: string; decision: string; explain?: string; due?: string; quote?: { total?: string }; reason?: string };
 
@@ -78,6 +80,7 @@ function LiveQuote({ resource }: { resource: CatalogResource }) {
 
 export function ResourceDetails({ resource, onClose }: { resource: CatalogResource; onClose: () => void }) {
   const { environment } = useGatewayEnvironment();
+  const { report } = useGatewayEns();
   const provider = providerNetwork(resource);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -85,7 +88,8 @@ export function ResourceDetails({ resource, onClose }: { resource: CatalogResour
     node?.showModal();
     return () => node?.close();
   }, []);
-  const prompt = integrationPrompt(resource, environment);
+  const serviceName = report?.services.find(service => service.resource === resource.id)?.name;
+  const prompt = `${integrationPrompt(resource, environment)}${serviceName ? `\nThis API’s service name is ${serviceName}. Resolve its agent-endpoint[x402] and copay.gateway records for discovery; payment addresses are on the gateway name.` : ""}`;
   const request = `${resource.method} ${resourceUrl(resource, resource.example.query, environment)}${resource.example.body !== undefined ? `\nContent-Type: application/json\n\n${JSON.stringify(resource.example.body, null, 2)}` : ""}`;
   return <dialog ref={dialog} onClose={onClose} className="catalog-dialog" data-lenis-prevent aria-labelledby="resource-title">
     <div className="catalog-dialog-bar"><span className="type-small">API details / {resource.method}</span><button type="button" className="catalog-small-button" onClick={() => dialog.current?.close()} aria-label="Close API details"><Icon name="close" /> Close</button></div>
@@ -106,6 +110,7 @@ export function ResourceDetails({ resource, onClose }: { resource: CatalogResour
         <div><dt>Default freshness</dt><dd>{duration(resource.defaultMaxAgeSeconds)}</dd></div>
         <div><dt>Maximum response age</dt><dd>{duration(resource.ttlSeconds)}</dd></div>
       </dl>
+      <ResourceEns resourceId={resource.id} />
       <div className="catalog-code-heading"><h3 className="type-ui">Example request</h3><CopyText text={request} label="Copy request" /></div>
       <pre className="catalog-code">{request}</pre>
       {resource.method === "GET" ? <LiveQuote resource={resource} /> : <p className="catalog-feedback">Send the JSON body with your agent’s request. The buy-now price above includes the service fee; matching and reuse depend on the request body.</p>}

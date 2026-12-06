@@ -5,13 +5,14 @@ import { Icon } from "@/components/icons/Icon";
 import { gatewayJson } from "@/lib/gateway";
 import { useGatewayEnvironment } from "@/lib/gateway-environment";
 import { selectActivityRails } from "@/lib/activity-rails";
+import { purchaseReceipts, receiptNetworkName, safeExplorer, type PurchaseReceipts } from "@/lib/activity-receipts";
 import { SortHeader, useTableSort } from "./ActivitySort";
 import { ActivityTableFrame } from "./ActivityTableFrame";
 import "@/styles/catalog-activity.css";
 
 type Books = { cashIn: bigint; costs: bigint; payouts: bigint; liabilities: bigint; profit: bigint };
-type Rail = { id: string; token: string; books: Books; savings: bigint };
-type Purchase = { id: string; resource?: string; rail: string; ageSeconds: number; consumers: number; cost: bigint; collected: bigint };
+type Rail = { id: string; network?: string; token: string; books: Books; savings: bigint };
+type Purchase = PurchaseReceipts & { id: string; resource?: string; rail: string; ageSeconds: number; consumers: number; cost: bigint; collected: bigint };
 type Entry = { seq: number; ts: number; type: string; category?: string; rail: string; agent?: string; amount: bigint; ref?: string; tx?: string; explorer?: string };
 type Stats = {
   rails: Rail[];
@@ -67,37 +68,27 @@ function usd(value: bigint): string {
   return `${value < 0n ? "−" : ""}$${(amount / MILLION).toLocaleString("en-US")}${fraction ? `.${fraction}` : ""}`;
 }
 
-function safeExplorer(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || url.port) return undefined;
-    const allowed = url.hostname === "hashscan.io"
-      ? /^\/(?:testnet|mainnet)\/(?:transaction|topic)\//.test(url.pathname)
-      : url.hostname === "signet.tachibtcscan.com" && url.pathname.startsWith("/tx/");
-    return allowed ? url.href : undefined;
-  } catch { return undefined; }
-}
-
 function parseStats(value: unknown): Stats {
   const data = object(value);
   const rails = list(data.rails).map((item): Rail => {
     const rail = object(item), b = object(rail.books);
-    return { id: string(rail.id), token: string(rail.token), savings: micros(rail.savingsUsd), books: {
+    return { id: string(rail.id), network: optionalString(rail.network), token: string(rail.token), savings: micros(rail.savingsUsd), books: {
       cashIn: micros(b.cashIn), costs: micros(b.costs), payouts: micros(b.payouts),
       liabilities: micros(b.liabilities), profit: micros(b.profit),
     } };
   });
-  const purchasesRecent = list(data.recentPurchases).map((item): Purchase => {
-    const p = object(item);
-    return { id: string(p.id), resource: optionalString(p.resource), rail: string(p.rail),
-      ageSeconds: count(p.ageSeconds), consumers: count(p.consumers), cost: micros(p.costUsd), collected: micros(p.collectedUsd) };
-  });
   const entries = list(data.recent).map((item): Entry => {
     const e = object(item), ts = count(e.ts);
     if (!Number.isFinite(new Date(ts).getTime())) throw new Error("Unexpected gateway timestamp.");
+    const network = e.type === "cost" && e.category === "upstream" ? optionalString(e.txNetwork) : rails.find(rail => rail.id === e.rail)?.network;
     return { seq: count(e.seq), ts, type: string(e.type), category: optionalString(e.category), rail: string(e.rail),
-      agent: optionalString(e.agent), amount: micros(e.amountUsd), ref: optionalString(e.ref), tx: optionalString(e.tx), explorer: safeExplorer(e.explorer) };
+      agent: optionalString(e.agent), amount: micros(e.amountUsd), ref: optionalString(e.ref), tx: optionalString(e.tx), explorer: network ? safeExplorer(e.explorer, network) : undefined };
+  });
+  const purchasesRecent = list(data.recentPurchases).map((item): Purchase => {
+    const p = object(item);
+    return { id: string(p.id), resource: optionalString(p.resource), rail: string(p.rail),
+      ageSeconds: count(p.ageSeconds), consumers: count(p.consumers), cost: micros(p.costUsd), collected: micros(p.collectedUsd),
+      ...purchaseReceipts(p, entries, rails.find(rail => rail.id === p.rail)?.network) };
   });
   const pools = list(data.openPools).map((item) => {
     const p = object(item);
@@ -117,11 +108,6 @@ function railMark(id: string): { name: string; logo?: string } {
 function RailLabel({ id }: { id: string }) {
   const rail = railMark(id);
   return <span className="catalog-activity-rail">{rail.logo && <img src={rail.logo} alt="" width="20" height="20" />}{rail.name}</span>;
-}
-
-function purchaseExplorer(id: string, rail: string, entries: Entry[]): string | undefined {
-  const related = entries.filter((entry) => entry.ref === id && entry.rail === rail && entry.explorer);
-  return (related.find((entry) => entry.type === "cost" && entry.category === "upstream") ?? related.find((entry) => entry.type === "payment") ?? related[0])?.explorer;
 }
 
 function short(value: string): string {
@@ -145,6 +131,18 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
   return <a href={href} target="_blank" rel="noopener noreferrer" className="catalog-activity-link">{children}<Icon name="external" /><span className="sr-only"> (opens in a new tab)</span></a>;
 }
 
+function PurchaseReceipt({ purchase }: { purchase: Purchase }) {
+  const { receipt, providerReceipt, receiptStatus } = purchase;
+  return <div className="catalog-activity-receipts">
+    {receipt?.explorer ? <ExternalLink href={receipt.explorer}>View payment</ExternalLink>
+      : receipt ? <span title={`${receiptNetworkName(receipt.network)}: ${receipt.tx}`}>{short(receipt.tx)}</span>
+      : <span className="text-ink-muted" title={receiptStatus === "ledger_only" ? "Paid with credits; no new on-chain payment." : "The gateway did not return a payment transaction for this purchase."}>{receiptStatus === "ledger_only" ? "Paid with credits" : "Receipt unavailable"}</span>}
+    {providerReceipt && <small>{providerReceipt.explorer
+      ? <ExternalLink href={providerReceipt.explorer}>Provider / {receiptNetworkName(providerReceipt.network)}</ExternalLink>
+      : <span title={providerReceipt.tx}>Provider / {receiptNetworkName(providerReceipt.network)}: {short(providerReceipt.tx)}</span>}</small>}
+  </div>;
+}
+
 const compareText = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }).compare;
 const railText = (id: string) => `${railMark(id).name} ${id}`;
 const bookColumns = {
@@ -155,15 +153,14 @@ const bookColumns = {
   payouts: (a: Rail, b: Rail) => a.books.payouts - b.books.payouts,
   profit: (a: Rail, b: Rail) => a.books.profit - b.books.profit,
 };
-type PurchaseRow = Purchase & { explorer?: string };
 const purchaseColumns = {
-  resource: (a: PurchaseRow, b: PurchaseRow) => compareText(a.resource ?? a.id, b.resource ?? b.id),
-  rail: (a: PurchaseRow, b: PurchaseRow) => compareText(railText(a.rail), railText(b.rail)),
-  transaction: (a: PurchaseRow, b: PurchaseRow) => Number(Boolean(a.explorer)) - Number(Boolean(b.explorer)),
-  acquired: (a: PurchaseRow, b: PurchaseRow) => a.ageSeconds - b.ageSeconds,
-  consumers: (a: PurchaseRow, b: PurchaseRow) => a.consumers - b.consumers,
-  cost: (a: PurchaseRow, b: PurchaseRow) => a.cost - b.cost,
-  collected: (a: PurchaseRow, b: PurchaseRow) => a.collected - b.collected,
+  resource: (a: Purchase, b: Purchase) => compareText(a.resource ?? a.id, b.resource ?? b.id),
+  rail: (a: Purchase, b: Purchase) => compareText(railText(a.rail), railText(b.rail)),
+  transaction: (a: Purchase, b: Purchase) => Number(Boolean(a.receipt)) - Number(Boolean(b.receipt)),
+  acquired: (a: Purchase, b: Purchase) => a.ageSeconds - b.ageSeconds,
+  consumers: (a: Purchase, b: Purchase) => a.consumers - b.consumers,
+  cost: (a: Purchase, b: Purchase) => a.cost - b.cost,
+  collected: (a: Purchase, b: Purchase) => a.collected - b.collected,
 };
 const ledgerColumns = {
   event: (a: Entry, b: Entry) => compareText(eventName(a), eventName(b)),
@@ -237,17 +234,17 @@ export function CatalogActivity() {
     };
   }, [attempt, environment]);
 
+  const refreshActivity = () => setAttempt(current => current + 1);
+
   const selectedRails = selectActivityRails(stats?.rails ?? [], hiddenRails, tachiOnly);
   const selectedIds = new Set(selectedRails.map(rail => rail.id));
   const allRails = !tachiOnly && selectedRails.length === stats?.rails.length;
   const matchesRail = (id: string) => allRails || selectedIds.has(id);
   const pools = stats?.pools.filter(pool => matchesRail(pool.rail)) ?? [];
-  const purchases = stats?.purchasesRecent.filter(purchase => matchesRail(purchase.rail)).map(purchase => ({
-    ...purchase, explorer: purchaseExplorer(purchase.id, purchase.rail, stats.entries),
-  })) ?? [];
+  const purchases = stats?.purchasesRecent.filter(purchase => matchesRail(purchase.rail)) ?? [];
   const entries = stats?.entries.filter(entry => matchesRail(entry.rail)) ?? [];
   const booksTable = useTableSort<Rail, keyof typeof bookColumns>(selectedRails, bookColumns, { key: "rail", direction: "ascending" });
-  const purchasesTable = useTableSort<PurchaseRow, keyof typeof purchaseColumns>(purchases, purchaseColumns, { key: "acquired", direction: "ascending" });
+  const purchasesTable = useTableSort<Purchase, keyof typeof purchaseColumns>(purchases, purchaseColumns, { key: "acquired", direction: "ascending" });
   const ledgerTable = useTableSort<Entry, keyof typeof ledgerColumns>(entries, ledgerColumns, { key: "recorded", direction: "descending" });
   const sum = (key: keyof Books) => selectedRails.reduce((total, rail) => total + rail.books[key], 0n);
   function toggleRail(id: string) {
@@ -283,7 +280,7 @@ export function CatalogActivity() {
     <section className="catalog-activity" aria-labelledby="catalog-activity-heading">
       <div className="catalog-activity-heading">
         <div><p className="type-small text-ink-muted">Activity / Gateway records</p><h2 id="catalog-activity-heading" className="type-heading">The shared purchases behind the numbers.</h2></div>
-        <Button variant="secondary" onClick={() => setAttempt((current) => current + 1)} disabled={loading}>{loading ? "Refreshing…" : error ? "Retry activity" : "Refresh activity"}</Button>
+        <Button variant="secondary" onClick={refreshActivity} disabled={loading}>{loading ? "Refreshing…" : error ? "Retry activity" : "Refresh activity"}</Button>
       </div>
       <div className="catalog-activity-updated type-small text-ink-muted">
         <p>
@@ -303,7 +300,7 @@ export function CatalogActivity() {
           <div><dt>Consumer participations</dt><dd>{stats.consumers.toLocaleString()}<span>Purchases joined / All rails / Not unique agents</span></dd></div>
           <div><dt>Open pools</dt><dd>{pools.length.toLocaleString()}<span>{pools.reduce((total, pool) => total + pool.pledges, 0).toLocaleString()} pledges waiting / {allRails ? "All rails" : "Selected rails"}</span></dd></div>
         </dl>
-        <ActivityTableFrame title="Books by payment rail" description="Revenue − costs − payouts − owed credits = profit" controls={railControls} hasRows={booksTable.rows.length > 0} empty={<p className="catalog-activity-empty type-body">No payment-rail records yet.</p>}>
+        <ActivityTableFrame title="Books by payment rail" description="Revenue − costs − payouts − owed credits = profit" controls={railControls} onRefresh={refreshActivity} refreshing={loading} hasRows={booksTable.rows.length > 0} empty={<p className="catalog-activity-empty type-body">No payment-rail records yet.</p>}>
           <table><thead><tr>
             <SortHeader column="rail" label="Rail / Asset" sort={booksTable.sort} onSort={booksTable.toggle} />
             <SortHeader column="revenue" label="Revenue" sort={booksTable.sort} onSort={booksTable.toggle} numeric />
@@ -316,11 +313,11 @@ export function CatalogActivity() {
             <td className="catalog-activity-number">{usd(rail.books.cashIn)}</td><td className="catalog-activity-number">{usd(rail.books.costs)}</td><td className="catalog-activity-number">{usd(rail.books.liabilities)}</td><td className="catalog-activity-number">{usd(rail.books.payouts)}</td><td className="catalog-activity-number">{usd(rail.books.profit)}</td>
           </tr>)}</tbody></table>
         </ActivityTableFrame>
-        <ActivityTableFrame title="Recent purchases" description={<>Showing {purchases.length} of {stats.purchasesRecent.length} recent responses</>} controls={railControls} hasRows={purchasesTable.rows.length > 0} empty={<p className="catalog-activity-empty type-body">{allRails ? "No retained purchases to show yet." : "No purchases for the selected rails in the latest retained responses."}</p>}>
+        <ActivityTableFrame title="Recent purchases" description={<>Showing {purchases.length} of {stats.purchasesRecent.length} recent purchases</>} controls={railControls} onRefresh={refreshActivity} refreshing={loading} hasRows={purchasesTable.rows.length > 0} empty={<p className="catalog-activity-empty type-body">{allRails ? "No purchases to show yet." : "No purchases for the selected rails in the latest activity."}</p>}>
           <table><thead><tr>
             <SortHeader column="resource" label="Resource" sort={purchasesTable.sort} onSort={purchasesTable.toggle} />
             <SortHeader column="rail" label="Rail" sort={purchasesTable.sort} onSort={purchasesTable.toggle} />
-            <SortHeader column="transaction" label="Transaction" sort={purchasesTable.sort} onSort={purchasesTable.toggle} />
+            <SortHeader column="transaction" label="Payment receipt" sort={purchasesTable.sort} onSort={purchasesTable.toggle} />
             <SortHeader column="acquired" label="Acquired" sort={purchasesTable.sort} onSort={purchasesTable.toggle} />
             <SortHeader column="consumers" label="Consumers" sort={purchasesTable.sort} onSort={purchasesTable.toggle} numeric />
             <SortHeader column="cost" label="API cost" sort={purchasesTable.sort} onSort={purchasesTable.toggle} numeric />
@@ -328,11 +325,11 @@ export function CatalogActivity() {
           </tr></thead><tbody>{purchasesTable.rows.map(purchase => <tr key={purchase.id}>
             <th scope="row" className="catalog-activity-resource"><span title={purchase.resource ?? purchase.id}>{purchase.resource ?? short(purchase.id)}</span></th>
             <td><RailLabel id={purchase.rail} /></td>
-            <td>{purchase.explorer ? <ExternalLink href={purchase.explorer}>View transaction</ExternalLink> : <span className="text-ink-muted">Receipt unavailable</span>}</td>
+            <td><PurchaseReceipt purchase={purchase} /></td>
             <td className="catalog-activity-nowrap">{age(purchase.ageSeconds)}</td><td className="catalog-activity-number">{purchase.consumers}</td><td className="catalog-activity-number">{usd(purchase.cost)}</td><td className="catalog-activity-number">{usd(purchase.collected)}</td>
           </tr>)}</tbody></table>
         </ActivityTableFrame>
-        <ActivityTableFrame title="Recent ledger activity" description={<>Payments, costs, and credits / Showing {entries.length} of {stats.entries.length} recent records</>} controls={railControls} hasRows={ledgerTable.rows.length > 0} empty={<p className="catalog-activity-empty type-body">{allRails ? "No ledger activity recorded yet." : "No records for the selected rails in the latest ledger activity."}</p>}>
+        <ActivityTableFrame title="Recent ledger activity" description={<>Payments, costs, and credits / Showing {entries.length} of {stats.entries.length} recent records</>} controls={railControls} onRefresh={refreshActivity} refreshing={loading} hasRows={ledgerTable.rows.length > 0} empty={<p className="catalog-activity-empty type-body">{allRails ? "No ledger activity recorded yet." : "No records for the selected rails in the latest ledger activity."}</p>}>
           <table><thead><tr>
             <SortHeader column="event" label="Event" sort={ledgerTable.sort} onSort={ledgerTable.toggle} />
             <SortHeader column="rail" label="Rail" sort={ledgerTable.sort} onSort={ledgerTable.toggle} />
@@ -347,7 +344,7 @@ export function CatalogActivity() {
             <td>{entry.tx ? entry.explorer ? <ExternalLink href={entry.explorer}>View transaction</ExternalLink> : <span title={entry.tx}>{short(entry.tx)}</span> : <span className="text-ink-muted">Ledger only</span>}</td>
           </tr>)}</tbody></table>
         </ActivityTableFrame>
-        <div className="catalog-activity-footer"><p className="type-small text-ink-muted">Figures come from CoPay’s gateway ledger. Credit entries are ledger records; transaction links are shown when a receipt is available.</p>{stats.audit?.explorer && <ExternalLink href={stats.audit.explorer}>View HCS audit trail</ExternalLink>}</div>
+        <div className="catalog-activity-footer"><p className="type-small text-ink-muted">Payment receipts show agents’ payments to CoPay. Provider receipts show CoPay’s upstream purchases. Credit-only purchases are recorded in the ledger.</p>{stats.audit?.explorer && <ExternalLink href={stats.audit.explorer}>View HCS audit trail</ExternalLink>}</div>
       </>}
     </section>
   );

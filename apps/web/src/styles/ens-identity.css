@@ -1,0 +1,28 @@
+.ens-identity { border: 1px solid var(--nf-line-soft); margin-bottom: 28px; padding: 20px 24px; }
+.ens-identity-bar, .ens-identity-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
+.ens-identity-bar > div { min-width: 0; }
+.ens-identity-name { align-items: center; display: inline-flex; font-size: clamp(18px, 2vw, 24px); gap: 12px; margin-top: 6px; overflow-wrap: anywhere; }
+.ens-identity-name svg { flex-shrink: 0; }
+.ens-identity-status { align-items: center; display: inline-flex; gap: 8px; }
+.ens-identity-status[data-state=passed] { color: var(--nf-success); }
+.ens-identity summary { cursor: pointer; font-size: 13px; padding-top: 16px; }
+.ens-identity-details { border-top: 1px solid var(--nf-line-soft); margin-top: 16px; padding-top: 20px; }
+.ens-identity-details > dl { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 24px; }
+.ens-identity-details dt { color: var(--nf-ink-muted); font-size: 12px; margin-bottom: 8px; }
+.ens-identity-details dd { font-size: 14px; overflow-wrap: anywhere; }
+.ens-identity-checks { display: grid; gap: 16px; margin-top: 20px; }
+.ens-identity-checks li { align-items: flex-start; display: flex; gap: 10px; }
+.ens-identity-checks svg { flex-shrink: 0; }
+.ens-identity-checks strong { font-size: 13px; font-weight: 500; }
+.ens-identity-checks small { color: var(--nf-ink-muted); display: block; margin-top: 4px; overflow-wrap: anywhere; }
+.ens-resource { border-top: 1px solid var(--nf-line-soft); margin-bottom: 24px; }
+.ens-resource > a { font-size: 14px; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 4px; }
+.ens-resource > a svg { display: inline; vertical-align: middle; }
+.ens-resource > p { margin-top: 12px; }
+.ens-listing-link { align-items: center; display: inline-flex; font-size: 12px; gap: 6px; margin-top: 8px; min-height: 28px; position: relative; text-decoration: underline; text-underline-offset: 3px; z-index: 2; }
+.ens-listing-link svg { height: 14px; width: 14px; }
+@media (max-width: 700px) {
+  .ens-identity { padding: 18px; }
+  .ens-identity-actions { gap: 12px; }
+  .ens-identity-details > dl { grid-template-columns: 1fr; }
+}

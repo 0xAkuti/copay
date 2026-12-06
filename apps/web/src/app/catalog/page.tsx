@@ -4,6 +4,8 @@ import { Section } from "@/components/ui/Section";
 import { Icon } from "@/components/icons/Icon";
 import { AddEndpoint } from "@/components/catalog/AddEndpoint";
 import { AgentConnect } from "@/components/catalog/AgentConnect";
+import { GatewayEnsProvider, useGatewayEns } from "@/components/catalog/GatewayEnsProvider";
+import { EnsIdentity } from "@/components/catalog/EnsIdentity";
 import { ResourceDetails } from "@/components/catalog/ResourceDetails";
 import { CatalogListings, CatalogViewToggle, type CatalogLayout } from "@/components/catalog/CatalogListings";
 import { CatalogFilters, emptyCatalogFilters, matchesCatalogFilters } from "@/components/catalog/CatalogFilters";
@@ -22,6 +24,12 @@ const tabs = [
 
 export default function CatalogPage() {
   const { environment } = useGatewayEnvironment();
+  return <GatewayEnsProvider key={environment}><CatalogContent /></GatewayEnsProvider>;
+}
+
+function CatalogContent() {
+  const { environment } = useGatewayEnvironment();
+  const { report } = useGatewayEns();
   const [params] = useSearchParams();
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
@@ -76,7 +84,7 @@ export default function CatalogPage() {
   const currentResources = loadedEnvironment === environment ? resources : [];
   const filtered = currentResources.filter(r =>
     matchesCatalogFilters(r, filters) &&
-    (!needle || `${r.title} ${r.description} ${r.id} ${providerHost(r.upstream)} ${r.tags.join(" ")}`.toLowerCase().includes(needle)),
+    (!needle || `${r.title} ${r.description} ${r.id} ${providerHost(r.upstream)} ${r.tags.join(" ")} ${report?.services.find(service => service.resource === r.id)?.name ?? ""}`.toLowerCase().includes(needle)),
   );
   return <Section aria-labelledby="catalog-heading" className="catalog-page">
     <header className="catalog-hero"><div><p className="catalog-eyebrow">The CoPay catalog / {environmentLabel(environment)}</p><h1 id="catalog-heading" className="type-display-m">Find your next<br />shared request.</h1></div><p className="type-lead text-ink-muted">Explore available APIs, check a price and put your agent to work. Bring your own x402 endpoint to make it part of the catalog.</p></header>
@@ -127,7 +135,7 @@ export default function CatalogPage() {
         <CatalogListings resources={filtered} layout={layout} onSelect={setSelected} expandHost={expandHost} />
         <aside className="catalog-planned"><p className="catalog-eyebrow">On the horizon / Planned</p><h2 className="type-heading">More financial data. More possibilities.</h2><p className="type-body text-ink-muted">Company reports and broader financial research are areas we want to bring into CoPay. These categories aren’t available to purchase here yet.</p><button className="catalog-text-link" type="button" onClick={() => chooseTab("add")}>Have a compatible API? Add it <Icon name="arrow-right" /></button></aside>
       </>}
-      {tab === "connect" && <AgentConnect key={environment} />}
+      {tab === "connect" && <><EnsIdentity /><AgentConnect key={environment} /></>}
       {tab === "activity" && <Suspense fallback={<p className="catalog-loading" role="status">Loading gateway activity…</p>}><CatalogActivity key={environment} /></Suspense>}
       {tab === "add" && <AddEndpoint key={environment} onListed={() => { setRevision(r => r + 1); setSearch(""); setFilters(emptyCatalogFilters); chooseTab("browse"); tabRefs.current[0]?.focus(); }} />}
     </div>
