@@ -1,12 +1,12 @@
 /**
- * Give an agent key a Hedera account with USDC: FROM sends HBAR + USDC to the key's EVM address, which
- * auto-creates a (hollow) account; the agent then pays for one tiny transfer back, which completes the
- * account with its ECDSA key so it can sign x402 USDC payments.
+ * Give an agent key a Hedera account with USDC: FROM creates an ECDSA account for the key (its EVM address
+ * as alias, unlimited token auto-association, HBAR as initial balance), then sends it USDC.
+ * Rerunning skips the steps already done.
  *
  *   HEDERA_NETWORK=mainnet node --env-file=../.secrets/keys.env --import tsx apps/gateway/scripts/hedera-fund-agent.ts COPAY_MAINNET MAINNET_AGENT 1 2
  *                                                                                                          FROM          AGENT      USDC HBAR
  */
-import { AccountId, Client, Hbar, PrivateKey, TransferTransaction } from "@hiero-ledger/sdk";
+import { AccountCreateTransaction, AccountId, Client, Hbar, PrivateKey, Status, StatusError, TransferTransaction, type Transaction, type TransactionReceipt } from "@hiero-ledger/sdk";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Hex } from "viem";
 import { HEDERA } from "../src/hedera.ts";
@@ -16,46 +16,52 @@ if (!from || !agent) throw new Error("usage: <FROM> <AGENT> [usdc] [hbar]");
 const net = (process.env.HEDERA_NETWORK ?? "testnet") as "testnet" | "mainnet";
 const H = HEDERA[net];
 const env = (k: string) => process.env[k] ?? (() => { throw new Error(`${k} not set`); })();
-// Account creation is throttled harder than other transfers: nodes answer BUSY, so retry patiently.
-const client = (account: string, key: string) =>
-  (net === "mainnet" ? Client.forMainnet() : Client.forTestnet())
-    .setOperator(AccountId.fromString(account), PrivateKey.fromStringECDSA(key.replace(/^0x/, "")))
-    .setMaxAttempts(40)
-    .setMaxBackoff(16_000);
-const mirrorAccount = async (evm: string) =>
-  (await fetch(`${H.mirror}/api/v1/accounts/${evm}`).then((x) => (x.ok ? x.json() : undefined))) as { account?: string } | undefined;
 
 const agentKey = env(`${agent}_PRIVATE_KEY`) as Hex;
 const evm = privateKeyToAccount(agentKey).address;
 const fromAccount = env(`${from}_HEDERA_ACCOUNT`);
-const payer = client(fromAccount, env(`${from}_PRIVATE_KEY`));
+const client = (net === "mainnet" ? Client.forMainnet() : Client.forTestnet()).setOperator(
+  AccountId.fromString(fromAccount),
+  PrivateKey.fromStringECDSA(env(`${from}_PRIVATE_KEY`).replace(/^0x/, "")),
+);
+const mirrorAccount = async () =>
+  (await fetch(`${H.mirror}/api/v1/accounts/${evm}`).then((x) => (x.ok ? x.json() : undefined))) as
+    | { account?: string; balance?: { tokens?: Array<{ token_id: string; balance: number }> } }
+    | undefined;
+
+/** Account creation is throttled on mainnet (BUSY): retry with a fresh transaction (new id) each time. */
+async function submit(label: string, build: () => Transaction): Promise<TransactionReceipt> {
+  for (let i = 1; ; i++) {
+    try {
+      const res = await build().execute(client);
+      const r = await res.getReceipt(client);
+      console.log(`${label}: ${r.status.toString()}  ${H.explorer}/transaction/${res.transactionId.toString()}`);
+      return r;
+    } catch (e) {
+      const busy = e instanceof StatusError && [Status.Busy, Status.TransactionExpired, Status.PlatformTransactionNotCreated].includes(e.status);
+      const retryable = busy || /max attempts|BUSY|timeout/i.test((e as Error).message);
+      if (!retryable || i >= 24) throw e;
+      console.log(`${label}: ${(e as Error).message.split("\n")[0]}; retry ${i} in 15 s`);
+      await new Promise((ok) => setTimeout(ok, 15_000));
+    }
+  }
+}
+
+let id = (await mirrorAccount())?.account;
+if (id) console.log(`${evm} already has account ${id}`);
+else {
+  const r = await submit("create account", () =>
+    new AccountCreateTransaction()
+      .setECDSAKeyWithAlias(PrivateKey.fromStringECDSA(agentKey.replace(/^0x/, "")).publicKey)
+      .setInitialBalance(new Hbar(Number(hbarStr)))
+      .setMaxAutomaticTokenAssociations(-1),
+  );
+  id = r.accountId!.toString();
+}
+
 const usdc = BigInt(Math.round(Number(usdcStr) * 1e6));
-
-const alias = AccountId.fromEvmAddress(0, 0, evm);
-if ((await mirrorAccount(evm))?.account) {
-  console.log(`${evm} already has an account: not funding it again`);
-} else {
-  const res = await new TransferTransaction()
-    .addHbarTransfer(fromAccount, new Hbar(-Number(hbarStr)))
-    .addHbarTransfer(alias, new Hbar(Number(hbarStr)))
-    .addTokenTransfer(H.usdc, fromAccount, -usdc)
-    .addTokenTransfer(H.usdc, alias, usdc)
-    .execute(payer);
-  const r = await res.getReceipt(payer);
-  console.log(`${r.status.toString()}: ${hbarStr} HBAR + ${usdcStr} USDC ${from} → ${evm}  ${H.explorer}/transaction/${res.transactionId.toString()}`);
-}
-payer.close();
-
-// Wait for the mirror node to show the new account, then have the agent pay once to complete it.
-let id: string | undefined;
-for (let i = 0; i < 30 && !id; i++) {
-  id = (await mirrorAccount(evm))?.account;
-  if (!id) await new Promise((ok) => setTimeout(ok, 2_000));
-}
-if (!id) throw new Error(`no account for ${evm} on the mirror node yet; rerun later`);
-const own = client(id, agentKey);
-const fin = await new TransferTransaction().addHbarTransfer(id, Hbar.fromTinybars(-1)).addHbarTransfer(fromAccount, Hbar.fromTinybars(1)).execute(own);
-const fr = await fin.getReceipt(own);
-own.close();
-console.log(`${fr.status.toString()}: ${agent} account ${id} completed  ${H.explorer}/account/${id}`);
-console.log(`add to keys.env: ${agent}_HEDERA_ACCOUNT=${id}`);
+const held = BigInt((await mirrorAccount())?.balance?.tokens?.find((t) => t.token_id === H.usdc)?.balance ?? 0);
+if (held >= usdc) console.log(`${id} already holds ${Number(held) / 1e6} USDC`);
+else await submit(`send ${usdcStr} USDC`, () => new TransferTransaction().addTokenTransfer(H.usdc, fromAccount, -usdc).addTokenTransfer(H.usdc, id!, usdc));
+client.close();
+console.log(`${agent} ${evm} = ${id}  ${H.explorer}/account/${id}\nadd to keys.env: ${agent}_HEDERA_ACCOUNT=${id}`);
