@@ -8,7 +8,12 @@
  *   HEDERA_NETWORK           testnet | mainnet            (default testnet)
  *   COPAY_HEDERA_ACCOUNT     CoPay's Hedera account id     (payTo + upstream payer)
  *   PUBLIC_URL, PORT         public base URL, listen port  (default http://localhost:8402, 8402)
- *   COPAY_ENS                ENS name advertised in the descriptor
+ *   COPAY_ENS                this instance's ENS name (e.g. testnet.copayagent.eth): payee checks, self-check, /v1/ens, /v1/verify
+ *   ENS_CHAIN                mainnet | sepolia, where the name lives (default mainnet)
+ *   ENS_RPC_URL              Ethereum RPC for ENS reads and the agent's ENS writes (default: public node)
+ *   ENS_OPERATOR_KEY         key with the instance's delegated ENS roles (default COPAY_PRIVATE_KEY; must match deployments/ens-<chain>.json)
+ *   ENS_FLEET                1 to spawn / prune <listing>.services.<name> names
+ *   ENS_GAS_BUDGET_ETH       most ETH the agent spends on ENS writes in any 24 h (default 0.003)
  *   MAX_COST_USD             most CoPay pays per upstream call: curated and provider-submitted endpoints (default 2)
  *   BAZAAR_MAX_COST_USD      lower cap for listings imported automatically from bazaars (default 0.25)
  *   MAX_REUSE_HOURS          longest CoPay reuses one response, i.e. the oldest data agents can ask for (default 24)
@@ -30,7 +35,10 @@ import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { CoPayEngine, usd } from "@copay/core";
 import { SettlementClient, networkByName, transportFor, type Deployment, type NetworkName } from "@copay/rails";
-import type { Hex } from "viem";
+import { createPublicClient, createWalletClient, http, parseEther, type Hex, type PublicClient } from "viem";
+import { mainnet, sepolia } from "viem/chains";
+import { ensChain, type GatewayDescriptor } from "@copay/ens";
+import { EnsAgent, type EnsInstance } from "./ens.ts";
 import { privateKeyToAccount } from "viem/accounts";
 import { createGateway } from "./app.ts";
 import type { Erc8004Deployment } from "./identity.ts";
@@ -143,7 +151,9 @@ setInterval(refreshCatalog, 15 * 60_000).unref();
 // Upstream URLs come from listings and submissions: only ever connect to public addresses.
 const schemes = [hederaUpstreamScheme({ net, accountId: hederaAccount, privateKeyHex: key })];
 if (baseNet) schemes.push(await baseUpstreamScheme(baseNet, privateKeyToAccount((env("UPSTREAM_EVM_KEY") ?? key) as Hex)));
-const upstream = new Upstream(paidUpstreamFetch({ schemes, pay, baseFetch: publicFetch }), publicFetch, pay);
+// ENS-named upstreams are only paid to the payee their name publishes (resolved before every payment).
+let ens: EnsAgent | undefined;
+const upstream = new Upstream(paidUpstreamFetch({ schemes, pay, baseFetch: publicFetch }), publicFetch, pay, (r) => (ens ? ens.payeeFor(r) : Promise.reject(new Error("ENS is off"))));
 const engine = new CoPayEngine({ settleGas: (rail) => (rail === H.rail ? hgas.settleGas() : undefined) });
 
 const store = new Store(env("COPAY_DB", join(process.cwd(), "data", "copay.sqlite"))!);
@@ -163,11 +173,53 @@ const identity = {
   erc8004: existsSync(erc8004File) ? [JSON.parse(readFileSync(erc8004File, "utf8")) as Erc8004Deployment] : [],
 };
 
+// ENS: this instance's name (COPAY_ENS) and the roles deployments/ens-<chain>.json says its operator holds.
+const ensName = env("COPAY_ENS");
+let gw: ReturnType<typeof createGateway>;
+if (ensName) {
+  const chainName = ensChain(env("ENS_CHAIN", "mainnet")!);
+  const chain = chainName === "mainnet" ? mainnet : sepolia;
+  const transport = http(env("ENS_RPC_URL", chainName === "mainnet" ? "https://ethereum-rpc.publicnode.com" : "https://ethereum-sepolia-rpc.publicnode.com"));
+  const depFile = join(root, "deployments", `ens-${chainName}.json`);
+  const instance = existsSync(depFile) ? (JSON.parse(readFileSync(depFile, "utf8")) as { instances?: Record<string, EnsInstance> }).instances?.[ensName] : undefined;
+  const opAccount = privateKeyToAccount((env("ENS_OPERATOR_KEY") ?? key) as Hex);
+  const operator = instance && opAccount.address.toLowerCase() === instance.operator.toLowerCase() ? createWalletClient({ chain, transport, account: opAccount }) : undefined;
+  if (instance && !operator) log("ens_operator_mismatch", { expected: instance.operator, got: opAccount.address });
+  ens = new EnsAgent({
+    chain: chainName,
+    pub: createPublicClient({ chain, transport }) as PublicClient,
+    name: ensName,
+    instance,
+    operator,
+    catalog,
+    publicUrl,
+    descriptor: async () => (await gw.app.request("/")).json() as Promise<GatewayDescriptor>,
+    probeFetch: publicFetch,
+    store,
+    bookGas: (amount, tx, note) => engine.ledger.record({ type: "cost", rail: H.rail, category: "gas", amount, ref: "ens", tx, note }),
+    gasBudgetWei: parseEther(env("ENS_GAS_BUDGET_ETH", "0.003")!),
+    fleet: env("ENS_FLEET") === "1",
+    log,
+  });
+}
+
 // Restores persisted state into the engine before anything else listens to the ledger.
-const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, gasCost: (rail, r) => (rail === H.rail ? hgas.receiptCost(r) : undefined), store, publicUrl, ensName: env("COPAY_ENS"), audit, identity, maxWaitSeconds: Number(env("MAX_WAIT_SECONDS", "600")), dailySpendCap: env("DAILY_SPEND_CAP_USD") ? usd(env("DAILY_SPEND_CAP_USD")!) : undefined, mcpRegistryAuth: env("MCP_REGISTRY_AUTH"),
+gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, gasCost: (rail, r) => (rail === H.rail ? hgas.receiptCost(r) : undefined), store, publicUrl, ensName: env("COPAY_ENS"), audit, identity, maxWaitSeconds: Number(env("MAX_WAIT_SECONDS", "600")), dailySpendCap: env("DAILY_SPEND_CAP_USD") ? usd(env("DAILY_SPEND_CAP_USD")!) : undefined, mcpRegistryAuth: env("MCP_REGISTRY_AUTH"),
   submissions: { pay, probe: publicFetch, maxPerHour: Number(env("SUBMISSIONS_PER_HOUR", "30")) },
+  ens,
   log,
 });
+
+if (ens) {
+  const agent = ens;
+  // Check the name against this gateway once it listens, then keep the fleet current.
+  setTimeout(async () => {
+    const c = await agent.selfCheck(true).catch((e) => ({ ok: false, checks: [{ check: "resolves", ok: false, detail: (e as Error).message }] }));
+    log("ens_self_check", { name: agent.name, ok: c.ok, failed: c.checks.filter((x) => !x.ok) });
+    await agent.fleetTick();
+  }, 5_000).unref();
+  setInterval(() => void agent.fleetTick(), 30 * 60_000).unref();
+}
 
 // Public audit trail: every ledger entry is mirrored to CoPay's HCS topic, resuming where it left off.
 let mirror: HcsMirror | undefined;
