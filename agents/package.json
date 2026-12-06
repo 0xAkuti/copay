@@ -9,8 +9,10 @@
   },
   "dependencies": {
     "@copay/sdk": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@x402/evm": "2.33.0",
     "@x402/hedera": "2.33.0",
+    "@x402/mcp": "2.33.0",
     "viem": "^2.58.10"
   }
 }

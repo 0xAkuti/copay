@@ -190,12 +190,18 @@ importers:
       '@copay/sdk':
         specifier: workspace:*
         version: link:../packages/sdk
+      '@modelcontextprotocol/sdk':
+        specifier: 1.32.2
+        version: 1.32.2(zod@4.6.7)
       '@x402/evm':
         specifier: 2.33.0
         version: 2.33.0(typescript@5.9.3)
       '@x402/hedera':
         specifier: 2.33.0
         version: 2.33.0(protobufjs@8.6.6)
+      '@x402/mcp':
+        specifier: 2.33.0
+        version: 2.33.0
       viem:
         specifier: ^2.58.10
         version: 2.58.10(typescript@5.9.3)(zod@4.6.7)
