@@ -125,7 +125,7 @@ if (a.fork) {
 if (!rpc) throw new Error("pass --rpc <url> or --fork");
 const pub = createPublicClient({ chain, transport: http(rpc) }) as PublicClient;
 // --max-gwei: wait until the base fee (+ a 0.001 gwei tip) fits under the cap, then pay at most the cap.
-if (a["max-gwei"]) setFeePolicy(cappedFees(pub, parseGwei(a["max-gwei"]), 1_000_000n, (b) => log(`  base fee ${formatGwei(b)} gwei is above the ${a["max-gwei"]} gwei cap; waiting…`)));
+if (a["max-gwei"]) setFeePolicy(cappedFees(pub, parseGwei(a["max-gwei"]), 1_000_000n, (b) => log(`  base fee ${formatGwei(b)} gwei + 0.001 tip is above the ${a["max-gwei"]} gwei cap; waiting…`)));
 // --broadcast url,…: also hand every signed tx to these RPCs (public mempools don't always spread low-fee txs).
 // Never on a fork: those txs are signed with the real key and would be valid on mainnet.
 const fanout = a.fork || a.anvil ? [] : (a.broadcast ?? "").split(",").filter(Boolean);
