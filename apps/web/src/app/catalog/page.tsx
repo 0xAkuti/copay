@@ -12,17 +12,19 @@ import "@/styles/catalog.css";
 
 const CatalogActivity = lazy(() => import("@/components/catalog/CatalogActivity"));
 const tabs = [
-  { id: "browse", label: "Browse APIs", icon: "search" },
-  { id: "connect", label: "Use with AI", icon: "service-custom-software" },
-  { id: "activity", label: "Activity", icon: "service-data-analytics" },
-  { id: "add", label: "Add your x402", icon: "plus" },
+  { id: "browse", path: "/catalog", label: "Browse APIs", icon: "search" },
+  { id: "connect", path: "/catalog/connect", label: "Use with AI", icon: "service-custom-software" },
+  { id: "activity", path: "/catalog/activity", label: "Activity", icon: "service-data-analytics" },
+  { id: "add", path: "/catalog/add", label: "Add your x402", icon: "plus" },
 ] as const;
 
 export default function CatalogPage() {
   const [params] = useSearchParams();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const navigate = useNavigate();
-  const tab = pathname === "/catalog/activity" ? "activity" : tabs.find(t => t.id === params.get("view"))?.id ?? "browse";
+  const path = pathname.replace(/\/+$/, "");
+  const legacyTab = path === "/catalog" ? tabs.find(item => item.id === params.get("view")) : undefined;
+  const tab = (legacyTab ?? tabs.find(item => item.path === path) ?? tabs[0]).id;
   const [resources, setResources] = useState<CatalogResource[]>([]);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(emptyCatalogFilters);
@@ -38,11 +40,11 @@ export default function CatalogPage() {
   const searchRef = useRef<HTMLInputElement>(null);
   const [expandHost, setExpandHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (pathname !== "/catalog" || params.get("view") !== "activity") return;
+    if (!legacyTab) return;
     const remaining = new URLSearchParams(params);
     remaining.delete("view");
-    navigate({ pathname: "/catalog/activity", search: remaining.toString() }, { replace: true });
-  }, [pathname, params, navigate]);
+    navigate({ pathname: legacyTab.path, search: remaining.toString(), hash }, { replace: true });
+  }, [legacyTab, params, hash, navigate]);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError("");
@@ -54,7 +56,8 @@ export default function CatalogPage() {
   }, [revision]);
   function chooseTab(id: string) {
     setToolsAnimating(false);
-    navigate(id === "activity" ? "/catalog/activity" : id === "browse" ? "/catalog" : `/catalog?view=${id}`, { replace: true });
+    const destination = tabs.find(item => item.id === id);
+    if (destination && destination.path !== path) navigate(destination.path);
   }
   const needle = search.trim().toLowerCase();
   const filtered = resources.filter(r =>

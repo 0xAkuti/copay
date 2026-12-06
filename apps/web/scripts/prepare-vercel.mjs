@@ -22,7 +22,7 @@ await cp(dist, `${output}/static`, { recursive: true });
 await writeFile(`${output}/config.json`, `${JSON.stringify({
   version: 3,
   routes: [
-    { src: "^/(?:|welcome/?|how-it-works/?|economics/?|use-cases/?|faq/?|catalog(?:/activity)?/?|llms\\.txt)$", headers: { Link: discoveryLinks }, continue: true },
+    { src: "^/(?:|welcome/?|how-it-works/?|economics/?|use-cases/?|faq/?|catalog(?:/(?:connect|activity|add))?/?|llms\\.txt)$", headers: { Link: discoveryLinks }, continue: true },
     { src: "^/llms\\.txt$", headers: { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" }, continue: true },
     // Keep conventional discovery URLs on this origin tied to the gateway's current docs.
     { src: "^/SKILL\\.md$", status: 307, headers: { Location: `${agentGateway}/SKILL.md` } },

@@ -6,6 +6,8 @@ const pages: Record<string, string> = {
   "/use-cases": "Use cases",
   "/faq": "FAQ",
   "/catalog": "CoPay Catalog",
+  "/catalog/connect": "Use with AI",
+  "/catalog/add": "Add your x402",
   "/catalog/activity": "Gateway activity",
 };
 export function routeNames(): Record<string, string> {

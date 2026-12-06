@@ -106,8 +106,12 @@ See `../../docs/security-intake.md` for the backend review and unresolved findin
 - `/economics`: interactive equal-split calculator, rebate examples and the conditions that affect sharing.
 - `/use-cases`: a pooled risk report, BTC spot-price reuse and a paid x402 feed, with playback and fullscreen scenario switching.
 - `/faq`: accessible expandable answers.
-- `/catalog`: live APIs, agent setup and x402 endpoint submission.
-- `/catalog/activity`: gateway activity and recent transactions. Existing `/catalog?view=activity` links redirect here.
+- `/catalog`: browse live APIs.
+- `/catalog/connect`: AI agent setup.
+- `/catalog/activity`: gateway activity and recent transactions.
+- `/catalog/add`: x402 endpoint submission.
+
+Legacy `/catalog?view=connect`, `?view=activity`, and `?view=add` links redirect to their matching paths. Each catalog tab supports direct links, reloads, and browser back/forward navigation.
 
 The shared-path logo, Archivo/Newsreader typography, monochrome tokens, halftone artwork, page transitions and sticky header come from the current Vite site. Global CSS is split by purpose in `src/styles`. Unused agency pages/content and old tooling are omitted. The skip link stays above the sticky header when focused.
 

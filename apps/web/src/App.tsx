@@ -28,6 +28,8 @@ const CatalogPage = lazy(() => import("@/app/catalog/page"));
 
 const descriptions: Record<string, string> = {
   "/catalog": "Browse CoPay’s live API catalog, get quotes, connect your agent and explore gateway activity.",
+  "/catalog/connect": "Connect your AI agent to CoPay with prompts, MCP tools and gateway integration.",
+  "/catalog/add": "Preview and register a compatible x402 endpoint in CoPay’s API catalog.",
   "/catalog/activity": "Explore CoPay’s live gateway activity, revenue, costs, savings and recent transactions.",
   "/welcome": site.description,
   "/how-it-works":
@@ -43,14 +45,15 @@ const descriptions: Record<string, string> = {
 function DocumentTitle() {
   const { pathname } = useLocation();
   useEffect(() => {
-    const page = routeNames()[pathname];
+    const path = pathname.replace(/\/+$/, "");
+    const page = routeNames()[path];
     document.title =
       pathname === "/welcome"
         ? `${site.name} / Data carpooling for AI agents`
         : `${page ?? "Page not found"} / ${site.name}`;
     document
       .querySelector('meta[name="description"]')
-      ?.setAttribute("content", descriptions[pathname] ?? site.description);
+      ?.setAttribute("content", descriptions[path] ?? site.description);
   }, [pathname]);
   return null;
 }
@@ -120,6 +123,8 @@ export function App() {
             <Route path="/use-cases" element={<UseCasesPage />} />
             <Route path="/faq" element={<FaqPage />} />
             <Route path="/catalog" element={<Suspense fallback={<p className="container-page py-12" role="status">Loading the API catalog…</p>}><CatalogPage /></Suspense>} />
+            <Route path="/catalog/connect" element={<Suspense fallback={<p className="container-page py-12" role="status">Loading agent setup…</p>}><CatalogPage /></Suspense>} />
+            <Route path="/catalog/add" element={<Suspense fallback={<p className="container-page py-12" role="status">Loading endpoint submission…</p>}><CatalogPage /></Suspense>} />
             <Route path="/catalog/activity" element={<Suspense fallback={<p className="container-page py-12" role="status">Loading gateway activity…</p>}><CatalogPage /></Suspense>} />
             <Route
               path="/services"
