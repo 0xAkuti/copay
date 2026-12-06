@@ -8,6 +8,12 @@ function duration(ms: number): string {
   return s % 3600 === 0 ? `${s / 3600}h` : s % 60 === 0 ? `${s / 60}min` : `${s}s`;
 }
 
+/** copay-mcp's target: its ENS name when it has one (payees then checked against it), else the URL. */
+function mcpTarget(ensName: string | undefined, url: string, json: boolean): string {
+  const [k, v] = ensName ? ["COPAY_ENS", ensName] : ["COPAY_URL", url];
+  return json ? `"${k}": "${v}"` : `${k}=${v}`;
+}
+
 export function skillMd(d: GatewayDeps): string {
   const url = d.publicUrl;
   const seen = new Set<string>();
@@ -147,18 +153,18 @@ which never leaves your machine.
 
 \`\`\`json
 { "mcpServers": { "copay": { "command": "npx", "args": ["-y", "copay-mcp"],
-  "env": { "COPAY_URL": "${url}", "COPAY_AGENT_KEY": "0x…" } } } }
+  "env": { ${mcpTarget(d.ensName, url, true)}, "COPAY_AGENT_KEY": "0x…" } } } }
 \`\`\`
 
-Claude Code: \`claude mcp add copay -e COPAY_URL=${url} -e COPAY_AGENT_KEY=0x… -- npx -y copay-mcp\`.
+Claude Code: \`claude mcp add copay -e ${mcpTarget(d.ensName, url, false)} -e COPAY_AGENT_KEY=0x… -- npx -y copay-mcp\`.
 
 Use a dedicated agent wallet with a small balance. A brand-new key works on the test networks: call \`copay_onboard\`
 (rail \`tachi\`) to get test tUSD and the pool approval, gas paid by CoPay. Tools: \`copay_catalog\` → \`copay_quote\` →
 \`copay_fetch\` (pays) · \`copay_account\` · \`copay_onboard\` · \`copay_withdraw\`. To pay USDC on Hedera too, add
 \`COPAY_HEDERA_ACCOUNT_ID\` (ECDSA key = \`COPAY_AGENT_KEY\` unless \`COPAY_HEDERA_KEY\` is set). Per-payment cap:
 \`COPAY_MAX_PAYMENT_USD\` (default 0.50). TypeScript agents can use the SDK in the CoPay repo (\`packages/sdk\`).${d.ensName ? `
-With \`COPAY_ENS=${d.ensName}\` instead of \`COPAY_URL\` (and \`CoPay.fromEns\` in the SDK) the server finds the gateway from
-the name and refuses any payment or approval to an address the name doesn't publish. \`copay_verify\` checks any agent name.` : ""}
+The server (like \`CoPay.fromEns\` in the SDK) finds the gateway from \`${d.ensName}\` and refuses any payment or approval
+to an address the name doesn't publish. \`COPAY_URL\` instead of \`COPAY_ENS\` skips that check. \`copay_verify\` checks any agent name.` : ""}
 
 ${providers}
 ## Popular resources
