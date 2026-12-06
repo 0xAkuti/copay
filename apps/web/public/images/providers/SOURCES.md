@@ -4,8 +4,16 @@ Retrieved on 2026-12-06 from provider-owned sites, their linked repositories, or
 
 | Catalog upstream host | Local asset | Official source |
 | --- | --- | --- |
+| `messari.io` and subdomains | `messari.png` | https://docs.messari.io/mintlify-assets/_mintlify/favicons/messari-f8af6bf9/xHhRKBO2Q9QikT-E/_generated/favicon/android-chrome-192x192.png, linked by https://docs.messari.io/ |
+| `glassnode.com` and subdomains | `glassnode.png` | https://glassnode.com/favicon.png, linked by https://glassnode.com/ |
+| `nansen.ai` and subdomains | `nansen.png` | https://framerusercontent.com/images/X6PAJXo4BDwSFLJcxI2JZNWsQ.png, linked by https://www.nansen.ai/ |
+| `elfa.ai` and subdomains | `elfa.png` | https://elfa.ai/icon.png?icon.6c808fcd.png, linked by https://elfa.ai/ |
+| `massive.com` and subdomains | `massive.png` | https://massive.com/brands/favicon-massive.png, linked by https://massive.com/ |
+| `exa.ai` and subdomains | `exa.ico` | https://exa.ai/favicon.ico?v=2026-12-01, linked by https://exa.ai/ |
+| `you.com` and subdomains | `you.png` | https://you.com/icon.png?icon.3dm_2p8qz9a3y.png, linked by https://you.com/ |
+| `twitterapi.io` and subdomains | `twitterapi.svg` | https://twitterapi.io/icon.svg, linked by https://twitterapi.io/ (the API vendor's own mark, not the X logo) |
 | `api.binance.com` | `binance.ico` | https://bin.bnbstatic.com/static/images/common/favicon.ico |
-| `api.coingecko.com` | `coingecko.ico` | https://www.coingecko.com/favicon.ico |
+| `coingecko.com` and subdomains (including `pro-api.coingecko.com`) | `coingecko.ico` | https://www.coingecko.com/favicon.ico |
 | `api.alternative.me` | `alternative-me.png` | https://alternative.me/apple-touch-icon.png |
 | `api.paidcheck.dev` | `paidcheck.svg` | https://paidcheck.dev/favicon.svg |
 | `api.rhizo.reza.dev` | `rhizo.svg` | https://rhizo.reza.dev/favicon.svg |
@@ -26,3 +34,5 @@ Known CoPay-routed resource IDs preserve their original provider logos: `spot-pr
 Remaining endpoints use the interface's service icons in `ProviderServiceIcon.tsx`. These original outline symbols describe market data, news, audits, risk reports, payments, security checks, opportunities, swaps, inference, and creative APIs. They are not presented as provider logos. Failed images fall back to a relevant network mark, then a service icon.
 
 Public homepages, standard favicon paths, linked documentation, and agent metadata were checked for the remaining catalog providers. Generic Next.js and ngrok favicons were rejected. Several services expose only API responses, text branding, or unavailable endpoints; their hosting platform's logo is not used as the provider identity.
+
+Provider recognition uses an explicit domain allowlist and a dot boundary for subdomains, so `pro-api.coingecko.com` matches CoinGecko while `coingecko.com.example.org` does not. Shared hosting roots such as `vercel.app` are never matched. Mainnet resource IDs for CoinGecko, Glassnode, Nansen, Elfa, Massive, Exa, You.com, and TwitterAPI.io were verified against `https://copay-mainnet.akuti.xyz/v1/catalog` on 2026-12-06 and retain those logos when routed through CoPay. Descriptions mentioning another brand do not override the actual upstream provider.
