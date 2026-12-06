@@ -522,6 +522,8 @@ export function createGateway(d: GatewayDeps) {
       return json(c, 400, { error: "payment_terms_mismatch", expected: req });
     }
     const v = await rail.verify(payload, req);
+    // batch-settlement: a client whose channel state is behind gets the server's state to resync and retry.
+    if (v.corrective) return json(c, 402, v.corrective, { "payment-required": encodePaymentRequiredHeader(v.corrective) });
     if (!v.ok || !v.payer) return json(c, 402, { error: "payment_invalid", reason: v.reason });
 
     const agent = v.payer;

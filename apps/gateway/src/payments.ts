@@ -1,5 +1,5 @@
 import { HTTPFacilitatorClient } from "@x402/core/server";
-import type { PaymentPayload, PaymentRequirements, SettleResponse } from "@x402/core/types";
+import type { PaymentPayload, PaymentRequired, PaymentRequirements, SettleResponse } from "@x402/core/types";
 import { TestUSDAbi, type Transport } from "@copay/rails";
 import { decodeFunctionResult, encodeFunctionData, getAddress, recoverTypedDataAddress, type Address, type Hex } from "viem";
 import type { Micros } from "@copay/core";
@@ -8,6 +8,8 @@ export type Caip2 = `${string}:${string}`;
 
 export interface VerifyResult {
   ok: boolean;
+  /** A 402 to send instead of a plain rejection, so the client can resync and retry (batch-settlement). */
+  corrective?: PaymentRequired;
   /** Normalized agent id (lowercase EVM address when resolvable). */
   payer?: string;
   reason?: string;

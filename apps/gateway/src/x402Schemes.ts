@@ -139,6 +139,7 @@ export class X402SchemeRails {
   readonly authCapture: PaymentRail;
   readonly server: x402ResourceServer;
   readonly channels: BatchSettlementChannelManager;
+  readonly deployment: X402Deployment;
   private templates = new Map<string, PaymentRequirements>();
   /** auth-capture holds authorized before the handler, voided unless captured in time (by payload signature). */
   private holds = new Map<string, ReturnType<typeof setTimeout>>();
@@ -150,6 +151,7 @@ export class X402SchemeRails {
   ) {
     this.server = server;
     this.channels = channels;
+    this.deployment = o.deployment;
     this.batch = this.rail(BATCH_SCHEME);
     this.authCapture = this.rail(AUTH_CAPTURE_SCHEME);
   }
@@ -289,7 +291,13 @@ export class X402SchemeRails {
         if (scheme === AUTH_CAPTURE_SCHEME) return self.authorizeHold(payload, req);
         try {
           const r = await self.server.verifyPayment(payload, req);
-          if (!r.isValid) return { ok: false, reason: r.invalidReason ?? r.invalidMessage ?? "invalid payment" };
+          if (!r.isValid) {
+            const reason = r.invalidReason ?? r.invalidMessage ?? "invalid payment";
+            // The stock server attaches its channel state to the 402 so the client can recover.
+            const pr = await self.server.createPaymentRequiredResponse([req], payload.resource ?? { url: "" }, reason, undefined, undefined, payload).catch(() => undefined);
+            const corrective = pr?.accepts.some((a) => a.extra && "channelState" in a.extra) ? pr : undefined;
+            return { ok: false, reason, corrective };
+          }
           // auth-capture's verify doesn't name the payer: it is the EIP-3009 authorization's `from`.
           const payer = r.payer ?? (payload.payload as { authorization?: { from?: string } }).authorization?.from;
           return { ok: true, payer: payer?.toLowerCase() };
