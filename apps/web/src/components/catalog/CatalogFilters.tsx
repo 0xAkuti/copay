@@ -55,25 +55,42 @@ export function CatalogFilters({ resources, value, onChange }: {
   useEffect(() => {
     if (!open) return;
     if (focusFirst.current) { root.current?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus(); focusFirst.current = false; }
-    function outside(event: PointerEvent) {
+    let pointerStartedInside = false;
+    function outsidePointer(event: PointerEvent) {
+      pointerStartedInside = event.target instanceof Node && !!root.current?.contains(event.target);
+      if (!pointerStartedInside) setOpen(false);
+    }
+    function releasePointer() { pointerStartedInside = false; }
+    function outsideFocus(event: FocusEvent) {
+      if (pointerStartedInside) return;
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
     }
     function escape(event: KeyboardEvent) {
+      pointerStartedInside = false;
       if (event.key !== "Escape") return;
       event.preventDefault(); setOpen(false); trigger.current?.focus({ preventScroll: true });
     }
-    document.addEventListener("pointerdown", outside);
+    document.addEventListener("pointerdown", outsidePointer);
+    document.addEventListener("pointerup", releasePointer);
+    document.addEventListener("pointercancel", releasePointer);
+    document.addEventListener("focusin", outsideFocus);
     document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
+    return () => {
+      document.removeEventListener("pointerdown", outsidePointer);
+      document.removeEventListener("pointerup", releasePointer);
+      document.removeEventListener("pointercancel", releasePointer);
+      document.removeEventListener("focusin", outsideFocus);
+      document.removeEventListener("keydown", escape);
+    };
   }, [open]);
 
   function toggle(group: keyof CatalogFilterState, option: string) {
     onChange({ ...value, [group]: value[group].includes(option) ? value[group].filter(item => item !== option) : [...value[group], option] });
   }
 
-  return <div className="catalog-filters" ref={root} onBlur={event => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
-  }}>
+  // Label clicks briefly focus the containing catalog panel before their checkbox.
+  // The outside-focus listener ignores that intermediate focus during an inside press.
+  return <div className="catalog-filters" ref={root}>
     <button ref={trigger} className="catalog-filter-trigger" type="button" aria-expanded={open} aria-controls={`${id}-filters`} onClick={() => setOpen(current => !current)} onKeyDown={event => {
       if (event.key === "ArrowDown") {
         event.preventDefault();
