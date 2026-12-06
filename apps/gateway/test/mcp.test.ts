@@ -100,3 +100,14 @@ describe("hosted MCP (/mcp, x402 over MCP)", () => {
     expect((await h.gw.app.request(`${BASE}/mcp`)).status).toBe(405);
   });
 });
+
+describe("agent identity routes", () => {
+  it("serves the ERC-8004 registration file and icon", async () => {
+    const r = await h.gw.app.request(`${BASE}/.well-known/agent-registration.json`);
+    expect(r.status).toBe(200);
+    const j = (await r.json()) as { type: string; services: Array<{ name: string }>; x402Support: boolean };
+    expect(j.type).toContain("eip-8004#registration-v1");
+    expect(j.services.map((s) => s.name)).toContain("MCP");
+    expect((await h.gw.app.request(`${BASE}/icon.svg`)).headers.get("content-type")).toBe("image/svg+xml");
+  });
+});

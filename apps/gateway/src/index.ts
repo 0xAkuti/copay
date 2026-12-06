@@ -33,6 +33,7 @@ import { SettlementClient, networkByName, transportFor, type Deployment, type Ne
 import type { Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { createGateway } from "./app.ts";
+import type { Erc8004Deployment } from "./identity.ts";
 import { HcsMirror, hederaClient } from "./hcs.ts";
 import { Store } from "./store.ts";
 import { HEDERA, facilitatorFeePayer, hederaGas, hederaOnboarding, hederaPayOptions, hederaUpstreamScheme, hederaUsdcPayout, mirrorResolver, type HederaNet } from "./hedera.ts";
@@ -152,8 +153,18 @@ const hcsTopic =
   hcsEnv === "off" ? undefined : (hcsEnv ?? (existsSync(hcsFile) ? (JSON.parse(readFileSync(hcsFile, "utf8")) as { topicId: string }).topicId : undefined));
 const audit = hcsTopic ? { hcsTopic, explorer: `${H.explorer}/topic/${hcsTopic}`, mirror: `${H.mirror}/api/v1/topics/${hcsTopic}/messages` } : undefined;
 
+// Agent identity: ERC-8004 entry on Hedera (deployments/erc8004-hedera-<net>.json, from scripts/erc8004-register.ts) + HCS-14 UAID.
+const erc8004File = join(root, "deployments", `erc8004-hedera-${net}.json`);
+const identity = {
+  hederaAccount,
+  hederaNetwork: H.caip2,
+  hcsTopic,
+  operator: privateKeyToAccount(key).address,
+  erc8004: existsSync(erc8004File) ? [JSON.parse(readFileSync(erc8004File, "utf8")) as Erc8004Deployment] : [],
+};
+
 // Restores persisted state into the engine before anything else listens to the ledger.
-const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, gasCost: (rail, r) => (rail === H.rail ? hgas.receiptCost(r) : undefined), store, publicUrl, ensName: env("COPAY_ENS"), audit, maxWaitSeconds: Number(env("MAX_WAIT_SECONDS", "600")), dailySpendCap: env("DAILY_SPEND_CAP_USD") ? usd(env("DAILY_SPEND_CAP_USD")!) : undefined, mcpRegistryAuth: env("MCP_REGISTRY_AUTH"),
+const gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, gasCost: (rail, r) => (rail === H.rail ? hgas.receiptCost(r) : undefined), store, publicUrl, ensName: env("COPAY_ENS"), audit, identity, maxWaitSeconds: Number(env("MAX_WAIT_SECONDS", "600")), dailySpendCap: env("DAILY_SPEND_CAP_USD") ? usd(env("DAILY_SPEND_CAP_USD")!) : undefined, mcpRegistryAuth: env("MCP_REGISTRY_AUTH"),
   submissions: { pay, probe: publicFetch, maxPerHour: Number(env("SUBMISSIONS_PER_HOUR", "30")) },
   log,
 });

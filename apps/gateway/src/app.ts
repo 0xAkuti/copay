@@ -32,6 +32,7 @@ import { mountOnboarding, type OnboardingRail } from "./onboard.ts";
 import { mountSubmissions, type SubmissionOptions } from "./submit.ts";
 import { openapi, skillMd } from "./docs.ts";
 import { mountHostedMcp } from "./mcp.ts";
+import { ICON_SVG, agentRegistration, type RegistrationInput } from "./identity.ts";
 import { buildRequest, UpstreamError, UpstreamInputError, type Catalog, type Resource, type Upstream } from "./upstream.ts";
 
 export interface GatewayDeps {
@@ -58,6 +59,8 @@ export interface GatewayDeps {
   dailySpendCap?: bigint;
   /** "Add your endpoint": providers submit x402 URLs at POST /v1/upstreams. */
   submissions?: SubmissionOptions;
+  /** Agent identity (ERC-8004 registration file, HCS-14 UAID), served at /.well-known/agent-registration.json. */
+  identity?: Omit<RegistrationInput, "publicUrl" | "mcp" | "ensName">;
   /** Serve the hosted MCP endpoint at /mcp (default true). */
   hostedMcp?: boolean;
   /** Public MCP registry proof (`v=MCPv1; k=ed25519; p=…`), served at /.well-known/mcp-registry-auth. */
@@ -323,7 +326,11 @@ export function createGateway(d: GatewayDeps) {
         dashboard: `${d.publicUrl}/dashboard`,
         openapi: `${d.publicUrl}/openapi.json`,
         ...(d.hostedMcp !== false ? { mcp: `${d.publicUrl}/mcp` } : {}),
+        agentRegistration: `${d.publicUrl}/.well-known/agent-registration.json`,
       },
+      identity: d.identity?.erc8004?.length
+        ? { erc8004: d.identity.erc8004.map((r) => ({ agentId: r.agentId, agentRegistry: r.agentRegistry, agentWallet: r.agentWallet })), uaid: d.identity.erc8004[0]!.uaid }
+        : undefined,
       headers: {
         "CoPay-Max-Age": "seconds; oldest response you accept, up to the resource's ttlSeconds (default: its defaultMaxAgeSeconds). Larger = more reuse, lower price",
         "CoPay-Max-Wait": `seconds; how long you'd wait to share a purchase (0 = buy now, max ${maxWaitCapMs / 1000})`,
@@ -879,6 +886,9 @@ export function createGateway(d: GatewayDeps) {
   app.get("/dashboard", (c) => c.html(dashboardHtml(d.name ?? "CoPay")));
   if (d.onboarding?.size)
     mountOnboarding(app, { settlements: d.settlements, rails: d.onboarding, now, log, bookCost: (rail, amount, ref, tx) => d.engine.recordCost(rail, "gas", amount, ref, tx) });
+  const registration = () => agentRegistration({ ...d.identity, publicUrl: d.publicUrl, ensName: d.ensName, mcp: d.hostedMcp !== false });
+  app.get("/.well-known/agent-registration.json", (c) => c.json(registration(), 200, { "access-control-allow-origin": "*", "cache-control": "max-age=300" }));
+  app.get("/icon.svg", (c) => c.body(ICON_SVG, 200, { "content-type": "image/svg+xml", "cache-control": "max-age=86400" }));
   if (d.hostedMcp !== false) mountHostedMcp(app, { catalog: d.catalog, publicUrl: d.publicUrl, name: "copay", log });
   if (d.submissions) mountSubmissions(app, { catalog: d.catalog, store: d.store, publicUrl: d.publicUrl, policy: () => d.engine.policy, now, log }, d.submissions);
 
