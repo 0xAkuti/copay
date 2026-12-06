@@ -58,7 +58,7 @@ export interface GatewayDeps {
   /** Most CoPay spends of its own money (upstreams + gas) in any 24 h, in micro-USD; past it, new purchases pause. */
   dailySpendCap?: bigint;
   /** ENS agent (ens.ts): payee checks, self-check, fleet, name verification. */
-  ens?: SubmissionEns & { status(): Promise<unknown>; verify(name: string): Promise<{ ok: boolean }> };
+  ens?: SubmissionEns & { status(): Promise<unknown>; verify(name: string): Promise<{ ok: boolean }>; ccip?(sender: string, data: Hex): Promise<Hex> };
   /** "Add your endpoint": providers submit x402 URLs at POST /v1/upstreams. */
   submissions?: SubmissionOptions;
   /** Agent identity (ERC-8004 registration file, HCS-14 UAID), served at /.well-known/agent-registration.json. */
@@ -913,6 +913,20 @@ export function createGateway(d: GatewayDeps) {
   if (d.ens) {
     const ens = d.ens;
     app.get("/v1/ens", async (c) => json(c, 200, await ens.status()));
+    // CCIP-Read (ERC-3668) for <listing>.services.<name>: CoPayOffchainResolver sends clients here and
+    // accepts the answer only with the operator key's signature. Open to browsers (the ENS app).
+    const ccipCors = { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" };
+    app.options("/v1/ens/ccip", () => new Response(null, { status: 204, headers: ccipCors }));
+    app.post("/v1/ens/ccip", async (c) => {
+      const body = (await c.req.json().catch(() => undefined)) as { sender?: string; data?: string } | undefined;
+      if (!ens.ccip || !body?.sender || !/^0x[0-9a-fA-F]*$/.test(body.data ?? "")) return c.json({ message: "expected {sender, data}" }, 400, ccipCors);
+      try {
+        return c.json({ data: await ens.ccip(body.sender, body.data as Hex) }, 200, ccipCors);
+      } catch (e) {
+        const status = (e as { status?: number }).status === 503 ? 503 : 400;
+        return c.json({ message: (e as Error).message }, status, ccipCors);
+      }
+    });
     const verifies: number[] = [];
     app.get("/v1/verify/:name", async (c) => {
       const t = now();

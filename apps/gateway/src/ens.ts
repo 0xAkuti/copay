@@ -5,11 +5,13 @@
  *   (`payeeFor`, used by `Upstream` before every upstream payment).
  * - **Self-check.** The instance's own name must publish this gateway's endpoint, payees and pool
  *   spenders; drift shows on `/v1/ens` and the dashboard.
- * - **Fleet.** Every listing gets `<id>.services.<name>` (spawned when it goes live, pruned when it
- *   has been gone or suspended for a while); every provider CoPay pins gets `<id>.providers.<name>`.
+ * - **Listing names.** Every live listing resolves as `<id>.services.<name>`: the services name's
+ *   resolver defers to this gateway (CCIP-Read), which answers from the live catalog and signs with the
+ *   operator key. No transaction per listing; names come and go with the catalog.
+ * - **Provider names.** Every provider CoPay pins gets `<id>.providers.<name>` on chain.
  * - **Verify.** `verify(name)` runs the ENSIP-25/26/28/31 checks plus a live 402 probe on any name.
  *
- * Writes are bounded by a daily gas budget and booked as costs.
+ * On-chain writes are bounded by a daily gas budget and booked as costs.
  */
 import {
   ENSV2,
@@ -19,15 +21,13 @@ import {
   chainIdOf,
   chainlinkAbi,
   coinTypeFor,
+  ccipAnswer,
   diffRecords,
-  dnsEncode,
   discoverCoPay,
   isEmpty,
-  labelId,
   labelStatus,
   payeeBytes,
   payeeFromBytes,
-  permissionedResolverAbi,
   PayeeVerifier,
   recordsMulticall,
   registryAbi,
@@ -35,13 +35,14 @@ import {
   send,
   toLabel,
   verifyAgentName,
+  type CcipSigner,
   type EnsChain,
   type GatewayDescriptor,
   type NameReport,
   type RecordSet,
   type Wallet,
 } from "@copay/ens";
-import { encodeFunctionData, namehash, type Address, type Hex, type PublicClient } from "viem";
+import { encodeFunctionData, type Address, type Hex, type PublicClient } from "viem";
 import { normalize } from "viem/ens";
 import type { Store } from "./store.ts";
 import type { Catalog, Fetcher, Resource } from "./upstream.ts";
@@ -52,7 +53,10 @@ export interface EnsInstance {
   registry: Address;
   operator: Address;
   pool: string;
-  fleet: { resolver: Address; services: Address; providers: Address };
+  /** On-chain provider names: their resolver and registry. */
+  fleet: { resolver: Address; providers: Address };
+  /** Listing names: the CCIP-Read resolver on services.<name> and the endpoint it sends clients to. */
+  services?: { resolver: Address; url: string };
 }
 
 export interface EnsAgentOptions {
@@ -61,7 +65,7 @@ export interface EnsAgentOptions {
   /** This instance's name, e.g. testnet.copayagent.eth. */
   name: string;
   instance?: EnsInstance;
-  /** Key holding the fleet's registrar and resolver roles (services. and providers.). Without it: read-only. */
+  /** Operator key: signs listing names (CCIP-Read) and registers provider names. Without it: read-only. */
   operator?: Wallet;
   catalog: Catalog;
   publicUrl: string;
@@ -74,25 +78,10 @@ export interface EnsAgentOptions {
   bookGas?: (usdMicros: bigint, tx: string, note: string) => void;
   /** Most ETH (wei) the agent spends on ENS writes in any 24 h. */
   gasBudgetWei?: bigint;
-  /** Minimum time between live-record writes. */
-  /** Spawn and prune the services fleet. */
-  fleet?: boolean;
-  /** Listings gone this long lose their name. */
-  pruneAfterMs?: number;
-  /** Most names spawned per fleet run. */
-  spawnPerRun?: number;
   now?: () => number;
   log?: (msg: string, extra?: Record<string, unknown>) => void;
 }
 
-interface FleetEntry {
-  id: string;
-  spawnedAt: number;
-  goneSince?: number;
-  tx?: string;
-}
-
-const FLEET_META = "ens_fleet";
 const PROVIDERS_META = "ens_providers";
 const SPENT_META = "ens_gas_spent";
 
@@ -101,18 +90,15 @@ export class EnsAgent {
   readonly name: string;
   private readonly now: () => number;
   private readonly log: (msg: string, extra?: Record<string, unknown>) => void;
-  private readonly fleet: Record<string, FleetEntry>;
   private readonly providers: Record<string, { name: string; payTo: string; network: string; tx?: string }>;
   private spent: Array<{ at: number; wei: string; tx: string; what: string }>;
-  private last: { selfCheck?: SelfCheck; fleet?: { at: number; spawned: string[]; pruned: string[]; skipped?: string } } = {};
-  private busy = false;
+  private last: { selfCheck?: SelfCheck } = {};
 
   constructor(private readonly o: EnsAgentOptions) {
     this.name = normalize(o.name);
     this.reader = new EnsReader(o.pub, { ttlMs: 10 * 60_000 });
     this.now = o.now ?? Date.now;
     this.log = o.log ?? (() => undefined);
-    this.fleet = JSON.parse(o.store?.getMeta(FLEET_META) ?? "{}");
     this.providers = JSON.parse(o.store?.getMeta(PROVIDERS_META) ?? "{}");
     this.spent = JSON.parse(o.store?.getMeta(SPENT_META) ?? "[]");
   }
@@ -171,6 +157,13 @@ export class EnsAgent {
       const prefChains = new Set(found.preferences.map((p) => Number(p.chainId)));
       const railChains = d.rails.map((r) => chainIdOf(r.network));
       checks.push({ check: "ENSIP-31 lists this gateway's rails", ok: railChains.every((c) => prefChains.has(c)), detail: [...prefChains].join(", ") || "not set" });
+      const first = this.o.instance?.services ? this.o.catalog.list()[0] : undefined;
+      if (first) {
+        const n = `${safeLabel(first.id)}.services.${this.name}`;
+        const want = this.serviceRecords(first).texts["agent-endpoint[x402]"];
+        const got = await this.reader.text(n, "agent-endpoint[x402]").catch((e: Error) => `error: ${e.message}`);
+        checks.push({ check: "listing names resolve (CCIP-Read)", ok: got === want, detail: got === want ? n : `${n}: ${got ?? "nothing"}` });
+      }
     } catch (e) {
       checks.push({ check: "resolves", ok: false, detail: (e as Error).message });
     }
@@ -256,67 +249,32 @@ Resold by ${this.name} (pooled, x402). Quote: ${this.o.publicUrl}/v1/quote/${r.i
     };
   }
 
-  /**
-   * One fleet run: every live listing has a name under services.<name>; listings gone (removed or
-   * suspended) for `pruneAfterMs` lose theirs. Bounded per run and by the gas budget.
-   */
-  async fleetTick(): Promise<void> {
-    if (!this.o.fleet || !this.o.operator || !this.o.instance || this.busy) return;
-    this.busy = true;
-    const spawned: string[] = [];
-    const pruned: string[] = [];
-    let skipped: string | undefined;
-    const { services, resolver } = this.o.instance.fleet;
+
+  /** What a name under services.<name> publishes: the live catalog, nothing else. */
+  listingRecords(name: string): RecordSet | undefined {
     const parent = `services.${this.name}`;
+    const n = name.toLowerCase();
+    if (n === parent) {
+      return { texts: { description: `Every API ${this.name} resells, one name each, following the live catalog (signed off chain, CCIP-Read).`, [GATEWAY_KEY]: this.name }, datas: {}, addrs: {} };
+    }
+    if (!n.endsWith(`.${parent}`)) return undefined;
+    const label = n.slice(0, -parent.length - 1);
+    if (label.includes(".")) return undefined;
+    const r = this.o.catalog.list().find((x) => safeLabel(x.id) === label);
+    return r ? this.serviceRecords(r) : undefined;
+  }
+
+  /** Answer a CCIP-Read request for the services resolver (POST /v1/ens/ccip), signed by the operator key. */
+  async ccip(sender: string, request: Hex): Promise<Hex> {
+    const services = this.o.instance?.services;
+    const signer = this.o.operator?.account as Partial<CcipSigner> | undefined;
+    if (!services || !signer?.sign) throw new CcipError(503, "this gateway doesn't serve ENS listing names");
+    if (sender.toLowerCase() !== services.resolver.toLowerCase()) throw new CcipError(400, `unknown resolver ${sender}`);
     try {
-      const live = new Map(this.o.catalog.list().map((r) => [safeLabel(r.id), r]));
-      // Prune first: frees budget for the listings that sell.
-      for (const [label, e] of Object.entries(this.fleet)) {
-        if (live.has(label)) {
-          delete e.goneSince;
-          continue;
-        }
-        e.goneSince ??= this.now();
-        if (this.now() - e.goneSince < (this.o.pruneAfterMs ?? 6 * 3_600_000)) continue;
-        // The fleet resolver keys records by name and answers for the whole subtree, so unregistering
-        // alone would leave the name resolving: unlink its records first (recordId 0), then free the label.
-        const name = `${label}.${parent}`;
-        if ((await this.o.pub.readContract({ address: resolver, abi: permissionedResolverAbi, functionName: "getRecordId", args: [namehash(name)] })) !== 0n) {
-          const unlink = encodeFunctionData({ abi: permissionedResolverAbi, functionName: "linkToRecord", args: [dnsEncode(name), 0n] });
-          const r0 = await this.affordable(resolver, unlink);
-          if (!r0.ok) throw new BudgetError(r0.reason!);
-          await this.write(`unlink ${label}`, resolver, unlink);
-        }
-        const data = encodeFunctionData({ abi: registryAbi, functionName: "unregister", args: [labelId(label)] });
-        const room = await this.affordable(services, data);
-        if (!room.ok) throw new BudgetError(room.reason!);
-        if ((await labelStatus(this.o.pub, services, label)) === 2) await this.write(`prune ${label}`, services, data);
-        delete this.fleet[label];
-        pruned.push(label);
-        this.reader.forget(`${label}.${parent}`);
-      }
-      const expiry = BigInt(Math.floor(this.now() / 1000) + 365 * 86_400);
-      for (const [label, r] of live) {
-        if (spawned.length >= (this.o.spawnPerRun ?? 5)) break;
-        if (!this.fleet[label] && (await labelStatus(this.o.pub, services, label)) !== 2) {
-          const data = encodeFunctionData({ abi: registryAbi, functionName: "register", args: [label, this.o.operator.account.address, "0x0000000000000000000000000000000000000000", resolver, 0n, expiry] });
-          const room = await this.affordable(services, data);
-          if (!room.ok) throw new BudgetError(room.reason!);
-          const tx = await this.write(`spawn ${label}`, services, data);
-          this.fleet[label] = { id: r.id, spawnedAt: this.now(), tx };
-          spawned.push(label);
-        } else this.fleet[label] ??= { id: r.id, spawnedAt: this.now() };
-        // Records are written (or refreshed) for every listed name; unchanged ones cost nothing.
-        await this.writeRecords(resolver, `${label}.${parent}`, this.serviceRecords(r), `records ${label}`);
-        this.o.store?.setMeta(FLEET_META, JSON.stringify(this.fleet));
-      }
+      const { data } = await ccipAnswer({ sender: services.resolver, request, records: (n) => this.listingRecords(n), signer: signer as CcipSigner });
+      return data;
     } catch (e) {
-      skipped = (e as Error).message;
-      if (!(e instanceof BudgetError)) this.log("ens_fleet_failed", { error: skipped });
-    } finally {
-      this.o.store?.setMeta(FLEET_META, JSON.stringify(this.fleet));
-      this.last.fleet = { at: this.now(), spawned, pruned, skipped };
-      this.busy = false;
+      throw new CcipError(400, (e as Error).message);
     }
   }
 
@@ -364,11 +322,15 @@ Resold by ${this.name} (pooled, x402). Quote: ${this.o.publicUrl}/v1/quote/${r.i
       operator: this.o.operator?.account.address,
       instance: this.o.instance,
       selfCheck: self,
-      fleet: {
-        parent: `services.${this.name}`,
-        names: Object.entries(this.fleet).map(([label, e]) => ({ name: `${label}.services.${this.name}`, resource: e.id, spawnedAt: new Date(e.spawnedAt).toISOString(), goneSince: e.goneSince ? new Date(e.goneSince).toISOString() : undefined, tx: e.tx })),
-        lastRun: this.last.fleet,
-      },
+      services: this.o.instance?.services
+        ? {
+            parent: `services.${this.name}`,
+            resolver: this.o.instance.services.resolver,
+            gateway: this.o.instance.services.url,
+            served: "off chain, signed (CCIP-Read)",
+            names: this.o.catalog.list().map((r) => ({ name: `${safeLabel(r.id)}.services.${this.name}`, resource: r.id })),
+          }
+        : undefined,
       providers: Object.values(this.providers),
       gas: { spentTodayWei: this.spentToday().toString(), budgetWei: (this.o.gasBudgetWei ?? 3_000_000_000_000_000n).toString(), recent: this.spent.slice(-10) },
     };
@@ -382,6 +344,15 @@ export interface SelfCheck {
 }
 
 class BudgetError extends Error {}
+
+export class CcipError extends Error {
+  constructor(
+    readonly status: 400 | 503,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 /** Resource ids are slugs already; make sure they're valid labels. */
 const safeLabel = (id: string) => toLabel(id);

@@ -75,6 +75,47 @@ describe("upstream payees pinned by ENS", () => {
   });
 });
 
+describe("CCIP-Read endpoint for listing names", () => {
+  const noFetch = (async () => new Response("unused")) as unknown as typeof fetch;
+  const gw = createGateway({
+    engine: new CoPayEngine(),
+    rails: new Rails([]),
+    catalog: new Catalog(),
+    upstream: new Upstream(noFetch, noFetch),
+    settlements: new Map(),
+    publicUrl: "https://copay.test",
+    ens: {
+      name: "testnet.copayagent.eth",
+      verifyProvider: async () => ({ ok: true }),
+      nameProvider: async () => undefined,
+      status: async () => ({}),
+      verify: async () => ({ ok: true }),
+      ccip: async (sender, data) => {
+        if (sender !== "0x00000000000000000000000000000000000000aa") throw Object.assign(new Error("unknown resolver"), { status: 400 });
+        return `0x${data.slice(2)}ff`;
+      },
+    },
+  });
+  const post = (body: unknown) => gw.app.request("https://copay.test/v1/ens/ccip", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+  it("answers {sender, data} with {data}, open to browsers", async () => {
+    const r = await post({ sender: "0x00000000000000000000000000000000000000aa", data: "0x1234" });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ data: "0x1234ff" });
+    expect(r.headers.get("access-control-allow-origin")).toBe("*");
+    const pre = await gw.app.request("https://copay.test/v1/ens/ccip", { method: "OPTIONS" });
+    expect(pre.status).toBe(204);
+  });
+
+  it("rejects malformed requests and other resolvers", async () => {
+    expect((await post({ sender: "0xaa" })).status).toBe(400);
+    expect((await post({ sender: "0x00000000000000000000000000000000000000aa", data: "nothex" })).status).toBe(400);
+    const r = await post({ sender: "0x00000000000000000000000000000000000000bb", data: "0x12" });
+    expect(r.status).toBe(400);
+    expect(((await r.json()) as { message: string }).message).toMatch(/unknown resolver/);
+  });
+});
+
 describe("submissions vouched for by ENS", () => {
   const probe = (async (url: string) => {
     const pr = {

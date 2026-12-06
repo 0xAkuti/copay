@@ -12,7 +12,6 @@
  *   ENS_CHAIN                mainnet | sepolia, where the name lives (default mainnet)
  *   ENS_RPC_URL              Ethereum RPC for ENS reads and the agent's ENS writes (default: public node)
  *   ENS_OPERATOR_KEY         key with the instance's delegated ENS roles (default COPAY_PRIVATE_KEY; must match deployments/ens-<chain>.json)
- *   ENS_FLEET                1 to spawn / prune <listing>.services.<name> names
  *   ENS_GAS_BUDGET_ETH       most ETH the agent spends on ENS writes in any 24 h (default 0.003)
  *   MAX_COST_USD             most CoPay pays per upstream call: curated and provider-submitted endpoints (default 2)
  *   BAZAAR_MAX_COST_USD      lower cap for listings imported automatically from bazaars (default 0.25)
@@ -225,7 +224,6 @@ if (ensName) {
     store,
     bookGas: (amount, tx, note) => engine.ledger.record({ type: "cost", rail: H.rail, category: "gas", amount, ref: "ens", tx, note }),
     gasBudgetWei: parseEther(env("ENS_GAS_BUDGET_ETH", "0.003")!),
-    fleet: env("ENS_FLEET") === "1",
     log,
   });
 }
@@ -239,13 +237,13 @@ gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlem
 
 if (ens) {
   const agent = ens;
-  // Check the name against this gateway once it listens, then keep the fleet current.
-  setTimeout(async () => {
+  // Check the name against this gateway once it listens, then every 5 minutes.
+  const check = async () => {
     const c = await agent.selfCheck(true).catch((e) => ({ ok: false, checks: [{ check: "resolves", ok: false, detail: (e as Error).message }] }));
     log("ens_self_check", { name: agent.name, ok: c.ok, failed: c.checks.filter((x) => !x.ok) });
-    await agent.fleetTick();
-  }, 5_000).unref();
-  setInterval(() => void agent.fleetTick(), 30 * 60_000).unref();
+  };
+  setTimeout(check, 5_000).unref();
+  setInterval(check, 5 * 60_000).unref();
 }
 
 // Public audit trail: every ledger entry is mirrored to CoPay's HCS topic, resuming where it left off.

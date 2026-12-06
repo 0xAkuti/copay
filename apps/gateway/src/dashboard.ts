@@ -69,7 +69,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   </div>
   <div class="grid2" id="ens-row" hidden>
     <section class="panel"><h2>ENS: who gets paid</h2><div id="ens-name" class="muted"></div><div id="ens-checks"></div></section>
-    <section class="panel"><h2>ENS names issued</h2><div id="ens-names"></div><div id="ens-gas" class="muted"></div></section>
+    <section class="panel"><h2>ENS names</h2><div id="ens-services" class="muted"></div><div id="ens-names"></div><div id="ens-gas" class="muted"></div></section>
   </div>
 </div>
 <script>
@@ -170,9 +170,11 @@ async function refreshEns() {
     { label: "Detail", value: (c) => c.detail ?? "" },
   ], sc ? sc.checks : []));
   const rows = [
-    ...e.fleet.names.map((n) => ({ name: n.name, what: "listing " + n.resource + (n.goneSince ? " (gone)" : ""), tx: n.tx })),
     ...e.providers.map((p) => ({ name: p.name, what: "payee " + short(p.payTo) + " on " + p.network, tx: p.tx })),
   ];
+  $("ens-services").textContent = e.services
+    ? e.services.names.length + " listings resolve as <id>." + e.services.parent + ", " + e.services.served + (e.services.names[0] ? ", e.g. " + e.services.names[0].name : "")
+    : "";
   $("ens-names").replaceChildren(table([
     { label: "Name", mono: true, value: (n) => n.name },
     { label: "For", value: (n) => n.what },
