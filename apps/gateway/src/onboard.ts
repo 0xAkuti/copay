@@ -47,8 +47,16 @@ export function mountOnboarding(
     log: (m: string, e?: Record<string, unknown>) => void;
     /** Book gas CoPay paid (micro-USD). */
     bookCost?: (rail: string, amount: bigint, ref: string, tx: string) => void;
+    /**
+     * Sponsor native onboardings only out of profit: the rail's current profit (micro-USD) must cover
+     * the expected fee (the last one paid, or `sponsorEstimate`). Unset: always sponsor.
+     */
+    sponsorFrom?: (rail: string) => bigint;
+    /** Expected fee of one native onboarding before any was paid (micro-USD). Default $0.05. */
+    sponsorEstimate?: bigint;
   },
 ) {
+  const lastCost = new Map<string, bigint>();
   const recent = new Map<string, number>();
   const window = new Map<string, number[]>();
 
@@ -122,11 +130,23 @@ export function mountOnboarding(
     if (used.length >= (r.maxPerHour ?? 30)) return c.json({ error: "onboarding_budget_exhausted", retryAfterSeconds: Math.ceil((used[0]! + 3_600_000 - o.now()) / 1000) }, 429);
     const t = x.s.transport;
     if (r.kind === "hedera") {
+      const fee = lastCost.get(railId) ?? o.sponsorEstimate ?? 50_000n;
+      if (o.sponsorFrom && o.sponsorFrom(railId) < fee)
+        return c.json(
+          {
+            error: "onboarding_not_sponsored",
+            reason: `CoPay pays approval fees only out of profit, and its profit on ${railId} is below the ~$${Number(fee) / 1e6} fee right now. Submit the allowance yourself (prepare shows it) or pay per request with x402.`,
+          },
+          402,
+        );
       recent.set(`${railId}:${owner}`, o.now());
       used.push(o.now());
       try {
         const { id, cost } = await r.submit(owner, body.transaction!);
-        if (cost) o.bookCost?.(railId, cost, `onboard:${owner}`, id);
+        if (cost) {
+          o.bookCost?.(railId, cost, `onboard:${owner}`, id);
+          lastCost.set(railId, cost);
+        }
         o.log("onboarded", { rail: railId, agent: owner, allowance: id });
         return c.json({ ok: true, txs: { allowance: id }, explorer: { allowance: r.explorerTx(id) } });
       } catch (e) {

@@ -57,6 +57,8 @@ export interface GatewayDeps {
   maxWaitSeconds?: number;
   /** Most CoPay spends of its own money (upstreams + gas) in any 24 h, in micro-USD; past it, new purchases pause. */
   dailySpendCap?: bigint;
+  /** Pay agents' native onboarding fees only out of the rail's profit. */
+  onboardFromProfit?: boolean;
   /** ENS agent (ens.ts): payee checks, self-check, fleet, name verification. */
   ens?: SubmissionEns & { status(): Promise<unknown>; verify(name: string): Promise<{ ok: boolean }>; ccip?(sender: string, data: Hex): Promise<Hex> };
   /** "Add your endpoint": providers submit x402 URLs at POST /v1/upstreams. */
@@ -905,7 +907,14 @@ export function createGateway(d: GatewayDeps) {
   app.get("/openapi.json", (c) => c.json(openapi(d)));
   app.get("/dashboard", (c) => c.html(dashboardHtml(d.name ?? "CoPay")));
   if (d.onboarding?.size)
-    mountOnboarding(app, { settlements: d.settlements, rails: d.onboarding, now, log, bookCost: (rail, amount, ref, tx) => d.engine.recordCost(rail, "gas", amount, ref, tx) });
+    mountOnboarding(app, {
+      settlements: d.settlements,
+      rails: d.onboarding,
+      now,
+      log,
+      bookCost: (rail, amount, ref, tx) => d.engine.recordCost(rail, "gas", amount, ref, tx),
+      sponsorFrom: d.onboardFromProfit ? (rail) => d.engine.ledger.books(rail).profit : undefined,
+    });
   const registration = () => agentRegistration({ ...d.identity, publicUrl: d.publicUrl, ensName: d.ensName, mcp: d.hostedMcp !== false });
   app.get("/.well-known/agent-registration.json", (c) => c.json(registration(), 200, { "access-control-allow-origin": "*", "cache-control": "max-age=300" }));
   app.get("/icon.svg", (c) => c.body(ICON_SVG, 200, { "content-type": "image/svg+xml", "cache-control": "max-age=86400" }));
