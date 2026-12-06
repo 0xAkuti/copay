@@ -27,6 +27,7 @@
  *   COPAY_DB                 SQLite file (default ./data/copay.sqlite): ledger, purchases, responses survive restarts
  *   INCLUDE_PUBLIC_FEEDS     1 to also resell free public market feeds (test networks / demo)
  *   ONBOARD_MAX_PER_HOUR     gasless onboardings relayed per hour, all agents together (default 30)
+ *   ONBOARD_FROM_PROFIT      1: pay Hedera approval fees only while the rail's profit covers them (default: 1 on mainnet)
  *   MAX_WAIT_SECONDS         longest pool wait accepted (default 600; keep below the proxy timeout, e.g. 75 behind Cloudflare)
  *   SUBMISSIONS_PER_HOUR     "add your endpoint" probes per hour, all submitters together (default 30)
  *   MCP_REGISTRY_AUTH        public proof record for the MCP registry (served at /.well-known/mcp-registry-auth)
@@ -229,7 +230,7 @@ if (ensName) {
 }
 
 // Restores persisted state into the engine before anything else listens to the ledger.
-gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, gasCost: (rail, r) => (rail === H.rail ? hgas.receiptCost(r) : undefined), store, publicUrl, ensName: env("COPAY_ENS"), audit, identity, maxWaitSeconds: Number(env("MAX_WAIT_SECONDS", "600")), dailySpendCap: env("DAILY_SPEND_CAP_USD") ? usd(env("DAILY_SPEND_CAP_USD")!) : undefined, mcpRegistryAuth: env("MCP_REGISTRY_AUTH"),
+gw = createGateway({ engine, rails: new Rails(rails), catalog, upstream, settlements, onboarding, gasCost: (rail, r) => (rail === H.rail ? hgas.receiptCost(r) : undefined), store, publicUrl, ensName: env("COPAY_ENS"), audit, identity, maxWaitSeconds: Number(env("MAX_WAIT_SECONDS", "600")), dailySpendCap: env("DAILY_SPEND_CAP_USD") ? usd(env("DAILY_SPEND_CAP_USD")!) : undefined, onboardFromProfit: env("ONBOARD_FROM_PROFIT", net === "mainnet" ? "1" : "0") === "1", mcpRegistryAuth: env("MCP_REGISTRY_AUTH"),
   submissions: { pay, probe: publicFetch, maxPerHour: Number(env("SUBMISSIONS_PER_HOUR", "30")) },
   ens,
   log,

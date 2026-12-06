@@ -40,6 +40,13 @@ HCS topic, so anyone can audit its profit and loss.
     then a Base upstream ([tx](https://hashscan.io/mainnet/transaction/0.0.10571514@1796549030.911035729)), from
     [`agents/src/mainnet-check.ts`](../agents/src/mainnet-check.ts). The two purchases cost $0.0082 upstream and
     brought in $0.0102.
+  - Mainnet, three agents ([`mainnet-fleet.ts`](../agents/src/mainnet-fleet.ts)): one buys an HBAR price, and two
+    reuse it at a shared price, which rebates the first
+    ([BUY_NOW](https://hashscan.io/mainnet/transaction/0.0.10571514@1796562761.509411116),
+    [HIT](https://hashscan.io/mainnet/transaction/0.0.10571514@1796562774.525847377),
+    [HIT](https://hashscan.io/mainnet/transaction/0.0.10571514@1796562776.332348625)). Then all three pool a $0.05
+    Glassnode metric and pay $0.025 each instead of $0.0575, in
+    [one settle](https://hashscan.io/mainnet/transaction/0x02e8a52cf6dd2e16552badcf1559e936270b7a8e74f2dce4525c7cde35d4436f).
   - Testnet: a pool of 3 in one settle ([tx](https://hashscan.io/testnet/transaction/0x733558dc76a998dfd3d9af2295dc8a3ff800df9edba1f82d99996252463856b1)),
     and a credit withdrawal ([tx](https://hashscan.io/testnet/transaction/0.0.11744463@1796485903.034465331)).
 
