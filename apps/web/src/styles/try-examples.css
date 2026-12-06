@@ -15,7 +15,7 @@
 .try-examples-trigger:focus-visible { outline: 2px solid var(--nf-ink); outline-offset: 5px; }
 .try-examples-trigger[data-current="true"] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
 .try-examples-chevron { display: block; flex-shrink: 0; height: 14px; width: 14px; }
-.try-examples-trigger[aria-expanded="true"] .try-examples-chevron { transform: rotate(180deg); }
+.try-examples [aria-expanded="true"] .try-examples-chevron { transform: rotate(180deg); }
 .try-examples-popup {
   background: var(--nf-paper);
   border: 1px solid var(--nf-ink);
@@ -46,6 +46,7 @@
 .try-examples-popup a[aria-current="page"] { background: var(--nf-surface); }
 .try-examples-popup a[data-overview="true"] { min-height: 68px; }
 .try-examples-overview-icon { align-items: center; display: flex; flex: 0 0 62px; justify-content: center; }
+.try-examples-mark { align-items: center; background: var(--nf-surface); border: 1px solid var(--nf-ink); display: flex; flex: 0 0 62px; height: 42px; justify-content: center; width: 62px; }
 .try-examples-popup a:focus-visible { outline: 2px solid var(--nf-ink); outline-offset: -2px; }
 .try-examples-popup .use-case-art { flex: 0 0 62px; width: 62px; }
 .try-examples-popup a > span { min-width: 0; }
@@ -58,3 +59,4 @@
 .try-examples[data-layout="mobile"] .try-examples-popup a { gap: 12px; padding-inline: 10px; }
 .try-examples[data-layout="mobile"] .try-examples-popup .use-case-art { flex-basis: 54px; width: 54px; }
 .try-examples[data-layout="mobile"] .try-examples-overview-icon { flex-basis: 54px; }
+.try-examples[data-layout="mobile"] .try-examples-mark { flex-basis: 54px; height: 36px; width: 54px; }

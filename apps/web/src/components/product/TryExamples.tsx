@@ -1,24 +1,41 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { TransitionLink } from "@/components/motion/TransitionLink";
-import { Icon } from "@/components/icons/Icon";
+import { Icon, type IconName } from "@/components/icons/Icon";
 import { UseCaseArt } from "./UseCaseArt";
 import "@/styles/try-examples.css";
 
-const examples = [
+const useCaseExamples = [
   { href: "/use-cases", label: "All use cases", caption: "Explore the walkthroughs.", art: null },
-  { href: "/use-cases#risk-pool", label: "Pool a risk report", caption: "Two agents. One shared purchase.", art: "research" },
-  { href: "/use-cases#spot-price", label: "Share a BTC quote", caption: "Buy once. Let the next agent join.", art: "market" },
-  { href: "/use-cases#paid-feed", label: "Reuse an x402 feed", caption: "One paid response, shared again.", art: "cloud" },
-] as const;
+  { href: "/use-cases#risk-pool", label: "Pool a risk report", caption: "Two agents. One shared purchase.", art: "research" as const },
+  { href: "/use-cases#spot-price", label: "Share a BTC quote", caption: "Buy once. Let the next agent join.", art: "market" as const },
+  { href: "/use-cases#paid-feed", label: "Reuse an x402 feed", caption: "One paid response, shared again.", art: "cloud" as const },
+];
+
+export type ExampleLink = {
+  href: string;
+  label: string;
+  caption: string;
+  art?: "market" | "research" | "cloud" | null;
+  icon?: IconName;
+};
 
 type Props = {
   layout?: "desktop" | "mobile";
   onSelect?: () => void;
 };
 
-export function UseCasesMenu({ layout = "desktop", onSelect }: Props) {
+export function ExamplesMenu({ label, menuLabel, examples, layout = "desktop", onSelect, triggerClassName, underlineCurrent = false, ariaCurrent, leading, isCurrent }: Props & {
+  label: string;
+  menuLabel: string;
+  examples: readonly ExampleLink[];
+  triggerClassName: string;
+  underlineCurrent?: boolean;
+  ariaCurrent?: "page" | "location";
+  leading?: ReactNode;
+  isCurrent: (href: string) => boolean;
+}) {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const id = useId();
@@ -103,6 +120,7 @@ export function UseCasesMenu({ layout = "desktop", onSelect }: Props) {
     const destination = new URL(event.currentTarget.href, window.location.href);
     setOpen(false);
     onSelect?.();
+    event.currentTarget.closest("dialog")?.close();
     // Router navigation also updates the selected example when only the hash changes.
     if (destination.pathname === pathname && destination.search === search) {
       event.preventDefault();
@@ -154,8 +172,9 @@ export function UseCasesMenu({ layout = "desktop", onSelect }: Props) {
       <button
         type="button"
         ref={triggerRef}
-        className={`try-examples-trigger ${layout === "mobile" ? "type-display-m" : "type-ui"}`}
-        data-current={pathname === "/use-cases" || undefined}
+        className={triggerClassName}
+        data-current={underlineCurrent || undefined}
+        aria-current={ariaCurrent}
         aria-expanded={open}
         aria-controls={`${id}-navigation`}
         onPointerDown={(event) => { clickPointer.current = event.pointerType; }}
@@ -166,10 +185,11 @@ export function UseCasesMenu({ layout = "desktop", onSelect }: Props) {
         }}
         onKeyDown={handleTriggerKey}
       >
-        Use cases
+        {leading}
+        {label}
         <Icon name="chevron-down" size={20} className="try-examples-chevron" />
       </button>
-      <nav className="try-examples-popup" id={`${id}-navigation`} aria-label="Use cases" hidden={!open}>
+      <nav className="try-examples-popup" id={`${id}-navigation`} aria-label={menuLabel} hidden={!open}>
         <ul>
           {examples.map((example, index) => (
             <li key={example.href}>
@@ -178,12 +198,12 @@ export function UseCasesMenu({ layout = "desktop", onSelect }: Props) {
                 ref={(element) => { linkRefs.current[index] = element; }}
                 aria-labelledby={`${id}-title-${index}`}
                 aria-describedby={`${id}-caption-${index}`}
-                aria-current={`${pathname}${hash}` === example.href ? "page" : undefined}
-                data-overview={example.art === null || undefined}
+                aria-current={isCurrent(example.href) ? "page" : undefined}
+                data-overview={(!example.art && !example.icon) || undefined}
                 onClick={selectExample}
                 onKeyDown={(event) => handleLinkKey(event, index)}
               >
-                {example.art ? <UseCaseArt kind={example.art} /> : <span className="try-examples-overview-icon"><Icon name="arrow-right" size={20} /></span>}
+                {example.art ? <UseCaseArt kind={example.art} /> : example.icon ? <span className="try-examples-mark"><Icon name={example.icon} /></span> : <span className="try-examples-overview-icon"><Icon name="arrow-right" size={20} /></span>}
                 <span>
                   <span id={`${id}-title-${index}`} className="try-examples-title">{example.label}</span>
                   <span id={`${id}-caption-${index}`} className="try-examples-caption">{example.caption}</span>
@@ -195,4 +215,18 @@ export function UseCasesMenu({ layout = "desktop", onSelect }: Props) {
       </nav>
     </div>
   );
+}
+
+export function UseCasesMenu({ layout = "desktop", onSelect }: Props) {
+  const { pathname, hash } = useLocation();
+  return <ExamplesMenu
+    label="Use cases"
+    menuLabel="Use cases"
+    examples={useCaseExamples}
+    layout={layout}
+    onSelect={onSelect}
+    triggerClassName={`try-examples-trigger ${layout === "mobile" ? "type-display-m" : "type-ui"}`}
+    underlineCurrent={pathname === "/use-cases"}
+    isCurrent={href => `${pathname}${hash}` === href}
+  />;
 }

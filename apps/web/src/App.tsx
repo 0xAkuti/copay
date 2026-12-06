@@ -106,7 +106,7 @@ export function App() {
           }
           bookCallMenu={
             <div className="grid gap-3">
-              <CatalogNavLink className="w-full" />
+              <CatalogNavLink className="w-full" layout="mobile" />
               <HeroVideo placement="nav" />
             </div>
           }
