@@ -38,6 +38,7 @@ import {
   formatEther,
   getAddress,
   http,
+  custom,
   keccak256,
   pad,
   toHex,
@@ -80,6 +81,7 @@ const { values: a } = parseArgs({
     "operator-key-env": { type: "string" },
     "max-gwei": { type: "string" },
     "await-tx": { type: "string" },
+    broadcast: { type: "string" },
     "extra-account-chains": { type: "string", default: "" },
     primary: { type: "boolean", default: false },
     "skip-probe": { type: "boolean", default: false },
@@ -124,7 +126,20 @@ if (!rpc) throw new Error("pass --rpc <url> or --fork");
 const pub = createPublicClient({ chain, transport: http(rpc) }) as PublicClient;
 // --max-gwei: wait until the base fee (+ a 0.001 gwei tip) fits under the cap, then pay at most the cap.
 if (a["max-gwei"]) setFeePolicy(cappedFees(pub, parseGwei(a["max-gwei"]), 1_000_000n, (b) => log(`  base fee ${formatGwei(b)} gwei is above the ${a["max-gwei"]} gwei cap; waiting…`)));
-const wallet = (k: Hex): Wallet => createWalletClient({ chain, transport: http(rpc), account: privateKeyToAccount(k) });
+// --broadcast url,…: also hand every signed tx to these RPCs (public mempools don't always spread low-fee txs).
+// Never on a fork: those txs are signed with the real key and would be valid on mainnet.
+const fanout = a.fork || a.anvil ? [] : (a.broadcast ?? "").split(",").filter(Boolean);
+const walletTransport = fanout.length
+  ? custom({
+      async request({ method, params }) {
+        if (method === "eth_sendRawTransaction") {
+          for (const url of fanout) void fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(15_000) }).catch(() => undefined);
+        }
+        return pub.request({ method, params } as never);
+      },
+    })
+  : http(rpc);
+const wallet = (k: Hex): Wallet => createWalletClient({ chain, transport: walletTransport, account: privateKeyToAccount(k) });
 // A previous run's tx may still be waiting in the mempool (--await-tx <hash,...> if this RPC doesn't see it).
 if (!a.fork) await awaitPending(pub, owner.address, (a["await-tx"] ?? "").split(",").filter(Boolean) as Hex[], () => log("  waiting for DEPLOYER's pending txs to be mined…"));
 const ownerW = wallet(process.env.DEPLOYER_PRIVATE_KEY as Hex);
