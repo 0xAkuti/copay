@@ -120,7 +120,7 @@ export function createCoPayMcp(copay: CoPay, info = { name: "copay", version: "0
         "One-time: approve CoPay's pool settlement contract on a rail (needed to join pools) and, on test networks, receive test funds. " +
         "Normally gasless: CoPay submits the transactions and pays the gas; you only sign. Use it first on 'tachi' if you have no funds there. " +
         "On Hedera ('hedera-testnet', 'hedera') it approves your USDC for pools (you need an ECDSA account whose EVM address is your key's, holding USDC). " +
-        "CoPay pays the Hedera fee only while its profit covers it; otherwise (payFee 'auto') you submit the approval yourself and pay the ~$0.05 HBAR fee. " +
+        "On Hedera mainnet you submit the approval yourself and pay the ~$0.05 HBAR fee (payFee 'auto' does this whenever CoPay declines to pay). " +
         "Without onboarding you can still pay per request; only pools need it.",
       inputSchema: {
         rail: z.string().default("tachi").describe("Rail id with pools: tachi, hedera-testnet or hedera"),
