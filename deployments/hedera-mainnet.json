@@ -1,0 +1,16 @@
+{
+  "network": "hedera-mainnet",
+  "rail": "hedera",
+  "chainId": 295,
+  "settlement": "0x9fcbe544bf1041ee71d472880fe13da7bd3d365f",
+  "token": "0x000000000000000000000000000000000006f89a",
+  "tokenSymbol": "USDC",
+  "tokenIsTestUSD": false,
+  "owner": "0x5F5DcA6f5cC95EEDCad238066db22A227F6dfFb3",
+  "relayer": "0x5F5DcA6f5cC95EEDCad238066db22A227F6dfFb3",
+  "treasury": "0x5F5DcA6f5cC95EEDCad238066db22A227F6dfFb3",
+  "deployedAt": "2026-12-06T08:52:37.702Z",
+  "txs": {
+    "settlement": "0x85e18e75e9cdaba7c586e78d33bb7b48c30813d0a15b3997185ed1976e00e90a"
+  }
+}
