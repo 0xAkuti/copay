@@ -3,13 +3,13 @@
   "name": "xyz.akuti.copay/copay-mcp",
   "title": "CoPay",
   "description": "Buy paid x402 API data at a shared price: reuse, pools and rebates on Hedera and Tachi.",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "websiteUrl": "https://copay.akuti.xyz",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "copay-mcp",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
