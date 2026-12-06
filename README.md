@@ -82,7 +82,17 @@ const r = await copay.fetch("spot-price", { symbol: "BTCUSDT" }, { maxAgeSeconds
 r.data; r.receipt?.decision; r.summary; // e.g. "pooled with 2 other agent(s); paid $0.004334"
 ```
 
-**MCP** (Claude, Cursor, any MCP client): [`copay-mcp`](https://www.npmjs.com/package/copay-mcp), tools
+**Hosted MCP, nothing to install**: `https://copay.akuti.xyz/mcp` (streamable HTTP, stateless, holds no keys).
+`copay_catalog`, `copay_quote`, `copay_account` and `copay_stats` are free; `copay_fetch` is paid with x402 over MCP
+(the PaymentRequired comes back as the tool result, the client pays and calls again with `_meta["x402/payment"]`;
+[`@x402/mcp`](https://www.npmjs.com/package/@x402/mcp) clients do it automatically). Same pricing and guards as plain
+HTTP, since every call runs through the gateway's own routes ([`apps/gateway/src/mcp.ts`](apps/gateway/src/mcp.ts)).
+
+```bash
+claude mcp add --transport http copay https://copay.akuti.xyz/mcp
+```
+
+**Local MCP** (Claude, Cursor, any MCP client), for pools and credits: [`copay-mcp`](https://www.npmjs.com/package/copay-mcp), tools
 `copay_catalog`, `copay_quote`, `copay_fetch`, `copay_account`, `copay_onboard`, `copay_withdraw`. It runs locally,
 next to your key; a brand-new key can start with `copay_onboard` (test funds and pool approval, gas paid by CoPay).
 
@@ -104,6 +114,25 @@ curl -X POST https://copay.akuti.xyz/v1/upstreams -H 'content-type: application/
 ```
 
 `COPAY_ENS=<name>` instead of `COPAY_URL` discovers the gateway from ENS text records (ENSIP-26).
+
+## Agent identity
+
+CoPay has an on-chain identity on Hedera, so other agents and directories can find and verify it:
+
+- **ERC-8004.** CoPay is an agent in the canonical IdentityRegistry on Hedera testnet
+  (`0x8004A818…BD9e`, record in [`deployments/erc8004-hedera-testnet.json`](deployments)). Its `agentURI` is the
+  registration file the gateway serves at
+  [`/.well-known/agent-registration.json`](https://copay.akuti.xyz/.well-known/agent-registration.json). That file
+  lists the x402, MCP, OpenAPI, ENS and HCS-14 endpoints, plus the Hedera account and the audit topic.
+  - The human DEPLOYER key owns the entry, as it owns the ENS name.
+  - CoPay's operating key is the verified `agentWallet`, proven by its own EIP-712 signature.
+  - Clients can leave feedback in the canonical ReputationRegistry.
+  - Script: [`apps/gateway/scripts/erc8004-register.ts`](apps/gateway/scripts/erc8004-register.ts).
+- **HCS-14 Universal Agent ID.** A deterministic `uaid:aid:…;registry=erc-8004;proto=x402;nativeId=296:<agentId>`
+  (SHA-384 of the canonical agent data, base58). It is stored on-chain as the entry's `uaid` metadata and appears in the
+  registration file ([`apps/gateway/src/identity.ts`](apps/gateway/src/identity.ts)).
+- **ENS.** The ENS records link back to the entry (ENSIP-25 `agent-registration[…][agentId]`) and advertise the hosted
+  MCP (`agent-endpoint[mcp]`).
 
 ## Repository
 
