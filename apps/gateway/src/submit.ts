@@ -119,14 +119,12 @@ export function mountSubmissions(
     }
     if (!pr?.accepts?.length) return c.json({ listed: false, reason: "the 402 has no x402 payment requirements (PAYMENT-REQUIRED header or JSON body)" }, 422);
 
-    // With ENS on, the cost cap depends on who vouches for the payee: the provider's own ENS name gets
-    // the full cap, anything else the lower cap of automatic imports. Without ENS, the full cap as before.
-    const fullCap = !!b.ens || !d.ens;
+    // A provider whose own ENS name vouches for endpoint and payee gets the higher verified cap.
     const x = resourceFromListing(
       { resource: bare, description: pr.resource?.description?.trim() || b.description, accepts: pr.accepts, extensions: pr.extensions },
       {
         pay: o.pay,
-        maxCost: fullCap ? o.pay.maxCost : o.pay.autoMaxCost,
+        maxCost: b.ens ? o.pay.verifiedMaxCost : o.pay.maxCost,
         source: "submitted",
         exclude: (u) => u.startsWith(d.publicUrl),
         method: method as "GET" | "POST",

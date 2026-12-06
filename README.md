@@ -131,7 +131,7 @@ Listed in the [official MCP registry](https://registry.modelcontextprotocol.io/v
 [package README](apps/mcp/npm/README.md).
 
 **API providers**: list your x402 endpoint with one call. CoPay probes its 402 and lists it right away if it can pay
-it (`exact` in Hedera USDC or HBAR, or USDC on Base where enabled, ≤ $2 per call) and the data can be shared:
+it (`exact` in Hedera USDC or HBAR, or USDC on Base where enabled, ≤ $2 per call, ≤ $20 with your ENS name) and the data can be shared:
 
 ```bash
 curl -X POST https://copay.akuti.xyz/v1/upstreams -H 'content-type: application/json' \
@@ -139,8 +139,8 @@ curl -X POST https://copay.akuti.xyz/v1/upstreams -H 'content-type: application/
 ```
 
 Add `"ens": "you.eth"` to the submission when your name's `agent-endpoint[x402]` covers the URL and its `addr` for the
-402's network is your `payTo`. CoPay then pays up to $2 per call, always to that address. Endpoints without a name are
-capped at $0.25 per call, and CoPay pins the `payTo` it saw at `<id>.providers.<copay name>` (see ENS below).
+402's network is your `payTo`. CoPay then pays up to $20 per call, always to that address. Endpoints without a name are
+capped at $2 per call, and CoPay pins the `payTo` it saw at `<id>.providers.<copay name>` (see ENS below).
 
 ## ENS: who gets paid
 

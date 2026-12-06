@@ -6,7 +6,7 @@ import { Rails } from "../src/payments.ts";
 import type { SubmissionEns } from "../src/submit.ts";
 import { Catalog, PayeeMismatch, Upstream, UpstreamPayments, type Fetcher, type Resource } from "../src/upstream.ts";
 
-const pay = new UpstreamPayments([{ network: "hedera:testnet", asset: "0.0.429274", label: "USDC", toUsd: (a) => a, maxAtomic: 2_000_000n }], 2_000_000n, 250_000n);
+const pay = new UpstreamPayments([{ network: "hedera:testnet", asset: "0.0.429274", label: "USDC", toUsd: (a) => a, maxAtomic: 20_000_000n }], 2_000_000n, 250_000n, 20_000_000n);
 
 const resource = (o: Partial<Resource> = {}): Resource => ({
   id: "funding",
@@ -80,7 +80,7 @@ describe("submissions vouched for by ENS", () => {
     const pr = {
       x402Version: 2,
       resource: { url, description: "Hourly HBAR funding-rate signal for perps traders" },
-      accepts: [{ scheme: "exact", network: "hedera:testnet", asset: "0.0.429274", amount: "500000", payTo: "0.0.1234", maxTimeoutSeconds: 60, extra: {} }],
+      accepts: [{ scheme: "exact", network: "hedera:testnet", asset: "0.0.429274", amount: "5000000", payTo: "0.0.1234", maxTimeoutSeconds: 60, extra: {} }],
     };
     return Response.json(pr, { status: 402, headers: { "payment-required": encodePaymentRequiredHeader(pr as never) } });
   }) as Fetcher;
@@ -103,11 +103,11 @@ describe("submissions vouched for by ENS", () => {
       },
       nameProvider: async () => undefined,
     });
-    // $0.50 is above the $0.25 cap for unverified endpoints…
+    // $5 is above the $2 cap for endpoints without a name…
     const plain = await submit({ url: "https://signals.example.com/v1/funding" });
     expect(plain.status).toBe(422);
-    expect(((await plain.json()) as { reason: string }).reason).toMatch(/above CoPay's cap of \$0\.25/);
-    // …but within the $2 cap once the provider's ENS name vouches for endpoint and payee.
+    expect(((await plain.json()) as { reason: string }).reason).toMatch(/above CoPay's cap of \$2\b/);
+    // …but within the $20 cap once the provider's ENS name vouches for endpoint and payee.
     const r = await submit({ url: "https://signals.example.com/v1/funding", ens: "signals.eth" });
     expect(r.status).toBe(201);
     expect(seen).toEqual([["signals.eth", "https://signals.example.com/v1/funding", "hedera:testnet", "0.0.1234"]]);
@@ -116,13 +116,11 @@ describe("submissions vouched for by ENS", () => {
     expect(listed.payeeBy).toBe("ens");
   });
 
-  it("without ENS on the gateway, unnamed submissions keep the full cap", async () => {
-    const noFetch = (async () => new Response("unused")) as unknown as typeof fetch;
-    const catalog = new Catalog();
-    const gw = createGateway({ engine: new CoPayEngine(), rails: new Rails([]), catalog, upstream: new Upstream(noFetch, noFetch), settlements: new Map(), publicUrl: "https://copay.test", submissions: { pay, probe } });
-    const r = await gw.app.request("https://copay.test/v1/upstreams", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: "https://signals.example.com/v1/funding" }) });
-    expect(r.status).toBe(201);
-    expect(catalog.list()[0]!.ens).toBeUndefined();
+  it("pays a verified listing above the normal cap, and holds others to theirs", async () => {
+    const req = [{ scheme: "exact", network: "hedera:testnet", asset: "0.0.429274", amount: "5000000", payTo: "0.0.1234" }];
+    expect(await pay.withCap(6_250_000n, async () => pay.policy(2, req as never).length)).toBe(1);
+    expect(await pay.withCap(2_500_000n, async () => pay.policy(2, req as never).length)).toBe(0);
+    expect(await pay.withCap(99_000_000n, async () => pay.policy(2, [{ ...req[0]!, amount: "25000000" }] as never).length)).toBe(0);
   });
 
   it("rejects a name that doesn't publish the endpoint's payee", async () => {

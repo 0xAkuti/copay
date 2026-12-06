@@ -373,11 +373,18 @@ export class UpstreamPayments {
     readonly maxCost: Micros,
     /** Lower cap for listings imported automatically from directories (strangers' prices). Default `maxCost`. */
     readonly autoMaxCost: Micros = maxCost,
+    /** Higher cap for providers whose ENS name vouches for endpoint and payee. Default `maxCost`. */
+    readonly verifiedMaxCost: Micros = maxCost,
   ) {}
+
+  /** The most any single upstream payment may be, whatever the listing. */
+  get ceiling(): Micros {
+    return this.verifiedMaxCost > this.maxCost ? this.verifiedMaxCost : this.maxCost;
+  }
 
   /** Run `fn` (an upstream fetch) with a tighter USD cap for the payments it makes. */
   withCap<T>(cap: Micros, fn: () => Promise<T>, guard?: PayGuard): Promise<T> {
-    return this.cap.run({ cap: cap < this.maxCost ? cap : this.maxCost, guard }, fn);
+    return this.cap.run({ cap: cap < this.ceiling ? cap : this.ceiling, guard }, fn);
   }
 
   private find(network?: string, asset?: string): UpstreamPayOption | undefined {

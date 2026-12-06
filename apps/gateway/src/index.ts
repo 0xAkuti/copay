@@ -16,6 +16,7 @@
  *   ENS_GAS_BUDGET_ETH       most ETH the agent spends on ENS writes in any 24 h (default 0.003)
  *   MAX_COST_USD             most CoPay pays per upstream call: curated and provider-submitted endpoints (default 2)
  *   BAZAAR_MAX_COST_USD      lower cap for listings imported automatically from bazaars (default 0.25)
+ *   VERIFIED_MAX_COST_USD    higher cap for submissions whose provider's ENS name vouches for endpoint and payee (default 20)
  *   MAX_REUSE_HOURS          longest CoPay reuses one response, i.e. the oldest data agents can ask for (default 24)
  *   BASE_UPSTREAMS           mainnet | sepolia: also buy upstreams on Base in USDC (real money on mainnet); unset = off
  *   UPSTREAM_EVM_KEY         key paying Base upstreams (default COPAY_PRIVATE_KEY)
@@ -125,11 +126,14 @@ const maxReuseMs = Number(env("MAX_REUSE_HOURS", "24")) * 3_600_000;
 const catalog = new Catalog(env("INCLUDE_PUBLIC_FEEDS") === "1" ? PUBLIC_FEEDS : [], Date.now, maxReuseMs);
 const maxCost = usd(env("MAX_COST_USD", "2")!);
 const autoMaxCost = usd(env("BAZAAR_MAX_COST_USD", "0.25")!);
+const verifiedMaxCost = usd(env("VERIFIED_MAX_COST_USD", "20")!);
+const payCeiling = verifiedMaxCost > maxCost ? verifiedMaxCost : maxCost;
 const baseNet = env("BASE_UPSTREAMS") as BaseNet | undefined;
 if (baseNet && !BASE[baseNet]) throw new Error(`BASE_UPSTREAMS must be one of ${Object.keys(BASE).join(", ")}`);
 // Upstreams are paid in Hedera USDC, HBAR at the network exchange rate (repriced on every refresh),
 // or Base USDC, in that order of preference.
-const pay = new UpstreamPayments([...hederaPayOptions(net, maxCost, hgas), ...(baseNet ? basePayOptions(baseNet, maxCost) : [])], maxCost, autoMaxCost);
+// Per-asset limits sit at the highest cap; each payment is held to its listing's own cap (withCap).
+const pay = new UpstreamPayments([...hederaPayOptions(net, payCeiling, hgas), ...(baseNet ? basePayOptions(baseNet, payCeiling) : [])], maxCost, autoMaxCost, verifiedMaxCost);
 const curatedFile = baseNet && join(root, "apps/gateway/catalogs", `base-${baseNet}.json`);
 if (curatedFile && existsSync(curatedFile)) {
   const n = catalog.addListings(JSON.parse(readFileSync(curatedFile, "utf8")) as CuratedListing[], { pay, source: `curated:${BASE[baseNet!].name}` });
