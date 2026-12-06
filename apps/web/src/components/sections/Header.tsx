@@ -106,6 +106,7 @@ export function Header({
               <Icon name="close" />
             </button>
           </div>
+          <div className="mobile-menu-actions shrink-0">{bookCallMenu}</div>
           <nav aria-label="Main" className="shrink-0 border-t border-line">
             <ul>
               <li className="border-b border-line">
@@ -131,7 +132,6 @@ export function Header({
               ))}
             </ul>
           </nav>
-          <div className="mt-auto shrink-0 pt-6 pb-8">{bookCallMenu}</div>
         </Container>
       </dialog>
     </header>

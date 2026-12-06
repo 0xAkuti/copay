@@ -9,6 +9,25 @@
   .site-header[data-scrolled="true"] {
     border-bottom-color: var(--nf-line-soft);
   }
+  .mobile-menu-actions {
+    display: grid;
+    gap: 12px;
+    padding-top: 8px;
+    padding-bottom: 28px;
+  }
+  .mobile-menu-actions > * {
+    min-width: 0;
+  }
+  .mobile-menu-actions :is(.btn-primary, .catalog-nav-link) {
+    width: 100%;
+    min-height: 88px;
+    gap: 14px;
+    padding-inline: clamp(16px, 5vw, 28px);
+  }
+  .mobile-menu-actions :is(.btn-primary, .catalog-nav-link) svg {
+    width: 28px;
+    height: 28px;
+  }
   @supports ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
     .site-header {
       background: color-mix(in srgb, var(--nf-paper) 85%, transparent);
@@ -329,6 +348,16 @@
     width: 100%;
     height: 100%;
   }
+}
+
+/* Outside the components layer so it wins over the type-ui utility on these two actions. */
+dialog .mobile-menu-actions :is(.btn-primary, .catalog-nav-link) {
+  font-family: var(--font-archivo), sans-serif;
+  font-size: clamp(1.375rem, 7vw, 2rem);
+  font-weight: 500;
+  font-stretch: 112%;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
 }
 
 /* Hero headline fallback size (see the hero comment above). Outside the layers on purpose:
