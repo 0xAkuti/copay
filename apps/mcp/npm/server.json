@@ -11,7 +11,9 @@
       "identifier": "copay-mcp",
       "version": "0.1.2",
       "runtimeHint": "npx",
-      "transport": { "type": "stdio" },
+      "transport": {
+        "type": "stdio"
+      },
       "environmentVariables": [
         {
           "name": "COPAY_URL",
@@ -41,6 +43,12 @@
           "format": "string"
         }
       ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://copay.akuti.xyz/mcp"
     }
   ]
 }
