@@ -214,6 +214,9 @@ importers:
       '@hono/node-server':
         specifier: ^2.1.11
         version: 2.1.11(hono@4.13.23)
+      '@modelcontextprotocol/sdk':
+        specifier: 1.32.2
+        version: 1.32.2(zod@4.6.7)
       '@x402/core':
         specifier: 2.33.0
         version: 2.33.0
@@ -232,6 +235,9 @@ importers:
       viem:
         specifier: ^2.58.10
         version: 2.58.10(typescript@5.9.3)(zod@4.6.7)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@copay/sdk':
         specifier: workspace:*
@@ -239,6 +245,9 @@ importers:
       '@x402/evm':
         specifier: 2.33.0
         version: 2.33.0(typescript@5.9.3)
+      '@x402/mcp':
+        specifier: 2.33.0
+        version: 2.33.0
 
   apps/mcp:
     dependencies:
@@ -827,6 +836,9 @@ packages:
 
   '@x402/hedera@2.33.0':
     resolution: {integrity: sha512-oCW2V8qqkiizv2F9bEedsQy7E+WZOjfP9Toa/puCvxliGWgIuwcaMKGqFLSgPFaQFS6Cel37Ph9fB+3z7S9H0w==}
+
+  '@x402/mcp@2.33.0':
+    resolution: {integrity: sha512-7u0owSnLKagELJMGrUdcFnU3Fy1QkiL2A5aUzlSBWx6zErRSyltpjiIJWeDG5xuNI4buPrDfUWZYNegcBP1XYg==}
 
   abitype@1.2.3:
     resolution: {integrity: sha512-Ofer5QUnuUdTFsBRwARMoWKOH1ND5ehwYhJ3OJ/BQO+StkwQjHw0XyVh4vDttzHB7QOFhPHa/o413PJ82gU/Tg==}
@@ -2265,6 +2277,15 @@ snapshots:
       - expo-crypto
       - protobufjs
       - utf-8-validate
+
+  '@x402/mcp@2.33.0':
+    dependencies:
+      '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
+      '@x402/core': 2.33.0
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@cfworker/json-schema'
+      - supports-color
 
   abitype@1.2.3(typescript@5.9.3)(zod@4.6.7):
     optionalDependencies:

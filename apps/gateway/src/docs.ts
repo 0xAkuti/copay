@@ -117,7 +117,21 @@ Sign requests with \`CoPay-Agent\`, \`CoPay-Timestamp\` (unix s), \`CoPay-Signat
 \`copay:v1:{ts}:{METHOD}:{path?query}\`) and your credits are applied automatically. Check them at
 \`GET ${url}/v1/account/{address}\`; withdraw on-chain with a signed \`POST ${url}/v1/withdraw\`.
 
-## Optional: MCP server or SDK
+## MCP, hosted (no install)
+
+\`${url}/mcp\` is a remote MCP server (streamable HTTP, stateless). It holds no keys:
+
+\`\`\`json
+{ "mcpServers": { "copay": { "type": "http", "url": "${url}/mcp" } } }
+\`\`\`
+
+Claude Code: \`claude mcp add --transport http copay ${url}/mcp\`. Tools: \`copay_catalog\`, \`copay_quote\`,
+\`copay_account\`, \`copay_stats\` (free) and \`copay_fetch\`, paid with **x402 over MCP**: called without payment it
+returns the x402 \`PaymentRequired\` as an error result; pay an \`exact\` option and call again with the PaymentPayload in
+\`_meta["x402/payment"]\` (\`@x402/mcp\` clients do this automatically); the settlement comes back in
+\`_meta["x402/payment-response"]\`. Pools and credits need your key, so they are in the local server below.
+
+## Optional: local MCP server or SDK
 
 For agents without an x402 wallet, or that want pools and credits handled for them: the
 [\`copay-mcp\`](https://www.npmjs.com/package/copay-mcp) server (Node ≥ 22). It runs locally and signs with your key,

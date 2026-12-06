@@ -31,6 +31,7 @@ import type { Store } from "./store.ts";
 import { mountOnboarding, type OnboardingRail } from "./onboard.ts";
 import { mountSubmissions, type SubmissionOptions } from "./submit.ts";
 import { openapi, skillMd } from "./docs.ts";
+import { mountHostedMcp } from "./mcp.ts";
 import { buildRequest, UpstreamError, UpstreamInputError, type Catalog, type Resource, type Upstream } from "./upstream.ts";
 
 export interface GatewayDeps {
@@ -57,6 +58,8 @@ export interface GatewayDeps {
   dailySpendCap?: bigint;
   /** "Add your endpoint": providers submit x402 URLs at POST /v1/upstreams. */
   submissions?: SubmissionOptions;
+  /** Serve the hosted MCP endpoint at /mcp (default true). */
+  hostedMcp?: boolean;
   /** Public MCP registry proof (`v=MCPv1; k=ed25519; p=…`), served at /.well-known/mcp-registry-auth. */
   mcpRegistryAuth?: string;
   now?: () => number;
@@ -319,6 +322,7 @@ export function createGateway(d: GatewayDeps) {
         skill: `${d.publicUrl}/SKILL.md`,
         dashboard: `${d.publicUrl}/dashboard`,
         openapi: `${d.publicUrl}/openapi.json`,
+        ...(d.hostedMcp !== false ? { mcp: `${d.publicUrl}/mcp` } : {}),
       },
       headers: {
         "CoPay-Max-Age": "seconds; oldest response you accept, up to the resource's ttlSeconds (default: its defaultMaxAgeSeconds). Larger = more reuse, lower price",
@@ -875,6 +879,7 @@ export function createGateway(d: GatewayDeps) {
   app.get("/dashboard", (c) => c.html(dashboardHtml(d.name ?? "CoPay")));
   if (d.onboarding?.size)
     mountOnboarding(app, { settlements: d.settlements, rails: d.onboarding, now, log, bookCost: (rail, amount, ref, tx) => d.engine.recordCost(rail, "gas", amount, ref, tx) });
+  if (d.hostedMcp !== false) mountHostedMcp(app, { catalog: d.catalog, publicUrl: d.publicUrl, name: "copay", log });
   if (d.submissions) mountSubmissions(app, { catalog: d.catalog, store: d.store, publicUrl: d.publicUrl, policy: () => d.engine.policy, now, log }, d.submissions);
 
   return {
@@ -941,7 +946,9 @@ function llmsTxt(d: GatewayDeps): string {
 5. Credits: GET ${d.publicUrl}/v1/account/{address}; they're spent automatically when you sign requests with CoPay-Agent/CoPay-Timestamp/CoPay-Signature (EIP-191 over \`copay:v1:{ts}:{METHOD}:{path?query}\`), or withdrawn via POST ${d.publicUrl}/v1/withdraw.
 ${d.submissions ? `6. API providers: POST ${d.publicUrl}/v1/upstreams {"url": "https://your.api/…"} lists your x402 endpoint (exact, ${d.submissions.pay.summary()}); see SKILL.md.\n` : ""}
 
-No install needed: plain HTTP + any x402 client. Agent skill: ${d.publicUrl}/SKILL.md · OpenAPI: ${d.publicUrl}/openapi.json · Optional local MCP server / SDK for pools and credits (see SKILL.md)
+No install needed: plain HTTP + any x402 client. Agent skill: ${d.publicUrl}/SKILL.md · OpenAPI: ${d.publicUrl}/openapi.json${d.hostedMcp !== false ? `
+Hosted MCP (streamable HTTP, no install): ${d.publicUrl}/mcp. Tools copay_catalog, copay_quote, copay_fetch (paid with x402 over MCP: \`_meta["x402/payment"]\`), copay_account, copay_stats.` : ""}
+Optional local MCP server / SDK for pools and credits (see SKILL.md)
 
 ## Rails
 ${d.rails
