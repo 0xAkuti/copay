@@ -6,6 +6,10 @@ import { AuthCaptureEvmScheme } from "@x402/evm/auth-capture/client";
 import { wrapFetchWithPayment } from "@x402/fetch";
 import type { PrivateKeyAccount } from "viem/accounts";
 import { TACHI_CHAIN_ID } from "@copay/rails";
+import { X402_DEPLOYMENTS, createPayer } from "@copay/sdk/payers";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { BASE, startHarness, type Harness } from "./harness.ts";
 
 /** Stock @x402/evm clients paying CoPay with batch-settlement and auth-capture on a Tachi stand-in. */
@@ -19,7 +23,7 @@ const authCapturePayer = (a: PrivateKeyAccount) =>
   wrapFetchWithPayment(h.appFetch, x402Client.fromConfig({ schemes: [{ network: "eip155:*", client: new AuthCaptureEvmScheme(signer(a)) as never }], spendControls: { allowedAssets: allowed() } }));
 
 beforeAll(async () => {
-  h = await startHarness(["erin", "frank"], { x402Schemes: true });
+  h = await startHarness(["erin", "frank", "gina", "hana"], { x402Schemes: true });
 }, 120_000);
 afterAll(() => h?.stop());
 
@@ -63,6 +67,41 @@ describe("x402 batch-settlement and auth-capture rails", () => {
     const paid = BigInt(Math.round(Number(receipt.paidUsd) * 1e6));
     expect(before - (await h.bal(h.A.frank!))).toBe(paid);
     expect((await h.settlement.tokenBalance(h.relayer.address)) - copayBefore).toBe(paid);
+  });
+
+  it("the SDK payer pays with the scheme it prefers", async () => {
+    // The harness deployed its own contracts on the Tachi chain id: pin those instead of Signet's.
+    const d = h.schemes!.deployment;
+    const signet = X402_DEPLOYMENTS[TACHI_CHAIN_ID];
+    X402_DEPLOYMENTS[TACHI_CHAIN_ID] = {
+      batchSettlement: d.batchSettlement.router,
+      erc3009DepositCollector: d.batchSettlement.erc3009DepositCollector,
+      escrow: d.authCapture.escrow,
+      eip3009Collector: d.authCapture.eip3009Collector,
+      operatorRefundCollector: d.authCapture.operatorRefundCollector,
+    };
+    try {
+      for (const scheme of ["batch-settlement", "auth-capture"] as const) {
+        const x402 = await createPayer({ evm: { account: h.A.gina!, tokens: [{ chainId: TACHI_CHAIN_ID, token: h.rail.token }], prefer: [scheme, "exact"] } });
+        const r = await wrapFetchWithPayment(h.appFetch, x402)(`${BASE}/v1/r/btc-risk?asset=SDK-${scheme}`, { headers: { "CoPay-Max-Wait": "0" } });
+        expect(r.status, (await r.clone().text()).slice(0, 1500)).toBe(200);
+        const sent = JSON.parse(Buffer.from(r.headers.get("payment-response")!, "base64").toString()) as { success: boolean };
+        expect(sent.success).toBe(true);
+      }
+      // With channelDir a restarted payer keeps paying its open channel by voucher (no new deposit).
+      const channelDir = mkdtempSync(join(tmpdir(), "copay-channels-"));
+      const freshPayer = async () =>
+        wrapFetchWithPayment(h.appFetch, await createPayer({ evm: { account: h.A.hana!, tokens: [{ chainId: TACHI_CHAIN_ID, token: h.rail.token }], prefer: ["batch-settlement"], channelDir } }));
+      const before = await h.bal(h.A.hana!);
+      expect((await (await freshPayer())(`${BASE}/v1/r/btc-risk?asset=SDK-R1`, { headers: { "CoPay-Max-Wait": "0" } })).status).toBe(200);
+      const afterDeposit = await h.bal(h.A.hana!);
+      expect(afterDeposit).toBeLessThan(before);
+      const r2 = await (await freshPayer())(`${BASE}/v1/r/btc-risk?asset=SDK-R2`, { headers: { "CoPay-Max-Wait": "0" } });
+      expect(r2.status, (await r2.clone().text()).slice(0, 500)).toBe(200);
+      expect(await h.bal(h.A.hana!)).toBe(afterDeposit);
+    } finally {
+      X402_DEPLOYMENTS[TACHI_CHAIN_ID] = signet!;
+    }
   });
 
   it("auth-capture: when the upstream fails the hold is voided and the agent keeps its money", async () => {
