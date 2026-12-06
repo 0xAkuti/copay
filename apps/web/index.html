@@ -73,9 +73,11 @@
       .entry-primary-action:focus-visible{outline:none}
       .entry-primary-action:focus-visible::after{outline:3px solid #1a1a1a;outline-offset:5px}
       .entry-network{display:block;margin-top:4px;font-size:13px;color:#c8c8c8}
-      .entry-testnet-action{position:relative;z-index:1;display:inline-flex;align-items:center;min-height:44px;color:inherit;font-size:14px;text-underline-offset:4px;white-space:nowrap}
-      .entry-testnet-action:hover{opacity:.7}
-      .entry-testnet-action:focus-visible{outline:2px solid currentColor;outline-offset:5px}
+      .entry-environment{position:relative;z-index:1;display:inline-flex;align-items:center}
+      .entry-environment select{appearance:none;color:inherit;background:#1a1a1a;border:1px solid #777;border-radius:0;min-height:44px;padding:10px 38px 10px 14px;font:inherit;font-size:14px;cursor:pointer;color-scheme:dark}
+      .entry-environment select:hover{border-color:currentColor}
+      .entry-environment select:focus-visible{outline:2px solid var(--entry-highlight);outline-offset:4px}
+      .entry-environment>svg{position:absolute;right:12px;pointer-events:none}
       .entry-footer{display:flex;justify-content:space-between;gap:16px;border-top:1px solid #d6d6d6;padding-top:20px}
       .boot{min-height:100svh;display:none;align-items:center;justify-content:center;flex-direction:column;gap:20px;padding:24px;text-align:center}
       .boot p{font-size:14px;color:#5c5c5c;margin:0;line-height:1.6}
@@ -105,8 +107,11 @@
               <div class="entry-card-top"><svg width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 4v5M12 4h8M6 10h20v17H6zM2 15v7m28-7v7M11 22h10"/><path d="M11 15h2v2h-2zm8 0h2v2h-2z"/></svg><span class="entry-number">01 / Connect</span></div>
               <div><h2 id="entry-agents-heading">For Agents</h2><p>Find APIs, pool requests, and put shared data to work.</p></div>
               <div class="entry-agent-actions">
-                <a class="entry-action entry-primary-action" href="https://copay-mainnet.akuti.xyz/" aria-describedby="entry-mainnet-network"><span>Open mainnet gateway<small class="entry-network" id="entry-mainnet-network">Hedera / USDC</small></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
-                <a class="entry-testnet-action" href="https://copay-testnet.akuti.xyz/">Try testnet</a>
+                <a class="entry-action entry-primary-action" href="https://copay-mainnet.akuti.xyz/" aria-describedby="entry-gateway-network"><span><span id="entry-gateway-label">Open mainnet gateway</span><small class="entry-network" id="entry-gateway-network">Hedera / USDC</small></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+                <div class="entry-environment">
+                  <select id="entry-environment" aria-label="Gateway network"><option value="mainnet" selected>Mainnet</option><option value="testnet">Testnet</option></select>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
               </div>
             </article>
             <a class="entry-card" href="/welcome" aria-labelledby="entry-humans-heading">
