@@ -134,6 +134,68 @@ CoPay has an on-chain identity on Hedera, so other agents and directories can fi
 - **ENS.** The ENS records link back to the entry (ENSIP-25 `agent-registration[…][agentId]`) and advertise the hosted
   MCP (`agent-endpoint[mcp]`).
 
+## Architecture
+
+```
+agents ──HTTP x402 / hosted MCP / local MCP / SDK──▶  CoPay gateway (apps/gateway)
+                                                     │  engine (packages/core): OWNED · HIT · JOIN · BUY_NOW,
+                                                     │  equal-split pricing, pool solver, ledger + credits
+                                                     │  SQLite store · HCS audit mirror · dashboard
+             ┌───────────────────────────────────────┼──────────────────────────────┐
+   Hedera rail (USDC)                         Tachi rail (tUSD)               upstream x402 APIs
+   x402 exact via Blocky402                   x402 exact, CoPay facilitates   Blocky402 bazaar (USDC/HBAR),
+   pools: CoPaySettlement (EVM)               pools: CoPaySettlement          provider submissions,
+   withdrawals: HTS transfer                  gas: CoPay's sats               Base USDC (curated)
+   audit: HCS topic
+             identity: ERC-8004 agent on Hedera · HCS-14 UAID · ENS name (ENSIP-25/26/31)
+```
+
+An agent's request becomes a canonical request key (`packages/core`). The engine either serves a purchase that is
+fresh enough or forms or joins a pool, and only otherwise buys upstream. CoPay buys upstream first and charges after,
+so an upstream failure costs nobody anything. Every ledger entry (payments, rebates, costs, payouts) is mirrored to
+HCS, so the books can be checked by anyone.
+
+## Hedera: CoPay as a self-funding agent
+
+| | |
+|---|---|
+| CoPay's account | [`0.0.11744463`](https://hashscan.io/testnet/account/0.0.11744463) (EVM `0x5550…9545`), ERC-8004 agent #493 |
+| Earns | x402 `exact` USDC payments from agents (Blocky402), pool shares settled by [`CoPaySettlement`](https://hashscan.io/testnet/contract/0xdf19439f80096275d57a37187644d3f342165d1e) |
+| Pays | upstream x402 APIs in USDC or HBAR, pool settlement gas, gasless-onboarding fees, HCS messages |
+| Books | live per rail at [`/v1/stats`](https://copay.akuti.xyz/v1/stats) and the [dashboard](https://copay.akuti.xyz/dashboard); every entry on HCS topic [`0.0.11745828`](https://hashscan.io/testnet/topic/0.0.11745828) |
+| Examples | pool of 3 in one settle ([tx](https://hashscan.io/testnet/transaction/0x733558dc76a998dfd3d9af2295dc8a3ff800df9edba1f82d99996252463856b1), gas booked as cost) · credit withdrawal ([tx](https://hashscan.io/testnet/transaction/0.0.11744463@1796485903.034465331)) |
+
+## Tachi: what runs where
+
+CoPay uses Tachi (Bitcoin Signet) as a second payment rail, with the same contract and the same flows as Hedera.
+
+- **On Tachi.** These run on Tachi:
+  - Agents pay x402 `exact` in tUSD with EIP-3009 `transferWithAuthorization`. CoPay acts as its own facilitator: it
+    verifies, then settles with its relayer key.
+  - Pools settle all-or-nothing in one `CoPaySettlement` transaction:
+    [`0x96BD…70eB`](https://signet.tachibtcscan.com/address/0x96BD70DF55d2ef9abF4672B08CeBeb9C368570eB), under the 1M gas cap.
+  - Gasless onboarding is an EIP-2612 permit relayed by CoPay.
+  - Examples:
+    - buy-now [tx](https://signet.tachibtcscan.com/tx/2379a1a54856fdbdb918fafaf20f325dcbc3a29387b0b7d7f64251fe75819394)
+    - HIT at a shared price [tx](https://signet.tachibtcscan.com/tx/c25e898eadf4cb849f16f8d68ae31ca4b3cc236b998aa68b55e03453e8587910)
+    - pool of 3 in one transaction [tx](https://signet.tachibtcscan.com/tx/375e274aa4f21bd6cb02ae171a7a7eb371b4d19d80f8e84b47426ec3e199729f)
+- **Autonomous.** No human in the loop for any of these:
+  - quoting and deciding each request;
+  - verifying and settling payments;
+  - firing pools and dropping members who can't pay;
+  - relaying onboarding;
+  - paying Tachi gas from CoPay's own sats.
+- **Mocked.** Two parts are stand-ins:
+  - tUSD is CoPay's `TestUSD` (6 decimals, permit + EIP-3009, test faucet), because Tachi Signet has no stablecoin.
+  - Signet sats are worthless, so Tachi gas isn't booked as a cost. On Hedera, gas is booked.
+- **Offchain.**
+  - The engine, ledger, rebate credits and response cache live in the gateway.
+  - Pledges stay offchain as signed EIP-712 authorizations until a pool fires.
+  - The data is bought upstream on Hedera or from public feeds, since Tachi has no x402 APIs to buy from.
+  - Funding CoPay's Tachi gas was a one-time vault deposit (see below).
+- **Security.** See [SECURITY.md](SECURITY.md), covering what an agent can lose, key custody and known limitations.
+  Pledges are bound to one request key, a maximum amount and a deadline; daily caps live in the contract.
+
 ## Repository
 
 | Path | What |
@@ -152,7 +214,7 @@ CoPay has an on-chain identity on Hedera, so other agents and directories can fi
 
 ```bash
 pnpm install
-pnpm test                    # 57 tests: core, gateway E2E on anvil, SDK, MCP, store
+pnpm test                    # 94 tests: core, gateway E2E on anvil, SDK, MCP, store
 pnpm run typecheck
 node --env-file=../.secrets/keys.env --import tsx apps/gateway/src/local.ts   # local stack: anvil + contracts + gateway + public feeds
 pnpm --filter @copay/agents fleet               # 4 agent personas against it, prints savings
