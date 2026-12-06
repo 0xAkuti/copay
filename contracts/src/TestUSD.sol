@@ -7,10 +7,14 @@ import {ECDSA} from "solady/utils/ECDSA.sol";
 /// @title TestUSD
 /// @notice 6-decimal test stablecoin for chains without a native USD token (Tachi Signet).
 ///         Supports EIP-2612 `permit` (gasless approvals for agents) and EIP-3009
-///         `transferWithAuthorization`, which the x402 EVM `exact` scheme uses. Built on Solady to stay under Tachi's 1M gas per-transaction cap.
+///         `transferWithAuthorization` (x402 `exact`) and `receiveWithAuthorization` (x402 `batch-settlement`
+///         and `auth-capture` collectors). Built on Solady to stay under Tachi's 1M gas per-transaction cap.
 contract TestUSD is ERC20 {
     bytes32 public constant TRANSFER_WITH_AUTHORIZATION_TYPEHASH = keccak256(
         "TransferWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)"
+    );
+    bytes32 public constant RECEIVE_WITH_AUTHORIZATION_TYPEHASH = keccak256(
+        "ReceiveWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)"
     );
 
     /// @notice Max amount anyone can mint per call from the public faucet (100 tUSD).
@@ -31,6 +35,7 @@ contract TestUSD is ERC20 {
     error InvalidAuthorizationSignature();
     error NotMinter();
     error FaucetLimit();
+    error CallerMustBePayee();
 
     constructor(address minter_) {
         minter = minter_;
@@ -74,17 +79,42 @@ contract TestUSD is ERC20 {
         bytes32 nonce,
         bytes calldata signature
     ) external {
+        _useAuthorization(TRANSFER_WITH_AUTHORIZATION_TYPEHASH, from, to, value, validAfter, validBefore, nonce, signature);
+    }
+
+    /// @notice EIP-3009 pull: only the payee may submit. The x402 batch-settlement and auth-capture
+    ///         collectors use it so a front-runner can't move the funds anywhere else.
+    function receiveWithAuthorization(
+        address from,
+        address to,
+        uint256 value,
+        uint256 validAfter,
+        uint256 validBefore,
+        bytes32 nonce,
+        bytes calldata signature
+    ) external {
+        if (to != msg.sender) revert CallerMustBePayee();
+        _useAuthorization(RECEIVE_WITH_AUTHORIZATION_TYPEHASH, from, to, value, validAfter, validBefore, nonce, signature);
+    }
+
+    function _useAuthorization(
+        bytes32 typehash,
+        address from,
+        address to,
+        uint256 value,
+        uint256 validAfter,
+        uint256 validBefore,
+        bytes32 nonce,
+        bytes calldata signature
+    ) internal {
         if (block.timestamp <= validAfter) revert AuthorizationNotYetValid();
         if (block.timestamp >= validBefore) revert AuthorizationExpired();
         if (authorizationState[from][nonce]) revert AuthorizationAlreadyUsed();
-        bytes32 structHash =
-            keccak256(abi.encode(TRANSFER_WITH_AUTHORIZATION_TYPEHASH, from, to, value, validAfter, validBefore, nonce));
+        bytes32 structHash = keccak256(abi.encode(typehash, from, to, value, validAfter, validBefore, nonce));
         bytes32 digest = keccak256(abi.encodePacked("\x19\x01", DOMAIN_SEPARATOR(), structHash));
         if (ECDSA.tryRecoverCalldata(digest, signature) != from) revert InvalidAuthorizationSignature();
         authorizationState[from][nonce] = true;
         emit AuthorizationUsed(from, nonce);
         _transfer(from, to, value);
     }
-
-
 }
