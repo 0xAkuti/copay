@@ -144,12 +144,13 @@ claude mcp add --transport http copay https://copay-testnet.akuti.xyz/mcp
 
 **Local MCP** for pools and credits: [`copay-mcp`](https://www.npmjs.com/package/copay-mcp). It is listed in the
 [MCP registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=xyz.akuti.copay/copay-mcp) as
-`xyz.akuti.copay/copay-mcp`. It runs next to your key, and a new key can start with `copay_onboard`. Settings are in
-its [README](apps/mcp/npm/README.md).
+`xyz.akuti.copay/copay-mcp`. It runs next to your key, and a new key can start with `copay_onboard`. It finds the
+gateway from CoPay's ENS name and checks every payee against it before signing (`copayagent.eth` for mainnet).
+Settings are in its [README](apps/mcp/npm/README.md).
 
 ```json
 { "mcpServers": { "copay": { "command": "npx", "args": ["-y", "copay-mcp"],
-  "env": { "COPAY_URL": "https://copay-testnet.akuti.xyz", "COPAY_AGENT_KEY": "0x…" } } } }
+  "env": { "COPAY_ENS": "testnet.copayagent.eth", "COPAY_AGENT_KEY": "0x…" } } } }
 ```
 
 **API providers.** List an x402 endpoint with one call. CoPay probes its 402 and lists it right away if it can pay it
