@@ -16,12 +16,43 @@ export interface Sent {
   effectiveGasPrice: bigint;
 }
 
+/** Fees for every write, e.g. a cap that waits for a cheap block. Unset: the node's estimate. */
+export type FeePolicy = () => Promise<{ maxFeePerGas: bigint; maxPriorityFeePerGas: bigint }>;
+let feePolicy: FeePolicy | undefined;
+export function setFeePolicy(p: FeePolicy | undefined): void {
+  feePolicy = p;
+}
+
+/** Wait until the base fee plus `tip` fits under `cap`, then pay at most `cap`. */
+export function cappedFees(pub: PublicClient, cap: bigint, tip: bigint, onWait?: (baseFee: bigint) => void): FeePolicy {
+  return async () => {
+    let told = false;
+    for (;;) {
+      const base = (await pub.getBlock()).baseFeePerGas ?? 0n;
+      if (base + tip <= cap) return { maxFeePerGas: cap, maxPriorityFeePerGas: tip };
+      if (!told) onWait?.(base);
+      told = true;
+      await new Promise((r) => setTimeout(r, 12_000));
+    }
+  };
+}
+
 /** Send a call, wait for it, throw on revert. */
 export async function send(pub: PublicClient, w: Wallet, label: string, to: Address, data: Hex): Promise<Sent> {
-  const hash = await w.sendTransaction({ to, data, account: w.account, chain: w.chain });
+  const nonce = await pub.getTransactionCount({ address: w.account.address, blockTag: "pending" });
+  const hash = await w.sendTransaction({ to, data, account: w.account, chain: w.chain, nonce, ...(await feePolicy?.()) });
   const r = await pub.waitForTransactionReceipt({ hash });
   if (r.status !== "success") throw new Error(`${label} reverted: ${hash}`);
+  await settleNonce(pub, w.account.address, nonce);
   return { label, hash, gasUsed: r.gasUsed, effectiveGasPrice: r.effectiveGasPrice };
+}
+
+/** Load-balanced RPCs can answer from a node a block behind: wait until it has seen our last tx. */
+export async function settleNonce(pub: PublicClient, address: Address, used: number): Promise<void> {
+  for (let i = 0; i < 40; i++) {
+    if ((await pub.getTransactionCount({ address, blockTag: "pending" })) > used) return;
+    await new Promise((r) => setTimeout(r, 1500));
+  }
 }
 
 /** Salt for one of our proxies: stable per purpose, so reruns find the same address. */
@@ -50,9 +81,11 @@ export async function ensureOffchainResolver(o: { pub: PublicClient; w: Wallet; 
     if (!allowed) sent.push(await send(o.pub, o.w, `allow ccip signer (${o.label})`, c, encodeFunctionData({ abi: CoPayOffchainResolverAbi, functionName: "setSigner", args: [o.signer, true] })));
     return { address: c, sent };
   }
-  const hash = await o.w.deployContract({ abi: CoPayOffchainResolverAbi, bytecode: CoPayOffchainResolverBytecode, args: [me, o.url, [o.signer]], account: o.w.account, chain: o.w.chain });
+  const nonce = await o.pub.getTransactionCount({ address: me, blockTag: "pending" });
+  const hash = await o.w.deployContract({ abi: CoPayOffchainResolverAbi, bytecode: CoPayOffchainResolverBytecode, args: [me, o.url, [o.signer]], account: o.w.account, chain: o.w.chain, nonce, ...(await feePolicy?.()) });
   const r = await o.pub.waitForTransactionReceipt({ hash });
   if (r.status !== "success" || !r.contractAddress) throw new Error(`ccip resolver deploy failed: ${hash}`);
+  await settleNonce(o.pub, me, nonce);
   sent.push({ label: `deploy ccip resolver (${o.label})`, hash, gasUsed: r.gasUsed, effectiveGasPrice: r.effectiveGasPrice });
   return { address: r.contractAddress, sent };
 }
