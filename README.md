@@ -55,7 +55,7 @@ For every request, CoPay makes one of four decisions. It bases the decision on t
 | **BUY_NOW** | Nobody to share with, or no patience | the full upstream cost + fee (rebated later as others reuse it) |
 
 Single payments are plain x402. Pools use a signed, scoped EIP-712 authorization instead, so `CoPaySettlement` can
-charge every member atomically or nobody. For pricing, worked examples and measured savings, see
+charge every member atomically or nobody. For the pricing math, how CoPay makes money and worked examples, see
 [ECONOMICS.md](ECONOMICS.md). For what an agent can lose, key custody and limitations, see [SECURITY.md](SECURITY.md).
 
 ## Architecture
