@@ -244,10 +244,12 @@ CoPay uses Tachi (Bitcoin Signet) as a second payment rail, with the same contra
   - Pools settle all-or-nothing in one `CoPaySettlement` transaction:
     [`0xceEb…82F3`](https://signet.tachibtcscan.com/address/0xceEb1A82F152B6a6bB9FB55787a7C4ED1DFc82F3), under the 1M gas cap.
   - Gasless onboarding is an EIP-2612 permit relayed by CoPay.
-  - Examples (first deployment, [`tachi-signet-v1.json`](deployments/tachi-signet-v1.json)):
-    - buy-now [tx](https://signet.tachibtcscan.com/tx/2379a1a54856fdbdb918fafaf20f325dcbc3a29387b0b7d7f64251fe75819394)
-    - HIT at a shared price [tx](https://signet.tachibtcscan.com/tx/c25e898eadf4cb849f16f8d68ae31ca4b3cc236b998aa68b55e03453e8587910)
-    - pool of 3 in one transaction [tx](https://signet.tachibtcscan.com/tx/375e274aa4f21bd6cb02ae171a7a7eb371b4d19d80f8e84b47426ec3e199729f)
+  - Examples (`agents/src/tachi-e2e.ts`):
+    - buy-now [tx](https://signet.tachibtcscan.com/tx/df79feac1e67942cb132ba95663b76abd59db83a975980e8c9b3d07d37cc9fc4)
+    - HIT at a shared price [tx](https://signet.tachibtcscan.com/tx/0466d426a707612d685f0a5abee19a4574b0430d35810ccdeb3187dc54e6dfe8)
+    - pool settled in one transaction, with an unfunded member dropped [tx](https://signet.tachibtcscan.com/tx/761efbf47c77cde100660c92d2f17dfe9f1272245c5a467b921b5141dbe9c2f5)
+    - gasless onboarding: faucet [tx](https://signet.tachibtcscan.com/tx/fc0cefc9e3e797439531567b5a84214af67e6bbba2d0ed6603cf84bbf3fdc836),
+      relayed permit [tx](https://signet.tachibtcscan.com/tx/b6969497baa8460fa01cd1db3d31c59294ecfdb7f3c3446521c0a35c9d5f5f9c)
 - **Autonomous.** No human in the loop for any of these:
   - quoting and deciding each request;
   - verifying and settling payments;
