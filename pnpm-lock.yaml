@@ -330,6 +330,9 @@ importers:
 
   packages/sdk:
     dependencies:
+      '@copay/ens':
+        specifier: workspace:*
+        version: link:../ens
       '@x402/core':
         specifier: 2.33.0
         version: 2.33.0
