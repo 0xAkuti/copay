@@ -87,14 +87,14 @@ The full sweep over upstream cost and demand (`node --import tsx packages/core/s
 | Run | Result |
 |---|---|
 | Demo fleet (`agents/src/fleet.ts`, 4 personas, local, previous policy) | agents save **34–72%** vs buying alone; CoPay profit ≈ **25% of upstream spend** |
-| Fleet on copay.akuti.xyz, Hedera, current policy (8 rounds, 3 agents) | agents save **24–70%**; CoPay +$0.0165 on $0.08 upstream (≈ 21%), no settlement gas (late pledges paid as x402 HITs) |
+| Fleet on copay-testnet.akuti.xyz, Hedera, current policy (8 rounds, 3 agents) | agents save **24–70%**; CoPay +$0.0165 on $0.08 upstream (≈ 21%), no settlement gas (late pledges paid as x402 HITs) |
 | Same fleet before the late-pledge fix | each late pledge settled alone (~$0.009 gas): CoPay **−$0.021** on the run. That is what led to the fix |
-| Fleet on copay.akuti.xyz, Tachi (6 rounds, 4 agents) | agents save **9–68%** (the latency-sensitive buyer least) |
+| Fleet on copay-testnet.akuti.xyz, Tachi (6 rounds, 4 agents) | agents save **9–68%** (the latency-sensitive buyer least) |
 | Live Hedera testnet (`agents/src/hedera-e2e.ts`) | $0.0032 upstream → $0.0102 collected from 3 agents, $0.007 profit |
 | Live Hedera pool (`agents/src/hedera-pool.ts`, before gas pricing) | 3 agents onboard gaslessly, then a pool of 3 settles in one transaction over testnet USDC: $0.007667 each for a $0.02 purchase (buy-now: $0.023). The settlement cost CoPay $0.018 of gas, now priced in: $0.014101 each |
 | Live Tachi Signet (`agents/src/tachi-e2e.ts`) | buy-now $0.0115, HIT $0.006, pool of 2 settled in one transaction, lapsed pool not charged |
 
-The live P&L is at [`/v1/stats`](https://copay.akuti.xyz/v1/stats) and the [dashboard](https://copay.akuti.xyz/dashboard).
+The live P&L is at [`/v1/stats`](https://copay-testnet.akuti.xyz/v1/stats) and the [dashboard](https://copay-testnet.akuti.xyz/dashboard).
 
 ## CoPay's costs and books
 

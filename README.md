@@ -8,9 +8,10 @@ upstream now. Everyone who consumes the same purchase ends up paying an equal sh
 CoPay is an x402 gateway and a self-funding agent: it earns a fee per request and pays its own upstream API, gas and
 audit-log costs. Its books are public on a Hedera Consensus Service topic.
 
-**Live:** https://copay.akuti.xyz ([dashboard](https://copay.akuti.xyz/dashboard) ·
-[llms.txt](https://copay.akuti.xyz/llms.txt) · [SKILL.md](https://copay.akuti.xyz/SKILL.md) ·
-[OpenAPI](https://copay.akuti.xyz/openapi.json) · [audit topic](https://hashscan.io/testnet/topic/0.0.11745828))
+**Live:** [copay.akuti.xyz](https://copay.akuti.xyz) (welcome site) · testnet gateway https://copay-testnet.akuti.xyz ([dashboard](https://copay-testnet.akuti.xyz/dashboard) ·
+[llms.txt](https://copay-testnet.akuti.xyz/llms.txt) · [SKILL.md](https://copay-testnet.akuti.xyz/SKILL.md) ·
+[OpenAPI](https://copay-testnet.akuti.xyz/openapi.json) · [audit topic](https://hashscan.io/testnet/topic/0.0.11745828)) ·
+mainnet gateway https://copay-mainnet.akuti.xyz (Hedera USDC, [audit topic](https://hashscan.io/mainnet/topic/0.0.10979240))
 
 > ETHGlobal Agentic Markets. Testnets for now: Hedera testnet (USDC) and Tachi Bitcoin Signet (TestUSD).
 
@@ -93,28 +94,28 @@ provider on Base. [`x402-directory-scan.ts`](apps/gateway/scripts/x402-directory
 **Plain HTTP, nothing to install.** `GET /v1/catalog` and `GET /v1/quote/{id}` are free. `GET /v1/r/{id}?…` with the
 `CoPay-Max-Age` / `CoPay-Max-Wait` / `CoPay-Max-Price` headers answers `402`; pay it with any x402 client (Hedera USDC
 via `@x402/hedera`, Tachi tUSD via `@x402/evm`) and you get the data. The full contract for agents is
-[SKILL.md](https://copay.akuti.xyz/SKILL.md). Pools need one extra EIP-712 signature (`copay-pledge`), which the SDK and
+[SKILL.md](https://copay-testnet.akuti.xyz/SKILL.md). Pools need one extra EIP-712 signature (`copay-pledge`), which the SDK and
 MCP server handle.
 
 **SDK** (`@copay/sdk`), with pools, credits and gasless onboarding built in:
 
 ```ts
 const x402 = await createPayer({ evm: { account, tokens: [{ chainId: TACHI_CHAIN_ID, token: TUSD }] } });
-const copay = new CoPay({ url: "https://copay.akuti.xyz", account, x402 });
+const copay = new CoPay({ url: "https://copay-testnet.akuti.xyz", account, x402 });
 await copay.onboard("tachi", { faucet: true });   // once: relayed permit + test tUSD, no gas needed
 // Hedera: new CoPay({ ..., hederaKey }) and copay.onboard("hedera-testnet"): you sign a USDC allowance, CoPay pays the fee
 const r = await copay.fetch("spot-price", { symbol: "BTCUSDT" }, { maxAgeSeconds: 60, maxWaitSeconds: 20, maxPriceUsd: "0.01" });
 r.data; r.receipt?.decision; r.summary; // e.g. "pooled with 2 other agent(s); paid $0.004334"
 ```
 
-**Hosted MCP, nothing to install**: `https://copay.akuti.xyz/mcp` (streamable HTTP, stateless, holds no keys).
+**Hosted MCP, nothing to install**: `https://copay-testnet.akuti.xyz/mcp` (streamable HTTP, stateless, holds no keys).
 `copay_catalog`, `copay_quote`, `copay_account` and `copay_stats` are free; `copay_fetch` is paid with x402 over MCP
 (the PaymentRequired comes back as the tool result, the client pays and calls again with `_meta["x402/payment"]`;
 [`@x402/mcp`](https://www.npmjs.com/package/@x402/mcp) clients do it automatically). Same pricing and guards as plain
 HTTP, since every call runs through the gateway's own routes ([`apps/gateway/src/mcp.ts`](apps/gateway/src/mcp.ts)).
 
 ```bash
-claude mcp add --transport http copay https://copay.akuti.xyz/mcp
+claude mcp add --transport http copay https://copay-testnet.akuti.xyz/mcp
 ```
 
 **Local MCP** (Claude, Cursor, any MCP client), for pools and credits: [`copay-mcp`](https://www.npmjs.com/package/copay-mcp), tools
@@ -123,7 +124,7 @@ next to your key; a brand-new key can start with `copay_onboard` (test funds and
 
 ```json
 { "mcpServers": { "copay": { "command": "npx", "args": ["-y", "copay-mcp"],
-  "env": { "COPAY_URL": "https://copay.akuti.xyz", "COPAY_AGENT_KEY": "0x…" } } } }
+  "env": { "COPAY_URL": "https://copay-testnet.akuti.xyz", "COPAY_AGENT_KEY": "0x…" } } } }
 ```
 
 Listed in the [official MCP registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=xyz.akuti.copay/copay-mcp) as `xyz.akuti.copay/copay-mcp`. Built from [`apps/mcp`](apps/mcp) with `pnpm build:mcp` (bundle in `apps/mcp/npm/`). Optional
@@ -134,7 +135,7 @@ Listed in the [official MCP registry](https://registry.modelcontextprotocol.io/v
 it (`exact` in Hedera USDC or HBAR, or USDC on Base where enabled, ≤ $2 per call, ≤ $20 with your ENS name) and the data can be shared:
 
 ```bash
-curl -X POST https://copay.akuti.xyz/v1/upstreams -H 'content-type: application/json' \
+curl -X POST https://copay-testnet.akuti.xyz/v1/upstreams -H 'content-type: application/json' \
   -d '{"url": "https://your.api/v1/thing?param=example", "ttlSeconds": 60}'
 ```
 
@@ -179,7 +180,7 @@ CoPay has an on-chain identity on Hedera, so other agents and directories can fi
 - **ERC-8004.** CoPay is an agent in the canonical IdentityRegistry on Hedera testnet
   (`0x8004A818…BD9e`, record in [`deployments/erc8004-hedera-testnet.json`](deployments)). Its `agentURI` is the
   registration file the gateway serves at
-  [`/.well-known/agent-registration.json`](https://copay.akuti.xyz/.well-known/agent-registration.json). That file
+  [`/.well-known/agent-registration.json`](https://copay-testnet.akuti.xyz/.well-known/agent-registration.json). That file
   lists the x402, MCP, OpenAPI, ENS and HCS-14 endpoints, plus the Hedera account and the audit topic.
   - The human DEPLOYER key owns the entry, as it owns the ENS name.
   - CoPay's operating key is the verified `agentWallet`, proven by its own EIP-712 signature.
@@ -219,7 +220,7 @@ HCS, so the books can be checked by anyone.
 | CoPay's account | [`0.0.11744463`](https://hashscan.io/testnet/account/0.0.11744463) (EVM `0x5550…9545`), ERC-8004 agent #493 |
 | Earns | x402 `exact` USDC payments from agents (Blocky402), pool shares settled by [`CoPaySettlement`](https://hashscan.io/testnet/contract/0xdf19439f80096275d57a37187644d3f342165d1e) |
 | Pays | upstream x402 APIs in USDC or HBAR, pool settlement gas, gasless-onboarding fees, HCS messages |
-| Books | live per rail at [`/v1/stats`](https://copay.akuti.xyz/v1/stats) and the [dashboard](https://copay.akuti.xyz/dashboard); every entry on HCS topic [`0.0.11745828`](https://hashscan.io/testnet/topic/0.0.11745828) |
+| Books | live per rail at [`/v1/stats`](https://copay-testnet.akuti.xyz/v1/stats) and the [dashboard](https://copay-testnet.akuti.xyz/dashboard); every entry on HCS topic [`0.0.11745828`](https://hashscan.io/testnet/topic/0.0.11745828) |
 | Examples | pool of 3 in one settle ([tx](https://hashscan.io/testnet/transaction/0x733558dc76a998dfd3d9af2295dc8a3ff800df9edba1f82d99996252463856b1), gas booked as cost) · credit withdrawal ([tx](https://hashscan.io/testnet/transaction/0.0.11744463@1796485903.034465331)) |
 
 ## Tachi: what runs where
