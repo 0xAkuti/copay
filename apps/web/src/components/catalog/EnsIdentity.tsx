@@ -46,5 +46,5 @@ export function ResourceEnsLink({ resourceId }: { resourceId: string }) {
   const { report } = useGatewayEns();
   const service = report?.services.find(item => item.resource === resourceId);
   if (!service) return null;
-  return <a className="ens-listing-link" href={ensProfileUrl(service.name)} title={service.name} aria-label={`ENS record: ${service.name}`} target="_blank" rel="noopener noreferrer">ENS record <Icon name="external" size={20} /></a>;
+  return <a className="ens-listing-link" href={ensProfileUrl(service.name)} title={service.name} aria-label={`ENS name: ${service.name}`} target="_blank" rel="noopener noreferrer"><span className="ens-listing-name">{service.name}</span><Icon name="external" size={20} /></a>;
 }

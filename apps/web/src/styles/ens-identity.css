@@ -20,7 +20,9 @@
 .ens-resource > a svg { display: inline; vertical-align: middle; }
 .ens-resource > p { margin-top: 12px; }
 .ens-listing-link { align-items: center; display: inline-flex; font-size: 12px; gap: 6px; margin-top: 8px; min-height: 28px; position: relative; text-decoration: underline; text-underline-offset: 3px; z-index: 2; }
-.ens-listing-link svg { height: 14px; width: 14px; }
+.ens-listing-link { max-width: 100%; min-width: 0; }
+.ens-listing-name { font-family: ui-monospace, monospace; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ens-listing-link svg { flex-shrink: 0; height: 14px; width: 14px; }
 @media (max-width: 700px) {
   .ens-identity { padding: 18px; }
   .ens-identity-actions { gap: 12px; }
