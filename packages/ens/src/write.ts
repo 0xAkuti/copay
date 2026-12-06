@@ -23,6 +23,22 @@ export function setFeePolicy(p: FeePolicy | undefined): void {
   feePolicy = p;
 }
 
+/** A capped fee can leave a tx waiting in the mempool for a cheap block: give it hours, not viem's 3 minutes. */
+const receiptTimeout = () => (feePolicy ? 6 * 3_600_000 : undefined);
+
+/** Wait until every tx `address` has in the mempool is mined (a resumed run must not reuse their nonces). */
+export async function awaitPending(pub: PublicClient, address: Address, hashes: Hex[] = [], onWait?: () => void): Promise<void> {
+  for (const hash of hashes) await pub.waitForTransactionReceipt({ hash, timeout: 6 * 3_600_000 }).catch(() => undefined);
+  let told = false;
+  for (;;) {
+    const [mined, pending] = await Promise.all([pub.getTransactionCount({ address, blockTag: "latest" }), pub.getTransactionCount({ address, blockTag: "pending" })]);
+    if (pending <= mined) return;
+    if (!told) onWait?.();
+    told = true;
+    await new Promise((r) => setTimeout(r, 12_000));
+  }
+}
+
 /** Wait until the base fee plus `tip` fits under `cap`, then pay at most `cap`. */
 export function cappedFees(pub: PublicClient, cap: bigint, tip: bigint, onWait?: (baseFee: bigint) => void): FeePolicy {
   return async () => {
@@ -41,7 +57,7 @@ export function cappedFees(pub: PublicClient, cap: bigint, tip: bigint, onWait?:
 export async function send(pub: PublicClient, w: Wallet, label: string, to: Address, data: Hex): Promise<Sent> {
   const nonce = await pub.getTransactionCount({ address: w.account.address, blockTag: "pending" });
   const hash = await w.sendTransaction({ to, data, account: w.account, chain: w.chain, nonce, ...(await feePolicy?.()) });
-  const r = await pub.waitForTransactionReceipt({ hash });
+  const r = await pub.waitForTransactionReceipt({ hash, timeout: receiptTimeout() });
   if (r.status !== "success") throw new Error(`${label} reverted: ${hash}`);
   await settleNonce(pub, w.account.address, nonce);
   return { label, hash, gasUsed: r.gasUsed, effectiveGasPrice: r.effectiveGasPrice };
@@ -83,7 +99,7 @@ export async function ensureOffchainResolver(o: { pub: PublicClient; w: Wallet; 
   }
   const nonce = await o.pub.getTransactionCount({ address: me, blockTag: "pending" });
   const hash = await o.w.deployContract({ abi: CoPayOffchainResolverAbi, bytecode: CoPayOffchainResolverBytecode, args: [me, o.url, [o.signer]], account: o.w.account, chain: o.w.chain, nonce, ...(await feePolicy?.()) });
-  const r = await o.pub.waitForTransactionReceipt({ hash });
+  const r = await o.pub.waitForTransactionReceipt({ hash, timeout: receiptTimeout() });
   if (r.status !== "success" || !r.contractAddress) throw new Error(`ccip resolver deploy failed: ${hash}`);
   await settleNonce(o.pub, me, nonce);
   sent.push({ label: `deploy ccip resolver (${o.label})`, hash, gasUsed: r.gasUsed, effectiveGasPrice: r.effectiveGasPrice });

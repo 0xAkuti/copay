@@ -66,7 +66,7 @@ import { chainIdOf, diffRecords, instanceRecords, poolRecords, type GatewayDescr
 import { EnsReader } from "../src/resolve.ts";
 import { PayeeVerifier, discoverCoPay } from "../src/discover.ts";
 import { verifyAgentName } from "../src/verify.ts";
-import { cappedFees, ensureOffchainResolver, ensureRegistry, setFeePolicy, ensureResolver, labelId, labelStatus, proxySalt, recordsMulticall, send, type Sent, type Wallet } from "../src/write.ts";
+import { awaitPending, cappedFees, ensureOffchainResolver, ensureRegistry, setFeePolicy, ensureResolver, labelId, labelStatus, proxySalt, recordsMulticall, send, type Sent, type Wallet } from "../src/write.ts";
 
 const { values: a } = parseArgs({
   options: {
@@ -79,6 +79,7 @@ const { values: a } = parseArgs({
     instance: { type: "string", multiple: true, default: [] },
     "operator-key-env": { type: "string" },
     "max-gwei": { type: "string" },
+    "await-tx": { type: "string" },
     "extra-account-chains": { type: "string", default: "" },
     primary: { type: "boolean", default: false },
     "skip-probe": { type: "boolean", default: false },
@@ -124,6 +125,8 @@ const pub = createPublicClient({ chain, transport: http(rpc) }) as PublicClient;
 // --max-gwei: wait until the base fee (+ a 0.001 gwei tip) fits under the cap, then pay at most the cap.
 if (a["max-gwei"]) setFeePolicy(cappedFees(pub, parseGwei(a["max-gwei"]), 1_000_000n, (b) => log(`  base fee ${formatGwei(b)} gwei is above the ${a["max-gwei"]} gwei cap; waiting…`)));
 const wallet = (k: Hex): Wallet => createWalletClient({ chain, transport: http(rpc), account: privateKeyToAccount(k) });
+// A previous run's tx may still be waiting in the mempool (--await-tx <hash,...> if this RPC doesn't see it).
+if (!a.fork) await awaitPending(pub, owner.address, (a["await-tx"] ?? "").split(",").filter(Boolean) as Hex[], () => log("  waiting for DEPLOYER's pending txs to be mined…"));
 const ownerW = wallet(process.env.DEPLOYER_PRIVATE_KEY as Hex);
 const reader = new EnsReader(pub, { ttlMs: 0 });
 const rpcCall = (method: string, params: unknown[]) =>
