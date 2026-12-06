@@ -10,7 +10,7 @@
   "instances": {
     "testnet.copayagent.eth": {
       "label": "testnet",
-      "gateway": "https://copay.akuti.xyz",
+      "gateway": "https://copay-testnet.akuti.xyz",
       "resolver": "0x824c91BD9a78f4b4C8f7A9EfDe7cd9bb25b92d87",
       "registry": "0x31A456DAF17303a51ee00d46c5449403afE8417B",
       "operator": "0x5550C07534655Fd3145b947CEcd513d74A159545",
@@ -21,23 +21,41 @@
       },
       "services": {
         "resolver": "0x2fd0b929d66fa4cda3107b137e9be6246fdc38ab",
-        "url": "https://copay.akuti.xyz/v1/ens/ccip"
+        "url": "https://copay-testnet.akuti.xyz/v1/ens/ccip"
+      }
+    },
+    "copayagent.eth": {
+      "label": "root",
+      "gateway": "https://copay-mainnet.akuti.xyz",
+      "resolver": "0xb8331f23cD6F35511c64e31cb5Bc6565e8BA1794",
+      "registry": "0x7C7fc4637d8CE0d1EA1e9A1182726e1f125455f5",
+      "operator": "0x5F5DcA6f5cC95EEDCad238066db22A227F6dfFb3",
+      "pool": "pool.copayagent.eth",
+      "fleet": {
+        "resolver": "0x31063c3C982379691A8Fd6f817CF7214b08556AD",
+        "providers": "0x3aB0b0eb12cAa190Ab5c900561A1464C92e48e7D"
+      },
+      "services": {
+        "resolver": "0x9ebf13db957862477f328384282b5a46058f3b20",
+        "url": "https://copay-mainnet.akuti.xyz/v1/ens/ccip"
       }
     }
   },
   "lastRun": {
-    "at": "2026-12-06T08:24:52.388Z",
-    "gas": "3826158",
-    "costEth": "0.000390020402729884",
+    "at": "2026-12-06T09:40:16.534Z",
+    "gas": "3798200",
+    "costEth": "0.000921332472257975",
     "txs": {
-      "deploy providers resolver (testnet)": "0xac05d8a8842b89bdca7b0b6eccc958f57065ead097121842197bf0664b521d25",
-      "deploy providers registry (testnet)": "0xd55d898aaabe27e5ba176dcf926326bd7d6d1408ccd0ded2d1f045bc69e232e8",
-      "register providers.testnet": "0x1769649d5b6dbcbc364fc5e762fd781334f75606ba3ae2b0c2500e3d22e2e8ad",
-      "deploy ccip resolver (testnet)": "0x0ab913270ff7196c96be254649ee2a5e8b3afb5752545c1d364b9d54ff1f549e",
-      "register services.testnet": "0xdfe0bd1f46a9dda8fcca1d284727a905b70b53c780ceeba0fc13411f34526e68",
-      "records providers.testnet": "0x472ce224ad763f74fdc5e21c9b6e4153c9858af0af0255af4680a5e81c1069c5",
-      "records testnet": "0xd46224591e5edd4ccc17d77c592694bdc570ed6b333f444030448c24280f4504",
-      "records pool.testnet": "0x02bdede4aeb98ce1f48c7b53be4c66d9cf265b1e46858197c1f80f8b97a9c64b"
+      "set ccip url (testnet)": "0x5bcd0cd847f6292664f052cece2ec8be773ddc99025d50748723fa1deb34422f",
+      "records testnet": "0x5a106342c1c7a608ecc07329595ce31edaae439aae82509066d1332bc1364ec2",
+      "deploy providers resolver (root)": "0xddfd774eb9f90063fdb9276a72428863213d3826a999cbbe3baa3487c35911a3",
+      "deploy providers registry (root)": "0x834bce2376bc2f669150291ec04567106f713dde9278d8eadef9473140c34113",
+      "register providers.root": "0x216f999f7f7bb02d0e3291385f9cbe5fed5620b2b9686daea42bbf25de4961bb",
+      "deploy ccip resolver (root)": "0x8e18a931554be4653e702287457a77620ff4ae69396278d56666aa47180c90de",
+      "register services.root": "0x326bac950431081da3ef8d9618099299bf3e35c5932c741babcf13ef6bc4f5af",
+      "records providers.root": "0xe1cc9c288fa40b26ab0fc996c27b10587d7a1d8315b3934aaeff18b0c82ad30b",
+      "records root": "0xeedc94cc88e9467c5278d0295c649ecc9d9fad6183dd5648d5fdf491b27c6ff1",
+      "records pool.root": "0x655bdd5862f9635162180c4288b464c6c0972554aa4e1ac4d883eaed3591285f"
     }
   }
 }
