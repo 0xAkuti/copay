@@ -100,13 +100,13 @@ export function App() {
           onPresentation={() => setPresentationOpen(true)}
           bookCall={
             <div className="flex items-center gap-3">
-              <ButtonLink href="/catalog" variant="secondary">Catalog API</ButtonLink>
+              <ButtonLink href="/catalog" variant="secondary">CoPay Catalog</ButtonLink>
               <HeroVideo placement="nav" />
             </div>
           }
           bookCallMenu={
             <div className="grid gap-3">
-              <ButtonLink href="/catalog" variant="secondary" className="w-full">Catalog API</ButtonLink>
+              <ButtonLink href="/catalog" variant="secondary" className="w-full">CoPay Catalog</ButtonLink>
               <HeroVideo placement="nav" />
             </div>
           }
