@@ -49,17 +49,17 @@ export const demoScenarios: DemoScenario[] = [
     id: "risk-pool", label: "Pool a risk report", caption: "Buy together. Then share again.",
     resource: "btc-risk", request: "GET /v1/r/btc-risk", parameters: "asset=DOGE",
     actors: [
-      { name: "Chud", role: "Research agent", glyph: 0 },
+      { name: "Chad", role: "Research agent", glyph: 0 },
       { name: "Dave", role: "Dashboard agent", glyph: 1 },
       { name: "Alice", role: "Portfolio agent", glyph: 2 },
     ],
     frames: [
       {
-        label: "Request", title: "One question. A smaller budget.", summary: "Chud needs a risk report but cannot cover the solo price. He pledges $0.03 and waits for another agent.", time: "t + 00s", phase: "request",
-        description: "Chud needs a DOGE risk report. His $0.03 cap cannot cover the $0.0575 solo price, so he offers to wait up to 30 seconds for company.",
+        label: "Request", title: "One question. A smaller budget.", summary: "Chad needs a risk report but cannot cover the solo price. He pledges $0.03 and waits for another agent.", time: "t + 00s", phase: "request",
+        description: "Chad needs a DOGE risk report. His $0.03 cap cannot cover the $0.0575 solo price, so he offers to wait up to 30 seconds for company.",
         hub: "Looking for a match", provider: "Report costs $0.05",
         agents: [state("Pledge", "$0.03 cap", true), idle, idle], calls: 0, served: 0,
-        metric: "Chud’s budget", value: "$0.03", log: ["Chud → btc-risk / asset=DOGE", "maxPrice=$0.03 / maxWait=30s / maxAge=60s", "Pledge recorded / no payment yet"],
+        metric: "Chad’s budget", value: "$0.03", log: ["Chad → btc-risk / asset=DOGE", "maxPrice=$0.03 / maxWait=30s / maxAge=60s", "Pledge recorded / no payment yet"],
       },
       {
         label: "Match", title: "Same question. Same ride.", summary: "Dave wants the same report. Their combined purchase brings the price within both agents’ budgets.", time: "t + 01s", phase: "match",
@@ -83,25 +83,25 @@ export const demoScenarios: DemoScenario[] = [
         metric: "Upstream cost", value: "$0.05", log: ["CoPay → upstream / 1 acquisition", "200 OK / synthetic risk fixture", "Response ready → settle the pool"],
       },
       {
-        label: "Deliver", title: "Two agents get what they came for.", summary: `Chud and Dave each pay ${riskPrice} and receive the report. One acquisition serves them both.`, time: "t + 30s", phase: "deliver",
+        label: "Deliver", title: "Two agents get what they came for.", summary: `Chad and Dave each pay ${riskPrice} and receive the report. One acquisition serves them both.`, time: "t + 30s", phase: "deliver",
         description: `The pool settles and both agents receive the report. Each pays $0.025 toward acquisition and $0.00375 in fees: ${riskPrice} total.`,
         hub: "Shared response", provider: "Acquired once",
         agents: [state("JOIN", riskPrice, true, true), state("JOIN", riskPrice, true, true), idle], calls: 1, served: 2,
-        metric: "Paid per agent", value: riskPrice, log: [`Chud → JOIN / ${riskPrice}`, `Dave → JOIN / ${riskPrice}`, "1 acquisition → 2 responses delivered"],
+        metric: "Paid per agent", value: riskPrice, log: [`Chad → JOIN / ${riskPrice}`, `Dave → JOIN / ${riskPrice}`, "1 acquisition → 2 responses delivered"],
       },
       {
-        label: "Reuse", title: "The next rider pays it forward.", summary: `Alice reuses the report. Chud and Dave each receive ${riskCredit} in credit, with no new upstream acquisition.`, time: "Later / within age limit", phase: "reuse",
-        description: `Alice needs the same eligible report. She pays ${money(riskThird.total)} to reuse it. Chud and Dave each receive ${riskCredit} in rebate credits; their original fees stay unchanged.`,
+        label: "Reuse", title: "The next rider pays it forward.", summary: `Alice reuses the report. Chad and Dave each receive ${riskCredit} in credit, with no new upstream acquisition.`, time: "Later / within age limit", phase: "reuse",
+        description: `Alice needs the same eligible report. She pays ${money(riskThird.total)} to reuse it. Chad and Dave each receive ${riskCredit} in rebate credits; their original fees stay unchanged.`,
         hub: "3 owners / 1 response", provider: "No new acquisition",
         agents: [state("Rebate credit", `+${riskCredit}`, false, true), state("Rebate credit", `+${riskCredit}`, false, true), state("HIT", money(riskThird.total), true, true)], calls: 1, served: 3,
-        metric: "Credit to each earlier buyer", value: `+${riskCredit}`, log: [`Alice → HIT / ${money(riskThird.total)}`, `Chud + Dave → ${riskCredit} credit each`, "Upstream acquisitions → still 1"],
+        metric: "Credit to each earlier buyer", value: `+${riskCredit}`, log: [`Alice → HIT / ${money(riskThird.total)}`, `Chad + Dave → ${riskCredit} credit each`, "Upstream acquisitions → still 1"],
       },
       {
-        label: "Reread", title: "Already yours. Read it again.", summary: "Chud reads his eligible response again for free. Four requests have now shared one acquisition.", time: "Later / still eligible", phase: "owned",
-        description: "Chud asks again while the response is still eligible. As an existing owner, he pays nothing more. Four requests served from one acquisition.",
+        label: "Reread", title: "Already yours. Read it again.", summary: "Chad reads his eligible response again for free. Four requests have now shared one acquisition.", time: "Later / still eligible", phase: "owned",
+        description: "Chad asks again while the response is still eligible. As an existing owner, he pays nothing more. Four requests served from one acquisition.",
         hub: "One shared acquisition", provider: "No new acquisition",
         agents: [state("OWNED", "$0 additional", true, true), state("Owns response", "Credit retained", false, true), state("Owns response", "Data delivered", false, true)], calls: 1, served: 4,
-        metric: "Repeat request", value: "$0", log: ["Chud → OWNED / $0", "3 owners / 4 requests served", "Same eligible response / 1 upstream acquisition"],
+        metric: "Repeat request", value: "$0", log: ["Chad → OWNED / $0", "3 owners / 4 requests served", "Same eligible response / 1 upstream acquisition"],
       },
     ],
   },
@@ -145,7 +145,7 @@ export const demoScenarios: DemoScenario[] = [
   {
     id: "paid-feed", label: "Reuse an x402 feed", caption: "One paid response. More possibilities.",
     resource: "usevouch-price", request: "GET /v1/r/usevouch-price", parameters: "Parameters from the gateway catalog",
-    actors: [{ name: "Alice", role: "Trading agent", glyph: 2 }, { name: "Bob", role: "Portfolio agent", glyph: 1 }, { name: "Chud", role: "Research agent", glyph: 0 }],
+    actors: [{ name: "Alice", role: "Trading agent", glyph: 2 }, { name: "Bob", role: "Portfolio agent", glyph: 1 }, { name: "Chad", role: "Research agent", glyph: 0 }],
     frames: [
       {
         label: "Discover", title: "Start with the catalog.", summary: "Alice discovers a paid feed in CoPay’s catalog. Its parameters and price come from the current configuration.", time: "Hedera", phase: "request",
@@ -166,10 +166,10 @@ export const demoScenarios: DemoScenario[] = [
         metric: "Payment protocol", value: "x402", log: ["Alice → response + receipt", "Ownership recorded", "Eligible for matching requests"],
       },
       {
-        label: "Share", title: "Two more agents. The same answer.", summary: "Bob and Chud reuse the eligible response. No new upstream acquisition is needed.", time: "Eligible follow-ups", phase: "reuse",
-        description: "Bob and Chud request the same eligible data. CoPay reuses the response. Rebates depend on the acquisition cost and price floor; the demo does not assume a fixed price.",
+        label: "Share", title: "Two more agents. The same answer.", summary: "Bob and Chad reuse the eligible response. No new upstream acquisition is needed.", time: "Eligible follow-ups", phase: "reuse",
+        description: "Bob and Chad request the same eligible data. CoPay reuses the response. Rebates depend on the acquisition cost and price floor; the demo does not assume a fixed price.",
         hub: "Shared by three agents", provider: "No new acquisition", agents: [state("Owns response", "Data delivered", false, true), state("HIT", "Current quote", true, true), state("HIT", "Current quote", true, true)], calls: 1, served: 3,
-        metric: "Price source", value: "Catalog", log: ["Bob → HIT / current quote", "Chud → HIT / current quote", "1 paid upstream acquisition"],
+        metric: "Price source", value: "Catalog", log: ["Bob → HIT / current quote", "Chad → HIT / current quote", "1 paid upstream acquisition"],
       },
       {
         label: "Reread", title: "Alice returns. The data is still hers.", summary: "Alice reads her eligible response again for free. Four requests share one paid acquisition.", time: "Still eligible", phase: "owned",

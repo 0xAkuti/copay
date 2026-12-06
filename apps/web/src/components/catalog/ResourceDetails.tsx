@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { dollars, duration, gatewayJson, integrationPrompt, isRecord, providerHost, railName, resourceUrl, type CatalogResource } from "@/lib/gateway";
+import { ChoiceField } from "./ChoiceField";
 import { CopyText } from "./CopyText";
 
 type RailQuote = { rail: string; decision: string; explain?: string; due?: string; quote?: { total?: string }; reason?: string };
@@ -39,7 +40,7 @@ function LiveQuote({ resource }: { resource: CatalogResource }) {
     <label className="catalog-field">Query parameters / JSON<textarea rows={4} value={query} onChange={e => setQuery(e.target.value)} spellCheck={false} /></label>
     <div className="catalog-form-grid">
       <label className="catalog-field">Maximum age / seconds<input type="number" min="0" max={resource.ttlSeconds} step="1" required value={age} onChange={e => setAge(e.target.value)} /></label>
-      <label className="catalog-field">Wait for a pool<select value={wait} onChange={e => setWait(e.target.value)}><option value="0">Buy now</option><option value="15">Up to 15 seconds</option><option value="30">Up to 30 seconds</option><option value="60">Up to 60 seconds</option></select></label>
+      <ChoiceField label="Wait for a pool" value={wait} options={[{ value: "0", label: "Buy now" }, { value: "15", label: "Up to 15 seconds" }, { value: "30", label: "Up to 30 seconds" }, { value: "60", label: "Up to 60 seconds" }]} onChange={(next) => { setWait(next); invalidate(); }} />
       <label className="catalog-field">Spending cap / USD<input type="number" min="0" step="0.000001" required value={cap} onChange={e => setCap(e.target.value)} /></label>
     </div>
     <button className="btn btn-primary type-ui" type="submit" disabled={loading}>{loading ? "Getting quote…" : "Get live quote"}</button>

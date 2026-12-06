@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Mark } from "@/components/brand/Logo";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import type { PresentationSlideId } from "@/content/presentation";
 import { DEFAULT_POLICY, EXAMPLE_COST, floorFor, money, quoteGroup, quoteJoin, rebateHorizon } from "@/lib/pricing";
 import "@/styles/presentation-slides.css";
 
-const names = ["Chud", "Dave", "Alice"];
+const names = ["Chad", "Dave", "Alice"];
 const repo = "https://github.com/0xAkuti/copay";
 
 function Slide({ eyebrow, title, children, note, className = "" }: {
@@ -118,6 +118,7 @@ function Routing() {
 
 function Economics() {
   const [agents, setAgents] = useState(3);
+  const agentsId = useId();
   const quote = quoteGroup(DEFAULT_POLICY, EXAMPLE_COST, agents);
   const solo = quoteJoin(DEFAULT_POLICY, EXAMPLE_COST, 1);
   const separate = solo.total * BigInt(agents);
@@ -126,7 +127,28 @@ function Economics() {
   return (
     <Slide eyebrow="Economics / One $0.01 upstream acquisition" title="More agents. A smaller share." note="Example uses CoPay’s default pricing / Includes service fees / Settlement gas and later credits are excluded.">
       <div className="presentation-economics">
-        <div><fieldset className="presentation-agent-choice"><legend>Agents sharing the purchase</legend><div>{[1, 3, 6].map((count) => <button type="button" key={count} onClick={() => setAgents(count)} aria-pressed={agents === count}>{count} {count === 1 ? "agent" : "agents"}</button>)}</div></fieldset><div className="presentation-price" aria-live="polite" aria-atomic="true"><strong>{money(quote.total)}</strong><span>per agent / cost share + fee</span></div><p className="presentation-body">{money(quote.costPart)} toward the data.<br />{money(quote.fee)} service fee.</p></div>
+        <div>
+          <fieldset className="presentation-agent-choice">
+            <legend>
+              <label htmlFor={agentsId}>Agents sharing the purchase <span aria-hidden="true">{agents}</span></label>
+            </legend>
+            <input
+              id={agentsId}
+              className="presentation-agent-range"
+              type="range"
+              min="1"
+              max="12"
+              step="1"
+              value={agents}
+              aria-valuetext={`${agents} ${agents === 1 ? "agent" : "agents"}`}
+              onChange={(event) => setAgents(Number(event.target.value))}
+            />
+            <div className="presentation-agent-range-limits" aria-hidden="true"><span>1 agent</span><span>12 agents</span></div>
+            <div>{[1, 3, 6].map((count) => <button type="button" key={count} onClick={() => setAgents(count)} aria-pressed={agents === count}>{count} {count === 1 ? "agent" : "agents"}</button>)}</div>
+          </fieldset>
+          <div className="presentation-price" aria-live="polite" aria-atomic="true"><strong>{money(quote.total)}</strong><span>per agent / cost share + fee</span></div>
+          <p className="presentation-body">{money(quote.costPart)} toward the data.<br />{money(quote.fee)} service fee.</p>
+        </div>
         <figure className="presentation-price-chart"><figcaption>Total paid by {agents} {agents === 1 ? "agent" : "agents"}</figcaption><div className="presentation-bar-row"><div><span>Separate purchases through CoPay</span><strong>{money(separate)}</strong></div><div className="presentation-bar-track"><span className="presentation-bar-separate" /></div></div><div className="presentation-bar-row"><div><span>One shared purchase</span><strong>{money(pooled)}</strong></div><div className="presentation-bar-track"><span style={{ width: `${ratio * 100}%` }} /></div></div><div className="presentation-chart-saving"><strong>{Math.round((1 - ratio) * 100)}%</strong><span>less per agent<br />than buying alone through CoPay</span></div></figure>
       </div>
     </Slide>
@@ -155,7 +177,7 @@ function Rails() {
     <Slide eyebrow="Payment rails / One gateway" title="Pay on Hedera. Reach APIs on Base." note="Base upstreams must be enabled. CoPay pays the provider from its own funded Base wallet; these are separate payments.">
       <div className="presentation-rails">
         <div className="presentation-payment-flow"><div className="presentation-payment-node"><img src="/images/brands/hedera.svg" alt="" width="40" height="40" /><h3>Your agent</h3><span>Hedera / USDC</span></div><RailArrow label="Agent pays" /><div className="presentation-payment-node presentation-payment-copay"><Mark size={44} /><h3>CoPay</h3><span>Pool / Acquire / Share</span></div><RailArrow label="CoPay pays" /><div className="presentation-payment-node"><Icon name="service-data-analytics" size={32} /><h3>Selected API</h3><span>Base / USDC</span></div></div>
-        <div className="presentation-rail-details"><div><img src="/images/brands/tachi.svg" alt="" width="36" height="36" /><div><h3>A second buyer rail / Tachi</h3><p>TestUSD (tUSD) payments, with pooled settlement through the Tachi transport.</p></div></div><div><Icon name="document-check" size={32} /><div><h3>A public audit trail / HCS</h3><p>Gateway ledger batches published to Hedera Consensus Service.</p></div></div></div>
+        <div className="presentation-rail-details"><div><img src="/images/brands/tachi.svg" alt="" width="36" height="36" /><div><h3>A second buyer rail / Tachi</h3><p>TestUSD (tUSD) payments, with pooled settlement through the Tachi transport.</p></div></div><div><img src="/images/brands/hedera.svg" alt="" width="36" height="36" /><div><h3>A public audit trail / Hedera</h3><p>Gateway ledger batches published to Hedera Consensus Service.</p></div></div></div>
       </div>
     </Slide>
   );

@@ -26,7 +26,9 @@ export default function CatalogPage() {
   const [resources, setResources] = useState<CatalogResource[]>([]);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(emptyCatalogFilters);
-  const [layout, setLayout] = useState<CatalogLayout>("cards");
+  const [layout, setLayout] = useState<CatalogLayout>("table");
+  const [toolsOpen, setToolsOpen] = useState(true);
+  const [toolsAnimating, setToolsAnimating] = useState(false);
   const [selected, setSelected] = useState<CatalogResource | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -34,6 +36,7 @@ export default function CatalogPage() {
   const [revision, setRevision] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [expandHost, setExpandHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     if (pathname !== "/catalog" || params.get("view") !== "activity") return;
     const remaining = new URLSearchParams(params);
@@ -50,6 +53,7 @@ export default function CatalogPage() {
     return () => controller.abort();
   }, [revision]);
   function chooseTab(id: string) {
+    setToolsAnimating(false);
     navigate(id === "activity" ? "/catalog/activity" : id === "browse" ? "/catalog" : `/catalog?view=${id}`, { replace: true });
   }
   const needle = search.trim().toLowerCase();
@@ -59,7 +63,8 @@ export default function CatalogPage() {
   );
   return <Section aria-labelledby="catalog-heading" className="catalog-page">
     <header className="catalog-hero"><div><p className="catalog-eyebrow">The CoPay catalog / Connected to the gateway</p><h1 id="catalog-heading" className="type-display-m">Find your next<br />shared request.</h1></div><p className="type-lead text-ink-muted">Explore available APIs, check a price and put your agent to work. Bring your own x402 endpoint to make it part of the catalog.</p></header>
-    <div className="catalog-tabs" role="tablist" aria-label="Catalog sections">{tabs.map((item, i) => <button key={item.id} ref={node => { tabRefs.current[i] = node; }} id={`catalog-tab-${item.id}`} type="button" role="tab" aria-selected={item.id === tab} tabIndex={item.id === tab ? 0 : -1} aria-controls="catalog-panel" onClick={() => chooseTab(item.id)} onKeyDown={event => {
+    <div className="catalog-tabs-row" data-has-tools={tab === "browse"}>
+      <div className="catalog-tabs" role="tablist" aria-label="Catalog sections">{tabs.map((item, i) => <button key={item.id} ref={node => { tabRefs.current[i] = node; }} id={`catalog-tab-${item.id}`} type="button" role="tab" aria-selected={item.id === tab} tabIndex={item.id === tab ? 0 : -1} aria-controls="catalog-panel" onClick={() => chooseTab(item.id)} onKeyDown={event => {
       let next: number | undefined;
       if (event.key === "ArrowRight") next = (i + 1) % tabs.length;
       if (event.key === "ArrowLeft") next = (i + tabs.length - 1) % tabs.length;
@@ -67,19 +72,42 @@ export default function CatalogPage() {
       if (event.key === "End") next = tabs.length - 1;
       if (next !== undefined) { event.preventDefault(); chooseTab(tabs[next].id); tabRefs.current[next]?.focus(); }
     }}><Icon name={item.icon} /><span>{item.label}</span></button>)}</div>
+      {tab === "browse" && <button
+        type="button"
+        className="catalog-tools-toggle"
+        aria-label={toolsOpen ? "Collapse tools" : "Expand tools"}
+        title={toolsOpen ? "Collapse tools" : "Expand tools"}
+        aria-expanded={toolsOpen}
+        aria-controls="catalog-tools"
+        onClick={event => {
+          event.currentTarget.focus({ preventScroll: true });
+          setToolsAnimating(true);
+          setToolsOpen(open => !open);
+        }}
+      ><Icon name="arrow-right" /></button>}
+    </div>
     <div id="catalog-panel" role="tabpanel" aria-labelledby={`catalog-tab-${tab}`} tabIndex={0}>
       {tab === "browse" && <>
+        <div id="catalog-tools" className="catalog-tools" data-open={toolsOpen} data-animating={toolsAnimating} inert={!toolsOpen} onTransitionEnd={event => {
+          if (event.target === event.currentTarget && event.propertyName === "grid-template-rows") setToolsAnimating(false);
+        }}>
+          <div className="catalog-tools-inner">
         <div className="catalog-toolbar">
           <div className="catalog-search"><Icon name="search" /><label className="sr-only" htmlFor="catalog-search">Search APIs</label><input ref={searchRef} id="catalog-search" type="search" placeholder="Search APIs, providers or data…" value={search} onChange={e => setSearch(e.target.value)} spellCheck={false} autoComplete="off" />{search && <button type="button" className="catalog-search-clear" aria-label="Clear search" onClick={() => { setSearch(""); searchRef.current?.focus(); }}><Icon name="close" size={20} /></button>}</div>
           <CatalogFilters resources={resources} value={filters} onChange={setFilters} />
-          <button type="button" className="catalog-small-button catalog-refresh" aria-label={loading ? "Refreshing APIs" : "Refresh APIs"} disabled={loading} onClick={() => setRevision(r => r + 1)}><Icon name="reuse" /><span>{loading ? "Refreshing…" : "Refresh"}</span></button>
           <CatalogViewToggle layout={layout} onChange={setLayout} />
+          <div className="catalog-toolbar-actions">
+            <button type="button" className="catalog-toolbar-icon catalog-refresh" aria-label={loading ? "Refreshing APIs" : "Refresh APIs"} disabled={loading} onClick={() => setRevision(r => r + 1)}><Icon name="reuse" /></button>
+            <div ref={setExpandHost} className="catalog-toolbar-expand" />
+          </div>
+        </div>
+          </div>
         </div>
         <div className="catalog-results-row"><div className="catalog-results-meta"><p role="status">{updated ? `${filtered.length} of ${resources.length} APIs` : loading ? "Loading catalog…" : "Catalog unavailable"}</p>{updated && <p>Updated {updated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} / Prices in USD</p>}</div></div>
         {error && <div role="alert" className="catalog-feedback">{updated ? "Showing the last loaded catalog. " : "We couldn’t load the catalog. "}{error} <button type="button" className="catalog-text-link" onClick={() => setRevision(r => r + 1)}>Try again</button></div>}
         {loading && !updated && <div className="catalog-loading" role="status"><Icon name="reuse" /> Connecting to the catalog…</div>}
         {updated && !filtered.length && <div className="catalog-empty"><h2 className="type-heading">{resources.length ? "No matching APIs." : "No APIs are currently listed."}</h2><p className="type-body">{resources.length ? "Try a different search or filter." : "Refresh the catalog or add a compatible x402 endpoint."}</p>{resources.length > 0 && <button className="catalog-small-button" type="button" onClick={() => { setSearch(""); setFilters(emptyCatalogFilters); }}>Clear filters</button>}</div>}
-        {filtered.length > 0 && <CatalogListings resources={filtered} layout={layout} onSelect={setSelected} />}
+        <CatalogListings resources={filtered} layout={layout} onSelect={setSelected} expandHost={expandHost} />
         <aside className="catalog-planned"><p className="catalog-eyebrow">On the horizon / Planned</p><h2 className="type-heading">More financial data. More possibilities.</h2><p className="type-body text-ink-muted">Company reports and broader financial research are areas we want to bring into CoPay. These categories aren’t available to purchase here yet.</p><button className="catalog-text-link" type="button" onClick={() => chooseTab("add")}>Have a compatible API? Add it <Icon name="arrow-right" /></button></aside>
       </>}
       {tab === "connect" && <AgentConnect />}

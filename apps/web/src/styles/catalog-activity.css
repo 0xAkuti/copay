@@ -3,7 +3,19 @@
 .catalog-activity-heading h2 { margin-top: 12px; }
 .catalog-activity-heading > .btn { flex-shrink: 0; }
 .catalog-activity-heading > .btn:disabled { cursor: wait; opacity: .55; }
-.catalog-activity-updated { margin-top: 20px; }
+.catalog-activity-updated { align-items: baseline; display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; margin-top: 20px; }
+.catalog-activity-updated > p { margin: 0; }
+.catalog-activity-filters { align-items: center; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; margin-top: 28px; }
+.catalog-activity-rail-toggles { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.catalog-activity-rail-toggles>span { margin-right: 8px; }
+.catalog-activity-rail-toggles button { align-items: center; background: var(--nf-paper); border: 1px solid var(--nf-line-soft); color: var(--nf-ink-muted); cursor: pointer; display: inline-flex; font: 500 13px/1.4 var(--font-archivo),sans-serif; min-height: 44px; padding: 9px 14px; transition: background-color .15s, border-color .15s, color .15s; }
+.catalog-activity-rail-toggles button:hover { background: var(--nf-surface); border-color: var(--nf-ink); color: var(--nf-ink); }
+.catalog-activity-rail-toggles button[aria-pressed=true] { background: var(--nf-ink); border-color: var(--nf-ink); color: var(--nf-paper); }
+.catalog-activity-rail-toggles button[aria-pressed=true]:hover { background: #3a3a3a; border-color: #3a3a3a; }
+.catalog-activity-rail-toggles button[aria-disabled=true],
+.catalog-activity-rail-toggles button[aria-disabled=true]:hover { background: var(--nf-ink); border-color: var(--nf-ink); color: var(--nf-paper); cursor: default; }
+.catalog-activity .catalog-activity-rail-toggles button:focus-visible { outline: 1px solid var(--nf-ink); outline-offset: 3px; }
+.catalog-activity-rail-toggles img { background: var(--nf-paper); height: 24px; padding: 2px; width: 24px; }
 .catalog-activity-error { align-items: flex-start; border: 1px solid var(--nf-ink); display: flex; gap: 14px; margin-top: 24px; padding: 20px; }
 .catalog-activity-error svg { flex-shrink: 0; margin-top: 2px; }
 .catalog-activity-error .type-small { color: var(--nf-ink-muted); margin-top: 8px; }
@@ -24,16 +36,16 @@
 .catalog-activity-counts dd > span { color: var(--nf-ink-muted); display: block; font: 400 12px/1.5 var(--font-archivo), sans-serif; margin-top: 8px; }
 .catalog-activity-section { margin-top: 48px; min-width: 0; }
 .catalog-activity-section-title { align-items: baseline; display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; margin-bottom: 20px; }
-.catalog-activity-table-region { border-block: 1px solid var(--nf-ink); max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+.catalog-activity-table-region { border-block: 1px solid var(--nf-ink); max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; position: relative; }
 .catalog-activity-table-region:focus-visible { outline: 2px solid var(--nf-ink); outline-offset: 4px; }
 .catalog-activity table { border-collapse: collapse; font: 400 13px/1.5 var(--font-archivo), sans-serif; min-width: 760px; text-align: left; width: 100%; }
-.catalog-activity th, .catalog-activity td { border-bottom: 1px solid var(--nf-line-soft); padding: 18px 16px; vertical-align: middle; }
+.catalog-activity th, .catalog-activity td { border: 0; padding: 18px 16px; vertical-align: middle; }
+.catalog-activity tbody th, .catalog-activity tbody td { border-top: 1px solid var(--nf-line-soft); }
 .catalog-activity thead th { color: var(--nf-ink-muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
 .catalog-activity tbody th { font-weight: 500; }
-.catalog-activity tr:last-child td, .catalog-activity tr:last-child th { border-bottom: 0; }
 .catalog-activity tbody tr:hover { background: var(--nf-surface); }
-.catalog-activity th:first-child, .catalog-activity td:first-child { padding-left: 0; }
-.catalog-activity th:last-child, .catalog-activity td:last-child { padding-right: 0; }
+.catalog-activity th:first-child, .catalog-activity td:first-child { padding-left: 20px; }
+.catalog-activity th:last-child, .catalog-activity td:last-child { padding-right: 28px; }
 .catalog-activity-number { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .catalog-activity-rail { align-items: center; display: inline-flex; gap: 8px; white-space: nowrap; }
 .catalog-activity-rail img { display: block; flex-shrink: 0; height: 20px; object-fit: contain; width: 20px; }

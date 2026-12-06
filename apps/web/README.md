@@ -172,7 +172,7 @@ The Use Cases page is an interactive, simulated agent theatre: choose a scenario
 
 A shared copay-mcp feature on Home and Use Cases links to the npm package and shows the launch command, Node requirement and six tools. These details were checked against the official npm registry README (version 0.1.1) on 2026-12-05; the package was not installed or executed.
 
-The header’s Try Examples menu links directly to each scenario. Playback supports 0.5×, 1×, 1.5× and 2× speeds, numbered chapters, and an expanded browser-viewport view. Expanding preserves the active frame and playback; collapsing or Escape restores focus and the page position. The expanded header replaces the walkthrough label with a left-aligned three-example switcher using the same illustrations as the scenario cards. Changing examples keeps the viewport expanded and preserves speed, while resetting the story to its first frame, paused. The frontend labels the research agent Chud; source fixtures may call that persona Carol.
+The header’s Try Examples menu links directly to each scenario. Playback supports 0.5×, 1×, 1.5× and 2× speeds, numbered chapters, and an expanded browser-viewport view. Expanding preserves the active frame and playback; collapsing or Escape restores focus and the page position. The expanded header replaces the walkthrough label with a left-aligned three-example switcher using the same illustrations as the scenario cards. Changing examples keeps the viewport expanded and preserves speed, while resetting the story to its first frame, paused. The frontend labels the research agent Chad; source fixtures may call that persona Carol.
 
 ## Technical welcome-page evidence
 

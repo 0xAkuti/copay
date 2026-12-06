@@ -48,14 +48,14 @@ export function Header({
       <Container className="flex h-(--header-height) items-center justify-between gap-6">
         <Link
           href="/welcome"
-          className="type-heading"
+          className="type-heading shrink-0 whitespace-nowrap"
           aria-label={`${site.name}, home`}
         >
           <Logo name={site.name} />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-6 lg:flex">
-          <ul className="type-ui flex items-center gap-6">
+        <nav aria-label="Main" className="hidden items-center gap-4 lg:flex xl:gap-6">
+          <ul className="type-ui flex items-center gap-4 whitespace-nowrap xl:gap-6">
             <li><a href="https://copay-testnet.akuti.xyz/" className="link-draw">For Agents</a></li>
             {headerNav.map((item) => (
               <li key={item.label}>

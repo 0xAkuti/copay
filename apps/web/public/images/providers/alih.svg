@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- full-bleed square: platforms round the corners themselves -->
+  <rect width="512" height="512" fill="#1B2733"/>
+  <!-- the hand-over: a business leaves the seller (hollow) and lands, audited, with the buyer (checked) -->
+  <path d="M150 234 C 168 96, 344 96, 362 206" fill="none" stroke="#3FC1A8" stroke-width="30" stroke-linecap="round"/>
+  <path d="M326 192 L 362 228 L 398 192" fill="none" stroke="#3FC1A8" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="150" cy="320" r="50" fill="none" stroke="#6B7785" stroke-width="22"/>
+  <circle cx="362" cy="320" r="62" fill="#3FC1A8"/>
+  <path d="M334 322 L 354 342 L 392 302" fill="none" stroke="#1B2733" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

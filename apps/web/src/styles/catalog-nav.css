@@ -1,0 +1,19 @@
+.catalog-nav-link > svg {
+  flex-shrink: 0;
+}
+
+.catalog-nav-link[aria-current] {
+  background: color-mix(in srgb, var(--nf-success) 10%, var(--nf-paper));
+  border-color: var(--nf-success);
+  color: color-mix(in srgb, var(--nf-success) 80%, var(--nf-ink));
+}
+
+.catalog-nav-link[aria-current]:focus-visible {
+  outline-color: var(--nf-success);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .catalog-nav-link[aria-current]:hover {
+    background: color-mix(in srgb, var(--nf-success) 18%, var(--nf-paper));
+  }
+}

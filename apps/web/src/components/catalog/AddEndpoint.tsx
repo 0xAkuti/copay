@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { dollars, gatewayJson, isRecord } from "@/lib/gateway";
+import { ChoiceField } from "./ChoiceField";
 import { CopyText } from "./CopyText";
 
 type Submission = { id: string; endpoint: string; method: string; buyNowPriceUsd: string; upstreamPriceUsd: string; ttlSeconds: number };
@@ -49,7 +50,7 @@ export function AddEndpoint({ onListed }: { onListed: () => void }) {
     <div><form onSubmit={submit} onChange={invalidate} className="catalog-submit-form"><fieldset disabled={busy === "publish"}>
       <label className="catalog-field">Public x402 endpoint<input type="url" required placeholder="https://your-api.com/v1/data?symbol=BTC" value={url} onChange={e => setUrl(e.target.value)} /></label>
       <div className="catalog-form-grid">
-        <label className="catalog-field">Request method<select value={method} onChange={e => setMethod(e.target.value)}><option>GET</option><option>POST</option></select></label>
+        <ChoiceField label="Request method" value={method} options={[{ value: "GET", label: "GET" }, { value: "POST", label: "POST" }]} onChange={(next) => { setMethod(next); invalidate(); }} />
         <label className="catalog-field">Reuse window / seconds<input type="number" min="5" max="86400" step="1" required value={ttl} onChange={e => setTtl(e.target.value)} /></label>
       </div>
       <label className="catalog-field">Description / optional<input maxLength={500} value={description} onChange={e => setDescription(e.target.value)} placeholder="What does your endpoint provide?" /></label>

@@ -3,6 +3,7 @@
 import type { ReactElement } from "react";
 
 const PATHS = {
+  catalog: <path d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z" />,
   alert: (
     <>
       <circle cx="12" cy="12" r="9" />

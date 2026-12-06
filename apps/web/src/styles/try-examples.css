@@ -23,7 +23,7 @@
   font-family: var(--font-archivo), sans-serif;
   max-height: min(420px, calc(100dvh - 144px));
   overflow-y: auto;
-  padding: 6px;
+  padding: 0;
   position: absolute;
   right: 0;
   top: calc(100% + 12px);

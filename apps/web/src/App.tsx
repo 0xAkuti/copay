@@ -18,7 +18,7 @@ import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { Footer } from "@/components/sections/Footer";
 import { Header } from "@/components/sections/Header";
 import { HeroVideo } from "@/components/sections/home/HeroVideo";
-import { ButtonLink } from "@/components/ui/Button";
+import { CatalogNavLink } from "@/components/product/CatalogNavLink";
 import { routeNames } from "@/content/routes";
 import { site } from "@/content/site";
 import { revealReady } from "@/lib/motion/scroll-state";
@@ -100,13 +100,13 @@ export function App() {
           onPresentation={() => setPresentationOpen(true)}
           bookCall={
             <div className="flex items-center gap-3">
-              <ButtonLink href="/catalog" variant="secondary">CoPay Catalog</ButtonLink>
+              <CatalogNavLink />
               <HeroVideo placement="nav" />
             </div>
           }
           bookCallMenu={
             <div className="grid gap-3">
-              <ButtonLink href="/catalog" variant="secondary" className="w-full">CoPay Catalog</ButtonLink>
+              <CatalogNavLink className="w-full" />
               <HeroVideo placement="nav" />
             </div>
           }

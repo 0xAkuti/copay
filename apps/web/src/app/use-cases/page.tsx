@@ -62,7 +62,7 @@ export default function UseCasesPage() {
             <Heading id="example-details-heading" reveal={false}>The request behind the ride.</Heading>
             <p className="type-body mt-6 text-ink-muted">{example.body}</p>
             <p className="type-body mt-4 text-ink-muted">{example.availability}</p>
-            {scenarioId === "risk-pool" && <p className="type-small mt-4 text-ink-muted">The pooled purchase follows the SDK test fixture. Alice’s reuse and Chud’s repeat request extend it with CoPay’s tested rebate and ownership behavior.</p>}
+            {scenarioId === "risk-pool" && <p className="type-small mt-4 text-ink-muted">The pooled purchase follows the SDK test fixture. Alice’s reuse and Chad’s repeat request extend it with CoPay’s tested rebate and ownership behavior.</p>}
             <div className="mt-8"><ButtonLink href="/economics" variant="secondary">Explore the pricing</ButtonLink></div>
           </div>
           <div className="col-span-full md:col-span-6 md:col-start-7">
