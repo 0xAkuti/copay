@@ -3,13 +3,13 @@
   "name": "xyz.akuti.copay/copay-mcp",
   "title": "CoPay",
   "description": "Buy paid x402 API data at a shared price: reuse, pools and rebates on Hedera and Tachi.",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "websiteUrl": "https://copay.akuti.xyz",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "copay-mcp",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
@@ -18,7 +18,7 @@
         {
           "name": "COPAY_URL",
           "description": "CoPay gateway URL",
-          "default": "https://copay.akuti.xyz",
+          "default": "https://copay-testnet.akuti.xyz",
           "isRequired": true,
           "format": "string"
         },
@@ -54,7 +54,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://copay.akuti.xyz/mcp"
+      "url": "https://copay-testnet.akuti.xyz/mcp"
     }
   ]
 }

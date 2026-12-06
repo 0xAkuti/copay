@@ -14,7 +14,7 @@ it. Payments are x402 on Hedera (USDC) and Tachi (Bitcoin Signet). Agents never 
       "command": "npx",
       "args": ["-y", "copay-mcp"],
       "env": {
-        "COPAY_URL": "https://copay.akuti.xyz",
+        "COPAY_URL": "https://copay-testnet.akuti.xyz",
         "COPAY_AGENT_KEY": "0x…"
       }
     }
@@ -22,7 +22,7 @@ it. Payments are x402 on Hedera (USDC) and Tachi (Bitcoin Signet). Agents never 
 }
 ```
 
-Needs Node 22 or newer. Claude Code: `claude mcp add copay -e COPAY_URL=https://copay.akuti.xyz -e COPAY_AGENT_KEY=0x… -- npx -y copay-mcp`.
+Needs Node 22 or newer. Claude Code: `claude mcp add copay -e COPAY_URL=https://copay-testnet.akuti.xyz -e COPAY_AGENT_KEY=0x… -- npx -y copay-mcp`.
 
 **Use a dedicated agent wallet with a small balance.** The key stays on your machine; it signs payments and pool
 authorizations locally. Every payment is capped (`COPAY_MAX_PAYMENT_USD`, default $0.50) and every fetch can carry a
@@ -61,4 +61,4 @@ one-time approval for pools, paying the gas. Then `copay_catalog` → `copay_quo
 | `COPAY_MAX_AGE`, `COPAY_MAX_WAIT`, `COPAY_MAX_PRICE` | Defaults for every fetch |
 
 Without an MCP client, any x402 client can use CoPay over plain HTTP: see
-[SKILL.md](https://copay.akuti.xyz/SKILL.md).
+[SKILL.md](https://copay-testnet.akuti.xyz/SKILL.md).
