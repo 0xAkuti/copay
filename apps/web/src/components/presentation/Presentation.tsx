@@ -6,9 +6,12 @@ import { AgentDemo } from "@/components/product/demo/AgentDemo";
 import { demoScenarios } from "@/content/agent-demo";
 import { presentationSlides } from "@/content/presentation";
 import { PresentationSlide } from "./PresentationSlides";
+import { useGatewayEnvironment } from "@/lib/gateway-environment";
+import { environmentLabel } from "@/lib/gateway-config";
 import "@/styles/presentation.css";
 
 export default function Presentation({ onClose }: { onClose: () => void }) {
+  const { environment, gateway } = useGatewayEnvironment();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLElement>(null);
@@ -83,7 +86,7 @@ export default function Presentation({ onClose }: { onClose: () => void }) {
         <header className="presentation-topbar">
           <div className="presentation-brand"><Mark size={24} /><strong>CoPay</strong><span>/ Presentation</span></div>
           <span className="presentation-keyboard-hint">← / → to navigate</span>
-          <a className="presentation-agent-link" href="https://copay-mainnet.akuti.xyz/" title="Mainnet gateway / Hedera USDC" target="_blank" rel="noopener noreferrer">For Agents <Icon name="external" size={20} /></a>
+          <a className="presentation-agent-link" href={`${gateway}/`} title={`${environmentLabel(environment)} agent gateway`} target="_blank" rel="noopener noreferrer">For Agents <Icon name="external" size={20} /></a>
           <button ref={closeRef} type="button" className="presentation-close" aria-label="Close presentation" title="Close presentation (Esc)" onClick={onClose}>
             <span>Close</span><Icon name="close" />
           </button>

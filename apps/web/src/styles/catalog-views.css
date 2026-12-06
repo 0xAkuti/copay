@@ -29,11 +29,11 @@
 .catalog-table { border-collapse: separate; border-spacing: 0; font: 400 13px/1.5 var(--font-archivo),sans-serif; min-width: 960px; table-layout: fixed; text-align: left; width: 100%; }
 .catalog-table th,.catalog-table td { border-bottom: 1px solid var(--nf-line-soft); padding: 18px 14px; vertical-align: middle; }
 .catalog-table thead th { color: var(--nf-ink-muted); font-size: 12px; font-weight: 500; line-height: 1.5; padding-block: 10px; white-space: normal; }
-.catalog-table thead th:nth-child(1) { width: 30%; }
-.catalog-table thead th:nth-child(2) { width: 18%; }
-.catalog-table thead th:nth-child(3) { width: 11%; }
-.catalog-table thead th:nth-child(4) { width: 14%; }
-.catalog-table thead th:nth-child(5) { width: 15%; }
+.catalog-table thead th:nth-child(1) { width: 42%; }
+.catalog-table thead th:nth-child(2) { width: 15%; }
+.catalog-table thead th:nth-child(3) { width: 8%; }
+.catalog-table thead th:nth-child(4) { width: 13%; }
+.catalog-table thead th:nth-child(5) { width: 10%; }
 .catalog-table thead th:nth-child(6) { width: 12%; }
 .catalog-table .activity-sort-button { min-width: 0; padding-inline: 0; white-space: normal; }
 .catalog-table .activity-sort-label { min-width: 0; overflow-wrap: normal; white-space: normal; }

@@ -9,6 +9,7 @@ export function UseCaseArt({ kind }: { kind: "market" | "research" | "cloud" }) 
         {kind === "market" ? (
           <>
             <path
+              className="use-case-accent"
               d="M30 180 62 155 94 165 126 105 158 120 190 75 222 100 254 55 286 70 330 35"
               strokeWidth="2"
             />
@@ -27,6 +28,7 @@ export function UseCaseArt({ kind }: { kind: "market" | "research" | "cloud" }) 
             {[110, 180, 250].map((x) => (
               <rect
                 key={x}
+                className="use-case-accent"
                 x={x - 7}
                 y="198"
                 width="14"
@@ -40,7 +42,7 @@ export function UseCaseArt({ kind }: { kind: "market" | "research" | "cloud" }) 
             {[0, 1, 2].map((i) => (
               <g key={i} transform={`translate(${62 + i * 32} ${38 + i * 24})`}>
                 <rect width="170" height="110" fill="var(--nf-surface)" />
-                <path d="M22 28H105M22 48H145M22 66H145M22 84H82" />
+                <path className={i === 2 ? "use-case-accent" : undefined} d="M22 28H105M22 48H145M22 66H145M22 84H82" />
               </g>
             ))}
           </>

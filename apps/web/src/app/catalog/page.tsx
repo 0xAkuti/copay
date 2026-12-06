@@ -7,6 +7,9 @@ import { AgentConnect } from "@/components/catalog/AgentConnect";
 import { ResourceDetails } from "@/components/catalog/ResourceDetails";
 import { CatalogListings, CatalogViewToggle, type CatalogLayout } from "@/components/catalog/CatalogListings";
 import { CatalogFilters, emptyCatalogFilters, matchesCatalogFilters } from "@/components/catalog/CatalogFilters";
+import { EnvironmentMenu } from "@/components/catalog/EnvironmentMenu";
+import { useGatewayEnvironment } from "@/lib/gateway-environment";
+import { environmentLabel, environmentPath, isGatewayEnvironment } from "@/lib/gateway-config";
 import { gatewayJson, providerHost, readCatalog, type CatalogResource } from "@/lib/gateway";
 import "@/styles/catalog.css";
 
@@ -19,6 +22,7 @@ const tabs = [
 ] as const;
 
 export default function CatalogPage() {
+  const { environment } = useGatewayEnvironment();
   const [params] = useSearchParams();
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
@@ -26,6 +30,7 @@ export default function CatalogPage() {
   const legacyTab = path === "/catalog" ? tabs.find(item => item.id === params.get("view")) : undefined;
   const tab = (legacyTab ?? tabs.find(item => item.path === path) ?? tabs[0]).id;
   const [resources, setResources] = useState<CatalogResource[]>([]);
+  const [loadedEnvironment, setLoadedEnvironment] = useState(environment);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(emptyCatalogFilters);
   const [layout, setLayout] = useState<CatalogLayout>("table");
@@ -46,26 +51,36 @@ export default function CatalogPage() {
     navigate({ pathname: legacyTab.path, search: remaining.toString(), hash }, { replace: true });
   }, [legacyTab, params, hash, navigate]);
   useEffect(() => {
+    if (legacyTab || isGatewayEnvironment(params.get("network"))) return;
+    const remaining = new URLSearchParams(params);
+    remaining.set("network", environment);
+    navigate({ pathname, search: remaining.toString(), hash }, { replace: true });
+  }, [environment, legacyTab, params, pathname, hash, navigate]);
+  useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError("");
-    gatewayJson("/v1/catalog", { signal: controller.signal }).then(readCatalog).then(data => {
+    if (loadedEnvironment !== environment) {
+      setResources([]); setUpdated(null); setSelected(null); setFilters(emptyCatalogFilters); setLoadedEnvironment(environment);
+    }
+    gatewayJson("/v1/catalog", { signal: controller.signal }, environment).then(readCatalog).then(data => {
       if (!controller.signal.aborted) { setResources(data); setUpdated(new Date()); }
     }).catch(e => { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "The catalog could not be loaded."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [revision]);
+  }, [revision, environment]);
   function chooseTab(id: string) {
     setToolsAnimating(false);
     const destination = tabs.find(item => item.id === id);
-    if (destination && destination.path !== path) navigate(destination.path);
+    if (destination && destination.path !== path) navigate(environmentPath(destination.path, environment));
   }
   const needle = search.trim().toLowerCase();
-  const filtered = resources.filter(r =>
+  const currentResources = loadedEnvironment === environment ? resources : [];
+  const filtered = currentResources.filter(r =>
     matchesCatalogFilters(r, filters) &&
     (!needle || `${r.title} ${r.description} ${r.id} ${providerHost(r.upstream)} ${r.tags.join(" ")}`.toLowerCase().includes(needle)),
   );
   return <Section aria-labelledby="catalog-heading" className="catalog-page">
-    <header className="catalog-hero"><div><p className="catalog-eyebrow">The CoPay catalog / Connected to the gateway</p><h1 id="catalog-heading" className="type-display-m">Find your next<br />shared request.</h1></div><p className="type-lead text-ink-muted">Explore available APIs, check a price and put your agent to work. Bring your own x402 endpoint to make it part of the catalog.</p></header>
+    <header className="catalog-hero"><div><p className="catalog-eyebrow">The CoPay catalog / {environmentLabel(environment)}</p><h1 id="catalog-heading" className="type-display-m">Find your next<br />shared request.</h1></div><p className="type-lead text-ink-muted">Explore available APIs, check a price and put your agent to work. Bring your own x402 endpoint to make it part of the catalog.</p></header>
     <div className="catalog-tabs-row" data-has-tools={tab === "browse"}>
       <div className="catalog-tabs" role="tablist" aria-label="Catalog sections">{tabs.map((item, i) => <button key={item.id} ref={node => { tabRefs.current[i] = node; }} id={`catalog-tab-${item.id}`} type="button" role="tab" aria-selected={item.id === tab} tabIndex={item.id === tab ? 0 : -1} aria-controls="catalog-panel" onClick={() => chooseTab(item.id)} onKeyDown={event => {
       let next: number | undefined;
@@ -75,6 +90,7 @@ export default function CatalogPage() {
       if (event.key === "End") next = tabs.length - 1;
       if (next !== undefined) { event.preventDefault(); chooseTab(tabs[next].id); tabRefs.current[next]?.focus(); }
     }}><Icon name={item.icon} /><span>{item.label}</span></button>)}</div>
+      {(tab !== "browse" || !toolsOpen) && <EnvironmentMenu />}
       {tab === "browse" && <button
         type="button"
         className="catalog-tools-toggle"
@@ -97,7 +113,7 @@ export default function CatalogPage() {
           <div className="catalog-tools-inner">
             <div className="catalog-toolbar">
               <div className="catalog-search"><Icon name="search" /><label className="sr-only" htmlFor="catalog-search">Search APIs</label><input ref={searchRef} id="catalog-search" type="search" placeholder="Search APIs, providers or data…" value={search} onChange={e => setSearch(e.target.value)} spellCheck={false} autoComplete="off" />{search && <button type="button" className="catalog-search-clear" aria-label="Clear search" onClick={() => { setSearch(""); searchRef.current?.focus(); }}><Icon name="close" size={20} /></button>}</div>
-              <CatalogFilters resources={resources} value={filters} onChange={setFilters} />
+              <CatalogFilters resources={currentResources} value={filters} onChange={setFilters} />
               <CatalogViewToggle layout={layout} onChange={setLayout} />
               <div className="catalog-toolbar-actions">
                 <button type="button" className="catalog-toolbar-icon catalog-refresh" aria-label={loading ? "Refreshing APIs" : "Refresh APIs"} disabled={loading} onClick={() => setRevision(r => r + 1)}><Icon name="reuse" /></button>
@@ -113,10 +129,10 @@ export default function CatalogPage() {
         <CatalogListings resources={filtered} layout={layout} onSelect={setSelected} expandHost={expandHost} />
         <aside className="catalog-planned"><p className="catalog-eyebrow">On the horizon / Planned</p><h2 className="type-heading">More financial data. More possibilities.</h2><p className="type-body text-ink-muted">Company reports and broader financial research are areas we want to bring into CoPay. These categories aren’t available to purchase here yet.</p><button className="catalog-text-link" type="button" onClick={() => chooseTab("add")}>Have a compatible API? Add it <Icon name="arrow-right" /></button></aside>
       </>}
-      {tab === "connect" && <AgentConnect />}
-      {tab === "activity" && <Suspense fallback={<p className="catalog-loading" role="status">Loading gateway activity…</p>}><CatalogActivity /></Suspense>}
-      {tab === "add" && <AddEndpoint onListed={() => { setRevision(r => r + 1); setSearch(""); setFilters(emptyCatalogFilters); chooseTab("browse"); tabRefs.current[0]?.focus(); }} />}
+      {tab === "connect" && <AgentConnect key={environment} />}
+      {tab === "activity" && <Suspense fallback={<p className="catalog-loading" role="status">Loading gateway activity…</p>}><CatalogActivity key={environment} /></Suspense>}
+      {tab === "add" && <AddEndpoint key={environment} onListed={() => { setRevision(r => r + 1); setSearch(""); setFilters(emptyCatalogFilters); chooseTab("browse"); tabRefs.current[0]?.focus(); }} />}
     </div>
-    {selected && <ResourceDetails resource={selected} key={selected.id} onClose={() => setSelected(null)} />}
+    {selected && loadedEnvironment === environment && <ResourceDetails resource={selected} key={`${environment}-${selected.id}`} onClose={() => setSelected(null)} />}
   </Section>;
 }

@@ -46,7 +46,14 @@
 .try-examples-popup a[aria-current="page"] { background: var(--nf-surface); }
 .try-examples-popup a[data-overview="true"] { min-height: 68px; }
 .try-examples-overview-icon { align-items: center; display: flex; flex: 0 0 62px; justify-content: center; }
-.try-examples-mark { align-items: center; background: var(--nf-surface); border: 1px solid var(--nf-ink); display: flex; flex: 0 0 62px; height: 42px; justify-content: center; width: 62px; }
+.try-examples-mark { align-items: center; background: var(--nf-surface); border: 1px solid var(--nf-ink); display: flex; flex: 0 0 62px; height: 42px; justify-content: center; transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease; width: 62px; }
+.try-examples-popup a:has(.try-examples-mark) { transition: background-color 180ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .try-examples-popup a:hover:has(.try-examples-mark),
+  .try-examples-popup a:focus-visible:has(.try-examples-mark) { background: color-mix(in srgb, var(--nf-success) 12%, var(--nf-paper)); }
+  .try-examples-popup a:hover .try-examples-mark,
+  .try-examples-popup a:focus-visible .try-examples-mark { background: color-mix(in srgb, var(--nf-success) 16%, var(--nf-paper)); border-color: var(--nf-success); color: var(--nf-success); }
+}
 .try-examples-popup a:focus-visible { outline: 2px solid var(--nf-ink); outline-offset: -2px; }
 .try-examples-popup .use-case-art { flex: 0 0 62px; width: 62px; }
 .try-examples-popup a > span { min-width: 0; }

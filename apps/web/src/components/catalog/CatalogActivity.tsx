@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/icons/Icon";
-import { GATEWAY } from "@/lib/gateway";
+import { gatewayJson } from "@/lib/gateway";
+import { useGatewayEnvironment } from "@/lib/gateway-environment";
 import { SortHeader, useTableSort } from "./ActivitySort";
 import { ActivityTableFrame } from "./ActivityTableFrame";
 import "@/styles/catalog-activity.css";
@@ -172,12 +173,17 @@ const ledgerColumns = {
 };
 
 export function CatalogActivity() {
+  const { environment, gateway } = useGatewayEnvironment();
   const [stats, setStats] = useState<Stats | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [hiddenRails, setHiddenRails] = useState<string[]>([]);
+
+  useEffect(() => {
+    setStats(null); setUpdatedAt(null); setError(null); setLoading(true); setHiddenRails([]);
+  }, [environment]);
 
   useEffect(() => {
     let disposed = false;
@@ -196,14 +202,12 @@ export function CatalogActivity() {
       setLoading(true);
       const timeout = setTimeout(() => request.abort(), 15_000);
       try {
-        const response = await fetch("/api/gateway/v1/stats", { signal: request.signal, headers: { Accept: "application/json" }, cache: "no-store" });
-        if (!response.ok) throw new Error(`The gateway returned HTTP ${response.status}. Please try again.`);
-        const next = parseStats(await response.json());
+        const next = parseStats(await gatewayJson("/v1/stats", { signal: request.signal }, environment));
         if (!disposed) { setStats(next); setUpdatedAt(Date.now()); setError(null); }
       } catch (cause) {
         if (!disposed) {
           const message = request.signal.aborted ? "The gateway took too long to respond. Please try again."
-            : cause instanceof Error && cause.message.startsWith("The gateway returned") ? cause.message
+            : cause instanceof Error && cause.message.startsWith("Gateway returned") ? `${cause.message} Please try again.`
             : "We couldn’t load valid activity data from the gateway. Please try again.";
           setError(message);
         }
@@ -227,7 +231,7 @@ export function CatalogActivity() {
       controller?.abort();
       document.removeEventListener("visibilitychange", visibilityChanged);
     };
-  }, [attempt]);
+  }, [attempt, environment]);
 
   const chosenRails = stats?.rails.filter(rail => !hiddenRails.includes(rail.id)) ?? [];
   // If a refresh removes the sole selected rail, fall back to the available rails.
@@ -270,7 +274,7 @@ export function CatalogActivity() {
           {updatedAt ? <>Last refreshed <time dateTime={new Date(updatedAt).toISOString()}>{dateTime.format(updatedAt)}</time> / </> : null}
           Refreshes every 30 seconds while this page is visible.
         </p>
-        <ExternalLink href={`${GATEWAY}/v1/stats`}>{GATEWAY.replace(/^https?:\/\//, "")}/v1/stats</ExternalLink>
+        <ExternalLink href={`${gateway}/v1/stats`}>{gateway.replace(/^https?:\/\//, "")}/v1/stats</ExternalLink>
       </div>
       {error && <div className="catalog-activity-error" role="alert"><Icon name="alert" /><div><p className="type-ui">{error}</p>{stats && <p className="type-small">Showing the last successfully loaded figures.</p>}</div></div>}
       {!stats && loading && <p className="catalog-activity-empty type-body" role="status">Loading activity from the gateway…</p>}

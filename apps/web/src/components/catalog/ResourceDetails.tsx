@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { dollars, duration, gatewayJson, integrationPrompt, isRecord, providerHost, railName, resourceUrl, type CatalogResource } from "@/lib/gateway";
+import { useGatewayEnvironment } from "@/lib/gateway-environment";
+import { providerNetwork } from "@/lib/provider-network";
 import { ChoiceField } from "./ChoiceField";
 import { CopyText } from "./CopyText";
+import { NetworkMark, PaymentRouteBadge } from "./PaymentRouteBadge";
 
 type RailQuote = { rail: string; decision: string; explain?: string; due?: string; quote?: { total?: string }; reason?: string };
 
 function LiveQuote({ resource }: { resource: CatalogResource }) {
+  const { environment } = useGatewayEnvironment();
+  const provider = providerNetwork(resource);
   const [query, setQuery] = useState(JSON.stringify(resource.example.query ?? {}, null, 2));
   const [age, setAge] = useState(String(resource.defaultMaxAgeSeconds));
   const [wait, setWait] = useState("0");
@@ -15,7 +20,11 @@ function LiveQuote({ resource }: { resource: CatalogResource }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const request = useRef<AbortController | null>(null);
-  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    request.current?.abort();
+    setLoading(false); setQuotes(null); setError("");
+    return () => request.current?.abort();
+  }, [environment]);
   function invalidate() { request.current?.abort(); setLoading(false); setQuotes(null); setError(""); }
   async function quote(event: FormEvent) {
     event.preventDefault();
@@ -28,7 +37,7 @@ function LiveQuote({ resource }: { resource: CatalogResource }) {
       if (Object.keys(params).some(k => k.startsWith("copay_"))) throw new Error("Set CoPay limits in the fields below, separate from the API parameters.");
       const search = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
       search.set("copay_max_age", age); search.set("copay_max_wait", wait); search.set("copay_max_price", cap);
-      const result = await gatewayJson(`/v1/quote/${encodeURIComponent(resource.id)}?${search}`, { signal: controller.signal });
+      const result = await gatewayJson(`/v1/quote/${encodeURIComponent(resource.id)}?${search}`, { signal: controller.signal }, environment);
       if (!isRecord(result) || !Array.isArray(result.rails) || !result.rails.length || !result.rails.every(r => isRecord(r) && typeof r.rail === "string" && typeof r.decision === "string")) throw new Error("No payment routes were returned for this request.");
       if (!controller.signal.aborted) setQuotes(result.rails as RailQuote[]);
     } catch (e) { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "The quote could not be loaded."); }
@@ -47,29 +56,39 @@ function LiveQuote({ resource }: { resource: CatalogResource }) {
     {error && <p className="catalog-feedback" role="alert">{error}</p>}
     <div aria-live="polite">{quotes?.map(q => {
       const micros = q.due ?? q.quote?.total;
+      const buyerNetwork = q.rail.startsWith("hedera") ? "hedera" : q.rail.startsWith("tachi") ? "tachi" : "unknown";
       return <div className="catalog-quote-result" key={q.rail}>
         <div><strong>{railName(q.rail)}</strong><span>{q.decision.replaceAll("_", " ")}</span><strong>{micros !== undefined ? dollars(Number(micros) / 1_000_000) : q.decision === "OWNED" ? dollars(0) : "No offer"}</strong></div>
         <p className="type-small">{q.explain ?? q.reason}</p>
+        {provider && provider.key !== "unknown" && q.decision !== "REJECT" && <p className="catalog-quote-payment-route">
+          <span className="catalog-quote-route-endpoint"><NetworkMark network={buyerNetwork} /><span>Pay on {railName(q.rail)}</span></span>
+          <Icon name="arrow-right" size={20} className="catalog-quote-route-arrow" />
+          <span className="catalog-quote-route-endpoint"><NetworkMark network={provider.key} /><span>Provider network / {provider.label}</span></span>
+        </p>}
       </div>;
     })}</div>
   </form>;
 }
 
 export function ResourceDetails({ resource, onClose }: { resource: CatalogResource; onClose: () => void }) {
+  const { environment } = useGatewayEnvironment();
+  const provider = providerNetwork(resource);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = dialog.current;
     node?.showModal();
     return () => node?.close();
   }, []);
-  const prompt = integrationPrompt(resource);
-  const request = `${resource.method} ${resourceUrl(resource)}${resource.example.body !== undefined ? `\nContent-Type: application/json\n\n${JSON.stringify(resource.example.body, null, 2)}` : ""}`;
+  const prompt = integrationPrompt(resource, environment);
+  const request = `${resource.method} ${resourceUrl(resource, resource.example.query, environment)}${resource.example.body !== undefined ? `\nContent-Type: application/json\n\n${JSON.stringify(resource.example.body, null, 2)}` : ""}`;
   return <dialog ref={dialog} onClose={onClose} className="catalog-dialog" data-lenis-prevent aria-labelledby="resource-title">
     <div className="catalog-dialog-bar"><span className="type-small">API details / {resource.method}</span><button type="button" className="catalog-small-button" onClick={() => dialog.current?.close()} aria-label="Close API details"><Icon name="close" /> Close</button></div>
     <div className="catalog-dialog-content">
       <p className="catalog-eyebrow">{providerHost(resource.upstream)}</p>
       <h2 id="resource-title" className="type-display-m">{resource.title}</h2>
+      <PaymentRouteBadge resource={resource} />
       <p className="type-body text-ink-muted">{resource.description}</p>
+      {provider && provider.key !== "unknown" && <p className="type-small text-ink-muted">Your agent pays CoPay through the selected gateway. When new data is acquired, CoPay pays the provider on {provider.label}.</p>}
       <dl className="catalog-facts">
         <div><dt>Buy-now price / includes fee</dt><dd>{dollars(resource.buyNowPriceUsd)}</dd></div>
         <div><dt>Upstream price</dt><dd>{dollars(resource.upstreamPriceUsd)}</dd></div>

@@ -1,0 +1,68 @@
+.catalog-network-mark {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 16px;
+  height: 16px;
+  justify-content: center;
+  width: 16px;
+}
+
+.catalog-network-mark :is(img, svg) {
+  display: block;
+  height: 100%;
+  object-fit: contain;
+  width: 100%;
+}
+
+.catalog-payment-route {
+  align-items: center;
+  background: var(--nf-surface);
+  border: 1px solid var(--nf-line-soft);
+  color: var(--nf-ink-muted);
+  display: inline-flex;
+  font: 400 10px/1.4 var(--font-archivo), sans-serif;
+  gap: 6px;
+  margin-top: 8px;
+  max-width: 100%;
+  padding: 4px 6px;
+  vertical-align: middle;
+  white-space: normal;
+}
+
+.catalog-payment-route > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.catalog-resource-identity .catalog-payment-route {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.catalog-quote-payment-route {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font: 400 12px/1.4 var(--font-archivo), sans-serif;
+  gap: 8px;
+}
+
+.catalog-quote-route-endpoint {
+  align-items: center;
+  background: var(--nf-surface);
+  border: 1px solid var(--nf-line-soft);
+  display: inline-flex;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+}
+
+.catalog-quote-route-endpoint > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.catalog-quote-route-arrow {
+  flex: 0 0 20px;
+}

@@ -1,5 +1,4 @@
-export const GATEWAY = "https://copay-testnet.akuti.xyz";
-export const GATEWAY_PROXY = "/api/gateway";
+import { GATEWAYS, gatewayProxy, type GatewayEnvironment } from "./gateway-config";
 
 export type CatalogResource = {
   id: string;
@@ -15,17 +14,20 @@ export type CatalogResource = {
   example: { query?: Record<string, string>; body?: unknown };
   tags: string[];
   source: string;
+  kind?: string;
+  upstreamNetwork?: string;
+  upstreamAsset?: string;
 };
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-export async function gatewayJson(path: string, init: RequestInit = {}): Promise<unknown> {
+export async function gatewayJson(path: string, init: RequestInit = {}, environment: GatewayEnvironment = "mainnet"): Promise<unknown> {
   const signal = init.signal
     ? AbortSignal.any([init.signal, AbortSignal.timeout(20_000)])
     : AbortSignal.timeout(20_000);
-  const response = await fetch(`${GATEWAY_PROXY}${path}`, {
+  const response = await fetch(`${gatewayProxy(environment)}${path}`, {
     ...init, signal, credentials: "omit", cache: "no-store",
     headers: { Accept: "application/json", ...init.headers },
   });
@@ -48,7 +50,11 @@ export function readCatalog(value: unknown): CatalogResource[] {
       typeof r.defaultMaxAgeSeconds !== "number" || typeof r.ttlSeconds !== "number") {
       throw new Error("A catalog entry could not be read. Please refresh the catalog.");
     }
-    return { ...r, source: typeof r.source === "string" ? r.source : "", example: isRecord(r.example) ? r.example : {} } as CatalogResource;
+    return { ...r, source: typeof r.source === "string" ? r.source : "", example: isRecord(r.example) ? r.example : {},
+      kind: typeof r.kind === "string" ? r.kind : undefined,
+      upstreamNetwork: typeof r.upstreamNetwork === "string" ? r.upstreamNetwork : undefined,
+      upstreamAsset: typeof r.upstreamAsset === "string" ? r.upstreamAsset : undefined,
+    } as CatalogResource;
   });
 }
 
@@ -65,11 +71,11 @@ export function railName(id: string) {
   return id;
 }
 export function providerHost(url: string) { try { return new URL(url).hostname; } catch { return "API provider"; } }
-export function resourceUrl(resource: CatalogResource, query = resource.example.query) {
-  const url = new URL(`${GATEWAY}/v1/r/${encodeURIComponent(resource.id)}`);
+export function resourceUrl(resource: CatalogResource, query = resource.example.query, environment: GatewayEnvironment = "mainnet") {
+  const url = new URL(`${GATEWAYS[environment]}/v1/r/${encodeURIComponent(resource.id)}`);
   for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, String(value));
   return url.toString();
 }
-export function integrationPrompt(resource?: CatalogResource) {
-  return `Read ${GATEWAY}/SKILL.md and help me use CoPay${resource ? ` to request ${resource.title} (resource ID: ${resource.id})` : " to find API data"}.\n${resource ? `Request: ${resource.method} ${resourceUrl(resource)}\n${resource.example.body !== undefined ? `JSON body: ${JSON.stringify(resource.example.body)}\n` : ""}` : ""}Help me choose freshness, wait time and a spending cap. Show me the route and price before making a purchase. Ask me to authorize my budget before spending.`;
+export function integrationPrompt(resource?: CatalogResource, environment: GatewayEnvironment = "mainnet") {
+  return `Read ${GATEWAYS[environment]}/SKILL.md and help me use CoPay on ${environment}${resource ? ` to request ${resource.title} (resource ID: ${resource.id})` : " to find API data"}.\n${resource ? `Request: ${resource.method} ${resourceUrl(resource, resource.example.query, environment)}\n${resource.example.body !== undefined ? `JSON body: ${JSON.stringify(resource.example.body)}\n` : ""}` : ""}Help me choose freshness, wait time and a spending cap. Show me the route and price before making a purchase. Ask me to authorize my budget before spending.`;
 }

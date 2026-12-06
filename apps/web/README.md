@@ -31,7 +31,20 @@ The economics slide lets you compare costs for different group sizes. Near the e
 - **Activity** shows revenue, operating costs, profit after liabilities, savings, purchases and recent ledger records from `/v1/stats`. It refreshes every 30 seconds while visible. Transaction links use the receipts returned by the gateway.
 - **Add your x402** previews compatibility using `POST /v1/upstreams` with `dryRun: true`. A separate **Add to live catalog** action publishes the endpoint. The gateway checks payment compatibility and returns rejection reasons. Both actions make an unpaid probe; previews count toward the gateway's submission quota. Use public examples without private data or API keys.
 
-The browser calls `/api/gateway/v1/catalog`, `/stats`, `/quote/{id}` and `/upstreams` on the welcome site's origin. Vite proxies these during development/preview; the Vercel build rewrites the supported paths and methods to `https://copay-testnet.akuti.xyz`. No wallet keys are needed for this connection. Other static hosts need equivalent gateway rewrites before the page can load live data.
+Choose **Mainnet / Testnet** at the top of **Filters**. The selected environment stays visible beside Filters; the other catalog tabs offer the same choice beside their tabs. Mainnet is the default. The choice is remembered in this browser and included in links as `?network=mainnet` or `?network=testnet`. It switches the catalog, quotes, activity, endpoint submissions, agent prompts, MCP configuration and For Agents links together. Clearing filters keeps the environment selected.
+
+Provider network badges identify where CoPay pays the API provider. They use the gateway's `upstreamNetwork` metadata; `curated:Base` supports Base badges while older gateways are being updated. Public feeds have no provider payment badge, and undisclosed networks are not guessed. The **Provider network** filter uses the same metadata.
+
+The browser calls `/api/gateway/{environment}/v1/catalog`, `/stats`, `/quote/{id}` and `/upstreams` on the welcome site's origin. Vite proxies these during development/preview; the Vercel build rewrites the supported paths and methods to the matching gateway. No wallet keys are needed for this connection.
+
+For a manually deployed website, configure these rewrites before publishing the frontend:
+
+| Website prefix | Upstream gateway |
+| --- | --- |
+| `/api/gateway/mainnet/` | `https://copay-mainnet.akuti.xyz/` |
+| `/api/gateway/testnet/` | `https://copay-testnet.akuti.xyz/` |
+
+Strip the website prefix and preserve the remaining path, query string, HTTP method and body. Allow GET for `v1/catalog`, `v1/stats` and `v1/quote/{id}`, and POST for `v1/upstreams`. Return `Cache-Control: no-store` for these routes, ahead of the SPA fallback. Keep the legacy `/api/gateway/` prefix pointed at testnet for browsers running an older build. Deploy the gateway update too to expose `kind`, `upstreamNetwork` and `upstreamAsset` for all catalog providers.
 
 The catalog has loading, empty, retry and stale-data states, with no sample-data fallback. Published catalog/stat amounts are decimal USD; quote amounts are integer micro-USD. Quotes do not make payments. The current quote endpoint cannot evaluate POST request bodies, so POST listings use the catalog price rather than a body-specific reuse quote.
 

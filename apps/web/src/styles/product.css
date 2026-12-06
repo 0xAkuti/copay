@@ -78,6 +78,19 @@
   width: 100%;
   height: auto;
 }
+.use-case-accent {
+  transition: stroke 180ms ease, fill 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .case-card:hover .use-case-accent,
+  .case-card:focus-visible .use-case-accent {
+    stroke: var(--nf-success);
+  }
+  .case-card:hover rect.use-case-accent,
+  .case-card:focus-visible rect.use-case-accent {
+    fill: color-mix(in srgb, var(--nf-success) 16%, var(--nf-paper));
+  }
+}
 .product-meta {
   display: grid;
   grid-template-columns: 1fr 1fr;

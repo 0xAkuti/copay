@@ -2,15 +2,25 @@ import { TransitionLink as Link } from "@/components/motion/TransitionLink";
 import { Logo } from "@/components/brand/Logo";
 import { Container } from "@/components/ui/Container";
 import { nav, site } from "@/content/site";
+import { useGatewayEnvironment } from "@/lib/gateway-environment";
+import { environmentLabel, environmentPath } from "@/lib/gateway-config";
+
+const catalogLinks = [
+  { href: "/catalog", label: "Browse APIs" },
+  { href: "/catalog/connect", label: "Use with AI" },
+  { href: "/catalog/activity", label: "Activity" },
+  { href: "/catalog/add", label: "Add your x402" },
+] as const;
 
 export function Footer() {
+  const { environment, gateway } = useGatewayEnvironment();
   return (
     <footer data-inverted className="bg-ink text-paper">
       <Container>
         <div aria-hidden="true" className="h-px bg-ink-faint" />
       </Container>
       <Container className="grid-page gap-y-12 pt-16 pb-10 md:pt-24">
-        <nav aria-label="Footer" className="col-span-2 md:col-span-3">
+        <nav aria-label="Footer" className="col-span-2">
           <h2 className="type-small mb-4 text-ink-faint">Explore</h2>
           <ul className="type-ui grid gap-3">
             <li>
@@ -18,11 +28,22 @@ export function Footer() {
                 Home
               </Link>
             </li>
-            <li><a href="https://copay-mainnet.akuti.xyz/" className="link-draw" title="Mainnet gateway / Hedera USDC">For Agents</a></li>
-            <li><Link href="/catalog" className="link-draw">CoPay Catalog</Link></li>
+            <li><a href={`${gateway}/`} className="link-draw" title={`${environmentLabel(environment)} agent gateway`}>For Agents</a></li>
             {nav.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className="link-draw">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <nav aria-label="Catalog" className="col-span-2">
+          <h2 className="type-small mb-4 text-ink-faint">Catalog</h2>
+          <ul className="type-ui grid gap-3">
+            {catalogLinks.map((item) => (
+              <li key={item.href}>
+                <Link href={environmentPath(item.href, environment)} className="link-draw">
                   {item.label}
                 </Link>
               </li>

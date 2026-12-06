@@ -15,6 +15,13 @@ export default defineConfig({
 
 function gatewayProxy() {
   return {
+    ...Object.fromEntries((["mainnet", "testnet"] as const).map(environment => [
+      `^/api/gateway/${environment}/v1/(?:catalog|stats|quote/[A-Za-z0-9_-]+|upstreams)(?:\\?.*)?$`,
+      {
+        target: `https://copay-${environment}.akuti.xyz`, changeOrigin: true,
+        rewrite: (path: string) => path.replace(`/api/gateway/${environment}`, ""),
+      },
+    ])),
     "^/api/gateway/v1/(?:catalog|stats|quote/[A-Za-z0-9_-]+|upstreams)(?:\\?.*)?$": {
       target: "https://copay-testnet.akuti.xyz", changeOrigin: true,
       rewrite: (path: string) => path.replace(/^\/api\/gateway/, ""),

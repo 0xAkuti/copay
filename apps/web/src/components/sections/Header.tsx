@@ -8,6 +8,8 @@ import { Icon } from "@/components/icons/Icon";
 import { Container } from "@/components/ui/Container";
 import { UseCasesMenu } from "@/components/product/TryExamples";
 import { nav, site } from "@/content/site";
+import { useGatewayEnvironment } from "@/lib/gateway-environment";
+import { environmentLabel } from "@/lib/gateway-config";
 
 const headerNav = nav.flatMap<{ label: string; href: string | null }>((item) =>
   item.href === "/use-cases" ? [item, { label: "Presentation", href: null }] : [item],
@@ -28,6 +30,7 @@ export function Header({
   onPresentation: () => void;
 }) {
   const { pathname, hash } = useLocation();
+  const { environment, gateway } = useGatewayEnvironment();
   const dialog = useRef<HTMLDialogElement>(null);
   const [scrolled, setScrolled] = useState(false);
 
@@ -56,7 +59,7 @@ export function Header({
 
         <nav aria-label="Main" className="hidden items-center gap-4 lg:flex xl:gap-6">
           <ul className="type-ui flex items-center gap-4 whitespace-nowrap xl:gap-6">
-            <li><a href="https://copay-mainnet.akuti.xyz/" className="link-draw" title="Mainnet gateway / Hedera USDC">For Agents</a></li>
+            <li><a href={`${gateway}/`} className="link-draw" title={`${environmentLabel(environment)} agent gateway`}>For Agents</a></li>
             {headerNav.map((item) => (
               <li key={item.label}>
                 {item.href === "/use-cases" ? <UseCasesMenu /> : item.href ? <Link
@@ -110,7 +113,7 @@ export function Header({
           <nav aria-label="Main" className="shrink-0 border-t border-line">
             <ul>
               <li className="border-b border-line">
-                <a href="https://copay-mainnet.akuti.xyz/" className="type-display-m flex min-h-20 items-center" title="Mainnet gateway / Hedera USDC">For Agents <Icon name="external" className="ml-3" /></a>
+                <a href={`${gateway}/`} className="type-display-m flex min-h-20 items-center" title={`${environmentLabel(environment)} agent gateway`}>For Agents <Icon name="external" className="ml-3" /></a>
               </li>
               {headerNav.map((item) => (
                 <li key={item.label} className="border-b border-line">

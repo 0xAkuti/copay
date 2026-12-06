@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { dollars, gatewayJson, isRecord } from "@/lib/gateway";
+import { useGatewayEnvironment } from "@/lib/gateway-environment";
 import { ChoiceField } from "./ChoiceField";
 import { CopyText } from "./CopyText";
 
@@ -7,6 +8,7 @@ type Submission = { id: string; endpoint: string; method: string; buyNowPriceUsd
 type Payload = { url: string; method: string; description?: string; ttlSeconds: number; example?: { body: unknown } };
 
 export function AddEndpoint({ onListed }: { onListed: () => void }) {
+  const { environment } = useGatewayEnvironment();
   const [url, setUrl] = useState("");
   const [method, setMethod] = useState("GET");
   const [description, setDescription] = useState("");
@@ -18,7 +20,11 @@ export function AddEndpoint({ onListed }: { onListed: () => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"preview" | "publish" | null>(null);
   const request = useRef<AbortController | null>(null);
-  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    request.current?.abort();
+    setBusy(null); setPreview(null); setListed(false); setAlready(false); setError("");
+    return () => request.current?.abort();
+  }, [environment]);
   function invalidate() { request.current?.abort(); setBusy(null); setPreview(null); setListed(false); setError(""); }
   async function submit(event?: FormEvent) {
     event?.preventDefault();
@@ -36,7 +42,7 @@ export function AddEndpoint({ onListed }: { onListed: () => void }) {
       };
       const result = await gatewayJson("/v1/upstreams", { method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, dryRun: !publish }),
-      });
+      }, environment);
       if (!isRecord(result) || !isRecord(result.resource) || !["id", "endpoint", "buyNowPriceUsd", "upstreamPriceUsd"].every(k => typeof result.resource === "object" && typeof (result.resource as Record<string, unknown>)[k] === "string") || (publish ? result.listed !== true : result.dryRun !== true)) throw new Error("The gateway did not confirm this endpoint. Please try again.");
       if (!controller.signal.aborted) {
         setPreview({ resource: result.resource as Submission, payload });

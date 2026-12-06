@@ -8,14 +8,14 @@
   --font-archivo: "Archivo";
   --font-newsreader: "Newsreader";
 
-  /* Neutral palette with a green success accent, single light theme. */
+  /* Neutral palette with a brighter leaf-green accent, single light theme. */
   --nf-paper: #fafafa;
   --nf-surface: #f2f2f2;
   --nf-ink: #1a1a1a;
   --nf-ink-muted: #5c5c5c;
   --nf-ink-faint: #8a8a8a;
   --nf-line-soft: #d6d6d6;
-  --nf-success: #21834f;
+  --nf-success: #2e9e4a;
 
   /* Type scale (fluid: min at 375px, max at 1440px) */
   --nf-display-xl: clamp(3.25rem, 8.4vw, 9.5rem);

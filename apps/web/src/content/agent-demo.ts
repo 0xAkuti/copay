@@ -49,8 +49,8 @@ export const demoScenarios: DemoScenario[] = [
     id: "risk-pool", label: "Pool a risk report", caption: "Buy together. Then share again.",
     resource: "btc-risk", request: "GET /v1/r/btc-risk", parameters: "asset=DOGE",
     actors: [
-      { name: "Chad", role: "Research agent", glyph: 0 },
-      { name: "Dave", role: "Dashboard agent", glyph: 1 },
+      { name: "Chad", role: "Research agent", glyph: 1 },
+      { name: "Dave", role: "Dashboard agent", glyph: 0 },
       { name: "Alice", role: "Portfolio agent", glyph: 2 },
     ],
     frames: [
@@ -108,7 +108,7 @@ export const demoScenarios: DemoScenario[] = [
   {
     id: "spot-price", label: "Share a BTC quote", caption: "Buy now. Share the cost later.",
     resource: "spot-price", request: "GET /v1/r/spot-price", parameters: "symbol=BTCUSDT",
-    actors: [{ name: "Alice", role: "Trading agent", glyph: 2 }, { name: "Bob", role: "Portfolio agent", glyph: 1 }],
+    actors: [{ name: "Alice", role: "Trading agent", glyph: 2 }, { name: "Bob", role: "Portfolio agent", glyph: 0 }],
     frames: [
       {
         label: "Request", title: "Alice needs the price now.", summary: "Alice requests BTC/USDT without waiting. CoPay quotes the cost of a new acquisition.", time: "t + 00s", phase: "request",
@@ -145,7 +145,7 @@ export const demoScenarios: DemoScenario[] = [
   {
     id: "paid-feed", label: "Reuse an x402 feed", caption: "One paid response. More possibilities.",
     resource: "usevouch-price", request: "GET /v1/r/usevouch-price", parameters: "Parameters from the gateway catalog",
-    actors: [{ name: "Alice", role: "Trading agent", glyph: 2 }, { name: "Bob", role: "Portfolio agent", glyph: 1 }, { name: "Chad", role: "Research agent", glyph: 0 }],
+    actors: [{ name: "Alice", role: "Trading agent", glyph: 2 }, { name: "Bob", role: "Portfolio agent", glyph: 0 }, { name: "Chad", role: "Research agent", glyph: 1 }],
     frames: [
       {
         label: "Discover", title: "Start with the catalog.", summary: "Alice discovers a paid feed in CoPay’s catalog. Its parameters and price come from the current configuration.", time: "Hedera", phase: "request",

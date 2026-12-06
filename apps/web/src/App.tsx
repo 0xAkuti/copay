@@ -21,6 +21,7 @@ import { HeroVideo } from "@/components/sections/home/HeroVideo";
 import { CatalogNavLink } from "@/components/product/CatalogNavLink";
 import { routeNames } from "@/content/routes";
 import { site } from "@/content/site";
+import { GatewayEnvironmentProvider } from "@/lib/gateway-environment";
 import { revealReady } from "@/lib/motion/scroll-state";
 
 const Presentation = lazy(() => import("@/components/presentation/Presentation"));
@@ -90,6 +91,7 @@ export function App() {
   const [presentationOpen, setPresentationOpen] = useState(false);
   return (
     <BrowserRouter>
+      <GatewayEnvironmentProvider>
       <DocumentTitle />
       <RouteAnchor />
       <a
@@ -147,6 +149,7 @@ export function App() {
       )}
       <SmoothScroll />
       <RevealController />
+      </GatewayEnvironmentProvider>
     </BrowserRouter>
   );
 }
