@@ -74,8 +74,8 @@ charged after, so a failed upstream call costs agents nothing. Details: [ECONOMI
 | | Hedera | Tachi (Bitcoin) |
 |---|---|---|
 | Network | Hedera testnet, USDC `0.0.429274` (mainnet: `0.0.456858`) | Bitcoin Signet (chain id 1413695561), TestUSD |
-| Agent pays via | x402 `exact` through the Blocky402 facilitator | x402 `exact` (EIP-3009), settled by CoPay |
-| Pools | `CoPaySettlement` [`0xdf19…1e`](deployments/hedera-testnet.json) over USDC | `CoPaySettlement` [`0x96BD…70eB`](deployments/tachi-signet.json) |
+| Agent pays via | x402 `exact` through the Blocky402 facilitator | x402 `exact` (EIP-3009), `batch-settlement` or `auth-capture`, all settled by CoPay |
+| Pools | `CoPaySettlement` [`0xdf19…1e`](deployments/hedera-testnet.json) over USDC | `CoPaySettlement` [`0xceEb…82F3`](deployments/tachi-signet.json) |
 | Gas | payments: the facilitator; pools: CoPay (HBAR); agents onboard gaslessly (CoPay is fee payer of their USDC allowance) | paid by CoPay's relayer (sats); agents onboard gaslessly via permit |
 | Upstreams | x402 services from the Blocky402 bazaar, paid in USDC or HBAR | — (data is bought on Hedera or from public feeds) |
 
@@ -229,10 +229,20 @@ CoPay uses Tachi (Bitcoin Signet) as a second payment rail, with the same contra
 - **On Tachi.** These run on Tachi:
   - Agents pay x402 `exact` in tUSD with EIP-3009 `transferWithAuthorization`. CoPay acts as its own facilitator: it
     verifies, then settles with its relayer key.
+  - The same 402 also offers the x402 `batch-settlement` and `auth-capture` schemes, on contracts split to fit the
+    gas cap ([below](#x402-batch-settlement-and-auth-capture-on-tachi)). CoPay facilitates them in-process too.
+    - `batch-settlement`: the agent deposits once into a channel, then pays each request with a signed voucher and no
+      transaction. CoPay claims and settles the vouchers in one batch every 10 minutes.
+      Deposit [tx](https://signet.tachibtcscan.com/tx/18d305ca8701a23dc5b608de9c5c26d194ac96ecd4bbfd07380327ecc8f82988).
+    - `auth-capture`: the payment is held in escrow before the upstream is called and captured once the data is
+      served. If the upstream fails, the hold is voided and the agent keeps its money.
+      Authorize + capture [tx](https://signet.tachibtcscan.com/tx/9d5b52c95ae6afa3f05f8404646754f3d98985c13953306e968199c5634b0ecd).
+    - Agents choose with `createPayer({ evm: { prefer: ["batch-settlement", "exact"] } })`, or `COPAY_EVM_SCHEMES` in
+      copay-mcp. Live run: `node --import tsx agents/src/tachi-x402.ts`.
   - Pools settle all-or-nothing in one `CoPaySettlement` transaction:
-    [`0x96BD…70eB`](https://signet.tachibtcscan.com/address/0x96BD70DF55d2ef9abF4672B08CeBeb9C368570eB), under the 1M gas cap.
+    [`0xceEb…82F3`](https://signet.tachibtcscan.com/address/0xceEb1A82F152B6a6bB9FB55787a7C4ED1DFc82F3), under the 1M gas cap.
   - Gasless onboarding is an EIP-2612 permit relayed by CoPay.
-  - Examples:
+  - Examples (first deployment, [`tachi-signet-v1.json`](deployments/tachi-signet-v1.json)):
     - buy-now [tx](https://signet.tachibtcscan.com/tx/2379a1a54856fdbdb918fafaf20f325dcbc3a29387b0b7d7f64251fe75819394)
     - HIT at a shared price [tx](https://signet.tachibtcscan.com/tx/c25e898eadf4cb849f16f8d68ae31ca4b3cc236b998aa68b55e03453e8587910)
     - pool of 3 in one transaction [tx](https://signet.tachibtcscan.com/tx/375e274aa4f21bd6cb02ae171a7a7eb371b4d19d80f8e84b47426ec3e199729f)
@@ -265,14 +275,14 @@ CoPay uses Tachi (Bitcoin Signet) as a second payment rail, with the same contra
 | [`apps/mcp`](apps/mcp) | MCP server over the SDK |
 | [`apps/web`](apps/web/README.md) | React / Vite welcome app, pricing calculator and interactive agent walkthroughs |
 | [`agents`](agents) | Demo fleet (4 personas, savings report) and live end-to-end scripts for both rails |
-| [`contracts`](contracts) | Foundry: `CoPaySettlement.sol` (atomic pooled settlement), `TestUSD.sol` (permit + EIP-3009) |
+| [`contracts`](contracts) | Foundry: `CoPaySettlement.sol` (atomic pooled settlement), `TestUSD.sol` (permit + EIP-3009), x402 batch-settlement and auth-capture split into facets (`src/x402`) |
 | [`deployments`](deployments) | Live contract addresses and the HCS topic |
 
 ## Develop
 
 ```bash
 pnpm install
-pnpm test                    # 94 tests: core, gateway E2E on anvil, SDK, MCP, store
+pnpm test                    # core, gateway E2E on anvil (all three Tachi x402 schemes), SDK, MCP, store
 pnpm run typecheck
 node --env-file=../.secrets/keys.env --import tsx apps/gateway/src/local.ts   # local stack: anvil + contracts + gateway + public feeds
 pnpm --filter @copay/agents fleet               # 4 agent personas against it, prints savings
@@ -295,19 +305,33 @@ forge test --match-path 'test/fork/*' --fork-url hedera_mainnet   # Hedera mainn
 `CoPaySettlement` deploys in ~895k gas. It fits under Tachi's 1M per-transaction cap, which is why the contracts are
 built on Solady with `via_ir` and `optimizer_runs = 1`.
 
-**Why pools don't use x402's `auth-capture` or `batch-settlement` schemes.** They would be the standard fit:
-`auth-capture` for "authorize now, capture only if the pool forms", `batch-settlement` for many small charges in one
-transaction. On Tachi they can't run today (`packages/rails/scripts/tachi-probe.ts`, read-only):
+### x402 batch-settlement and auth-capture on Tachi
 
-- Their contracts aren't there: no `AuthCaptureEscrow`, `x402 BatchSettlement` or Permit2. Nor is a deterministic
-  deployer (Arachnid CREATE2, CreateX) that could put them at their canonical addresses, and `@x402/evm` only accepts
-  those addresses (the batch-settlement EIP-712 domain hard-codes its `verifyingContract`).
-- They don't fit the gas cap. On Tachi, deploying N bytes of code costs ≈ 32k + 200·N gas, so 1M allows about 4.7 KB.
-  `AuthCaptureEscrow` is 10,978 bytes and `BatchSettlement` 11,175 (sizes on Base), more than double that.
+Tachi caps every transaction at 1M gas, deploys included. Deploying N bytes of code costs ≈ 32k + 200·N gas, so one
+contract can be about 4.7 KB. x402's `BatchSettlement` (11,175 bytes) and `AuthCaptureEscrow` (10,978 bytes) are more
+than twice that, and Tachi has no CREATE2 deployer to put them at their canonical addresses.
 
-So `copay-pledge` keeps the same guarantees in 3.6 KB: a signed authorization bound to one request key, a max amount
-and a deadline, captured all-or-nothing for the whole group in one transaction. If Tachi raises the cap or ships the
-canonical deployments, pools can move to `auth-capture` with the same flow.
+So each one is split, diamond style, into facets behind an immutable selector router (`contracts/script/x402/gen.py`):
+
+- A facet is the full upstream source with every function it doesn't serve made internal. All facets share the same
+  storage layout, and the router `delegatecall`s each selector to its facet.
+- Every piece deploys in its own transaction. 15 transactions in all, the largest 936k gas
+  ([`deployments/tachi-signet-x402.json`](deployments/tachi-signet-x402.json)).
+  - batch-settlement router [`0x7A27…a0F2`](https://signet.tachibtcscan.com/address/0x7A27F8A718D1C4cbb9b77B69824B0b0B9805a0F2):
+    6 facets, plus an EIP-3009 deposit collector.
+  - auth-capture escrow router [`0x1593…0d37`](https://signet.tachibtcscan.com/address/0x159318b17D5a8221aaF861A4793873057EC70d37):
+    3 facets, TokenStore, plus EIP-3009 payment and refund collectors.
+- The upstream Foundry tests run unchanged against the router (`test/x402/`).
+- `packages/rails/scripts/deploy-x402.ts` deploys them in order and can resume a partial run.
+- `@x402/evm` only accepts its canonical addresses, so the repo patches it (`patches/`) to register other
+  deployments.
+  - The SDK pins CoPay's Tachi addresses instead of trusting the ones in a 402, because agents sign EIP-3009
+    transfers to these contracts.
+  - copay-mcp bundles the patched package.
+
+Pools still use `copay-pledge` (3.6 KB, one transaction, under the cap since day one): a signed authorization bound to
+one request key, a max amount and a deadline, captured all-or-nothing for the whole group. Moving pools onto
+`auth-capture` holds is now possible, but isn't done yet.
 
 ## Tachi Signet funding
 
